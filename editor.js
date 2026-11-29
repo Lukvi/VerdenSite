@@ -170,6 +170,8 @@ async function vEditor(id, tipoPre, persId) {
     ED = { post, segs, novo, membros, pers, previa: false, tagsTxt: (post.tags || []).join(', '), recuperavel: null };
     if (!post.meta) post.meta = {};
     metaPadrao(post, novo);
+    await carregarComo();
+    if (novo && tipoPre === 'missao') contratoPadrao(post, persId === 'desafio');
     if (novo && tipoPre === 'verbete' && persId) post.titulo = persId;
     if (novo) {
         const c = persId && pers.find(x => x.id === persId);
@@ -320,6 +322,7 @@ async function salvarPostEd(rascunho) {
         ED.novo = false; ED.post.id = salvo.id; ED.post.rascunho = rascunho; ED.recuperavel = null;
         if (rascunho) { toast('Rascunho salvo'); desenharEditor(); }
         else {
+            if (primeira) await notificarMencoes(post, salvo.id).catch(() => { });
             if (primeira) for (const sg of segs) for (const dest of (sg.para || [])) await API.notificar({ user_id: dest, tipo: 'segredo', post_id: salvo.id, texto: 'compartilhou um segredo com você' });
             selar(); toast('Publicado'); setTimeout(() => { location.hash = '#/post/' + salvo.id; }, 800);
         }
@@ -361,6 +364,16 @@ const ACOES_EDITOR = {
         b.texto = ta.value; ta.focus(); ta.setSelectionRange(c1, c2); agendarAutosave();
     },
     'ed-gal-rm'(el) { const b = ED.post.blocos.find(x => x.id === el.dataset.b); b.urls.splice(+el.dataset.k, 1); desenharEditor(); agendarAutosave(); },
+    'mapa-ponto'(el, ev) {
+        const img = $('img', el); if (!img) return;
+        const r = img.getBoundingClientRect();
+        const x = Math.round((ev.clientX - r.left) / r.width * 1000) / 10, y = Math.round((ev.clientY - r.top) / r.height * 1000) / 10;
+        if (x < 0 || x > 100 || y < 0 || y > 100) return;
+        const m = ED.post.meta; m.pinos = m.pinos || []; if (m.pinos.length >= 60) return toast('Máximo de 60 pontos por mapa.', true);
+        m.pinos.push({ id: API.uid(), x, y, nome: 'Novo ponto', verbete: '' });
+        desenharEditor(); agendarAutosave();
+    },
+    'mapa-ponto-rm'(el) { ED.post.meta.pinos.splice(+el.dataset.k, 1); desenharEditor(); agendarAutosave(); },
     'ed-capa-rm'() { ED.post.capa = null; desenharEditor(); agendarAutosave(); },
     'ed-previa'() { ED.previa = !ED.previa; desenharEditor(); window.scrollTo(0, 0); },
     'ed-rascunho'() { return salvarPostEd(true); },

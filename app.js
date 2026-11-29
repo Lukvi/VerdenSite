@@ -14,6 +14,8 @@ const TIPOS = {
     ficha: { nome: 'Ficha', gl: '♜', desc: 'Apresente um personagem' },
     sistema: { nome: 'Sistema', gl: '⚙', desc: 'Regras e mecânicas' },
     relato: { nome: 'Crônica', gl: '✎', desc: 'Registro de uma sessão' },
+    mapa: { nome: 'Mapa', gl: '⌖', desc: 'Mapa com pontos clicáveis' },
+    arte: { nome: 'Arte', gl: '✦', desc: 'Retratos, fanarts e imagens' },
     verbete: { nome: 'Verbete', gl: '❖', desc: 'Enciclopédia: NPC, local, facção, item…' },
     lore: { nome: 'Lore', gl: '☾', desc: 'História do mundo' },
     missao: { nome: 'Missão', gl: '⚔', desc: 'Tarefa para o grupo', soMestre: true },
@@ -31,7 +33,7 @@ const S = { me: null, modo: 'demo', perfis: new Map(), usuariosDemo: [], pendent
 /* ---------- Utilidades ---------- */
 function urlSegura(u) {
     u = String(u || '').trim();
-    return /^(https?:\/\/|data:image\/)/i.test(u) ? u : '';
+    return /^(https?:\/\/|data:image\/)/i.test(u) || u === 'mapa-verden.jpg' ? u : '';
 }
 function bg(u) {
     const s = urlSegura(u); if (!s) return '';
@@ -86,7 +88,7 @@ function md(src) {
         fechaLista(); par.push(l);
     }
     fechaPar(); fechaLista();
-    return `<div class="md">${html}</div>`;
+    return `<div class="md">${linkMencoes(html)}</div>`;
 }
 function textoPuro(src) {
     return String(src || '').replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (m, a, b) => b || a).replace(/[#>*`_]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^\s*[-\d.)]+\s+/gm, '').replace(/\s+/g, ' ').trim();
@@ -143,11 +145,12 @@ function vazio(titulo, texto, acao) {
 function moldura(conteudo, ativo, estreita) {
     const alias = { mural: 'inicio', registros: 'personagens', mesa: 'comunidade' };
     ativo = alias[ativo] || ativo;
-    const itens = [['inicio', '⌂', 'Início', '#/', ''], ['wiki', '❖', 'Enciclopédia', '#/wiki', ''], ['criar', '＋', 'Criar', '#/novo', 'so-mobile'], ['personagens', '♜', 'Personagens', '#/registros', ''],
-        ['avisos', '🔔', 'Avisos', '#/avisos', ''], ['cronicas', '✎', 'Crônicas', '#/cronicas', 'so-desk'], ['sistemas', '⚙', 'Sistemas', '#/sistemas', 'so-desk'], ['tomo', '☾', 'Tomo', '#/tomo', 'so-desk'], ['comunidade', '☉', 'Comunidade', '#/membros', 'so-desk'], ['busca', '✦', 'Buscar', '#/busca', 'so-desk']];
+    const itens = [['inicio', '⌂', 'Início', '#/', ''], ['wiki', '❖', 'Enciclopédia', '#/wiki', ''], ['criar', '＋', 'Criar', '#/novo', 'so-mobile'], ['jogador', '🎲', 'Meu jogador', '#/jogador', ''], ['batalha', '⚔️', 'Batalha', '#/batalha', ''], ['mesa-combate', '🛡️', 'Combate', '#/mesa', ''], ['agenda', '📅', 'Agenda', '#/agenda', ''], ['guilda', '⛨', 'Guilda', '#/guilda', 'so-desk'], ['favoritos', '☆', 'Favoritos', '#/favoritos', 'so-desk'], ['personagens', '♜', 'Personagens', '#/registros', 'so-desk'],
+        ['avisos', '🔔', 'Avisos', '#/avisos', ''], ['cronicas', '✎', 'Crônicas', '#/cronicas', 'so-desk'], ['mapa', '⌖', 'Mapa', '#/mapa', 'so-desk'], ['contratos', '⚔', 'Contratos', '#/contratos', 'so-desk'], ['loja', '⚖', 'Loja', '#/loja', 'so-desk'], ['ranking', '♛', 'Ranking', '#/ranking', 'so-desk'], ['caderno', '☰', 'Caderno', '#/caderno', 'so-desk'], ['conquistas', '★', 'Conquistas', '#/conquistas', 'so-desk'], ['galeria', '✦', 'Galeria', '#/galeria', 'so-desk'], ['sistemas', '⚙', 'Sistemas', '#/sistemas', 'so-desk'], ['tomo', '☾', 'Tomo', '#/tomo', 'so-desk'], ['comunidade', '☉', 'Comunidade', '#/membros', 'so-desk'], ['busca', '✦', 'Buscar', '#/busca', 'so-desk']];
+    if (ehMestre()) itens.splice(5, 0, ['forja', '⚒️', 'Forja', '#/forja', '']);
     const m = S.me;
     const nav = itens.map(([id, gl, nome, href, cls]) => {
-        let n = 0; if (id === 'avisos') n = S.naoLidas; if (id === 'comunidade' && ehMestre()) n = S.pendentes;
+        let n = 0; if (id === 'avisos') n = S.naoLidas + (S.avisosJogoN || 0); if (id === 'comunidade' && ehMestre()) n = S.pendentes;
         const cont = n ? `<span class="contador" title="${id === 'avisos' ? 'Avisos novos' : 'Aguardando aprovação'}">${n}</span>` : '';
         return `<a href="${href}" class="${cls} ${id === 'criar' ? 'nav-criar' : ''} ${ativo === id ? 'on' : ''}"><span class="gl">${gl}</span>${nome}${cont}</a>`;
     }).join('');
@@ -265,13 +268,14 @@ function rotaAtual() {
     return { partes: caminho.split('/').filter(Boolean).map(decodeURIComponent), consulta: new URLSearchParams(consulta || '') };
 }
 let _rotaSeq = 0;
-async function rotear() {
+async function rotear(silencioso) {
     const seq = ++_rotaSeq;
     if (!S.me) return telaEntrada();
     if (!S.me.aprovado) return telaEspera();
-    pintar(moldura(carregando(), ''));
+    if (silencioso !== true) pintar(moldura(carregando(), ''));
     try {
-        const [lista, follows, checks, notifs] = await Promise.all([API.perfis(), API.seguidores(), API.checkins(), API.notificacoes(), carregarWiki().catch(() => null)]);
+        const [lista, follows, checks, notifs, nJogo] = await Promise.all([API.perfis(), API.seguidores(), API.checkins(), API.notificacoes(), contarAvisosJogo().catch(() => 0), carregarWiki().catch(() => null), carregarFavs()]);
+        S.avisosJogoN = nJogo;
         S.perfis = new Map(lista.map(p => [p.id, p]));
         S.pendentes = lista.filter(p => !p.aprovado).length;
         S.follows = follows; S.checks = checks; S.naoLidas = notifs.filter(n => !n.lida).length;
@@ -292,6 +296,21 @@ async function rotear() {
         else if (a === 'membros') r = await vMembros();
         else if (a === 'avisos') r = await vAvisos();
         else if (a === 'busca') r = await vBusca(b);
+        else if (a === 'jogador') r = await vJogador(b, c);
+        else if (a === 'pj') r = await vPJ(b);
+        else if (a === 'batalha') r = await vBatalha(b);
+        else if (a === 'mesa') r = await vMesa();
+        else if (a === 'agenda') r = await vAgenda();
+        else if (a === 'guilda') r = await vGuilda(b);
+        else if (a === 'favoritos') r = await vFavoritos();
+        else if (a === 'forja') r = await vForja(b);
+        else if (a === 'mapa') r = await vMapa(b);
+        else if (a === 'contratos') r = await vContratos(b);
+        else if (a === 'loja') r = await vLoja(b);
+        else if (a === 'ranking') r = await vRanking(b);
+        else if (a === 'caderno') r = await vCaderno(b);
+        else if (a === 'conquistas') r = await vConquistas(b);
+        else if (a === 'galeria') r = await vGaleria();
         else if (a === 'wiki') r = await vWiki(b);
         else if (a === 'cronicas') r = await vCronicas();
         else if (a === 'sistemas') r = await vSistemas(b);
@@ -326,7 +345,7 @@ function cartaoPost(p, ctx) {
         ${p.capa ? `<div class="capa" ${bg(p.capa)}></div>` : ''}
         <div class="corpo">${seloHtml(p.tipo, 'selo-g')}
             <h2>${esc(p.titulo || 'Sem título')}</h2>
-            <div class="meta">${avatarHtml(a, 'av-pp')}<span class="assina">${esc(a.nome)}</span><span title="${esc(dataCompleta(p.criado))}">${quando(p.criado)}</span>${miss}${etiquetaMeta(p)}
+            <div class="meta">${autorChip(p, a, false)}<span title="${esc(dataCompleta(p.criado))}">${quando(p.criado)}</span>${miss}${etiquetaMeta(p)}
                 ${p.rascunho ? '<span class="aviso-vis">Rascunho, só você vê</span>' : ''}${visLabel(p) ? `<span class="aviso-vis">${visLabel(p)}</span>` : ''}</div>
             ${resumoPost(p) ? `<p class="resumo">${esc(resumoPost(p))}</p>` : ''}
         </div>
@@ -372,7 +391,7 @@ async function vMural() {
     const html = `<div class="cab-vista"><div><h1>Início</h1><p>O que acontece em Verden Af, num lugar só.</p></div>
         <a class="btn btn-primario" href="#/novo">Criar post</a></div>
         <div class="mural"><div>
-            ${abasHtml}${carrossel}
+            ${abasHtml}${carrossel}${S.aba === 'destaques' ? destaqueSemana(publicados, reac, coms) : ''}
             <div class="filtros" id="filtros">${filtros}</div>
             ${S.tag ? `<p style="margin:-8px 0 16px">Filtrando pela tag <span class="tag tag-claro">${esc(S.tag)}</span> <button class="link-suave" data-acao="tag" data-t="">limpar</button></p>` : ''}
             <div class="lista-posts" id="lista-posts">${lista.length ? lista.map(p => cartaoPost(p, ctx)).join('') : vazio(...(base.length ? ['Nada com esse filtro', 'Tire o filtro para ver os outros posts.', ''] : vazioMsg))}</div></div>
@@ -493,21 +512,24 @@ async function vPost(id) {
     const a = perfil(post.autor_id);
     const segue = S.follows.some(f => f.follower_id === S.me.id && f.followed_id === a.id);
     const miss = post.tipo === 'missao' && post.meta && post.meta.status ? `<span class="estado-missao estado-${esc(post.meta.status)}">${esc(ESTADOS_MISSAO[post.meta.status] || '')}</span>` : '';
+    const painelCt = (await contratoPainel(post).catch(() => '')) + (await compraVerbete(post).catch(() => ''));
     const html = `<div class="migalhas">${migalhasPost(post)}</div>
         <article class="post papel ${post.capa ? 'com-capa' : ''}">
             ${post.fixado ? '<span class="fita" title="Em destaque"></span>' : ''}
-            ${post.capa ? `<div class="capa-grande" ${bg(post.capa)}></div>` : ''}
+            ${post.capa && post.tipo !== 'mapa' ? `<div class="capa-grande" ${bg(post.capa)}></div>` : ''}
             <header class="post-cab">${seloHtml(post.tipo, 'selo-g')}
-                <h1>${esc(post.titulo || 'Sem título')}</h1>
-                <div class="meta">${avatarHtml(a, 'av-pp')}<a class="assina" href="#/perfil/${esc(a.id)}" style="text-decoration:none">${esc(a.nome)}</a>
+                <h1>${esc(post.titulo || 'Sem título')} ${estrelaHtml('post', post.id, post.titulo || 'Post', '#/post/' + post.id)}</h1>
+                <div class="meta">${autorChip(post, a, true)}
                     ${a.id !== S.me.id ? `<button class="btn btn-peq btn-seguir ${segue ? 'seguindo' : ''}" data-acao="seguir" data-id="${esc(a.id)}">${segue ? 'Seguindo' : 'Seguir'}</button>` : ''}
                     <span title="${esc(dataCompleta(post.criado))}">${quando(post.criado)}${post.editado ? ' (editado)' : ''}</span>${miss}${etiquetaMeta(post)}
                     ${post.rascunho ? '<span class="aviso-vis">Rascunho, só você vê</span>' : ''}${visLabel(post) ? `<span class="aviso-vis">${visLabel(post)}</span>` : ''}</div>
                 ${(post.tags || []).length ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${post.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
             </header>
             <div class="post-corpo">${metaPost(post)}${corpoPost(post, mapa)}</div>
+            ${painelCt}
             ${mencoesHtml(post)}
             <div class="reacoes" id="reacoes">${reacoesHtml(id, reac)}</div>
+            ${post.visibilidade === 'todos' && !post.rascunho && post.autor_id !== S.me.id ? `<p class="dica dica-selo">Cada selo seu rende ${SELO_MONTERS} Mønters ao autor no bot.</p>` : ''}
         </article>
         <div class="barra-acoes" style="padding:14px 0 0">
             <button class="btn" id="btn-salvar" data-acao="salvar">${S._post.salvo ? '★ Salvo' : '☆ Salvar'}</button>
@@ -520,7 +542,7 @@ async function vPost(id) {
             <div class="form-coment"><div id="resp-aviso"></div>
                 <textarea id="novo-coment" placeholder="Escreva um comentário…" aria-label="Novo comentário"></textarea>
                 <div><button class="btn btn-primario" data-acao="comentar">Comentar</button></div></div></section>`;
-    return { html, ativo: ativoPost(post), estreita: true };
+    return { html, ativo: ativoPost(post), estreita: true, depois: post.tipo === 'mapa' ? ligarMapa : null };
 }
 
 /* =====================================================
@@ -546,7 +568,8 @@ async function vRegistros() {
         <a class="btn btn-primario" href="#/registro-novo">Novo registro</a></div></div>
         <input type="file" id="arq-ficha" accept=".json,application/json" hidden>
         ${minhas.length ? `<h2 class="sec-titulo" style="margin-top:0">Seus personagens</h2><div class="grade-cards">${minhas.map(card).join('')}</div>` : vazio('Você ainda não tem personagens', 'Crie um registro novo ou importe o .json gerado pelo site de fichas antigo.', '<a class="btn btn-primario" href="#/registro-novo">Criar meu primeiro registro</a>')}
-        ${outras.length ? `<h2 class="sec-titulo">Da mesa</h2><div class="grade-cards">${outras.map(card).join('')}</div>` : ''}`;
+        ${outras.length ? `<h2 class="sec-titulo">Da mesa</h2><div class="grade-cards">${outras.map(card).join('')}</div>` : ''}
+        ${await secaoPJ()}`;
     return { html, ativo: 'registros' };
 }
 function pericias(d) {
@@ -650,14 +673,17 @@ async function vTomo(tipo, nome) {
    ===================================================== */
 async function vAvisos() {
     const lista = await API.notificacoes();
+    const jogo = await blocoAvisosJogo().catch(() => '');
     const item = n => {
         const de = n.de_id ? perfil(n.de_id) : { nome: 'Alguém', avatar: null };
         const href = n.post_id ? `#/post/${n.post_id}` : (n.tipo === 'recado' ? `#/perfil/${S.me.id}/recados` : (n.de_id ? `#/perfil/${n.de_id}` : '#/'));
         return `<a class="aviso ${n.lida ? '' : 'nova'}" href="${esc(href)}">${avatarHtml(de, 'av-m')}<span class="aviso-txt"><b>${esc(de.nome)}</b> ${esc(n.texto)}<small>${quando(n.criado)}</small></span></a>`;
     };
-    const html = `<div class="cab-vista"><div><h1>Avisos</h1><p>Respostas, reações e novos seguidores.</p></div></div>
-        ${lista.length ? `<div class="avisos">${lista.map(item).join('')}</div>` : vazio('Nenhum aviso ainda', 'Quando alguém comentar, reagir ou seguir você, aparece aqui.')}`;
+    const html = `<div class="cab-vista"><div><h1>Avisos</h1><p>Respostas, reações, pagamentos recebidos e sessões para confirmar.</p></div></div>
+        ${jogo}${lista.length ? `<div class="avisos">${lista.map(item).join('')}</div>` : (jogo ? '' : vazio('Nenhum aviso ainda', 'Quando alguém comentar, reagir ou seguir você, aparece aqui.'))}`;
     return { ativo: 'avisos', estreita: true, html, depois() {
+        try { localStorage.setItem('verden_avisos_visto', new Date().toISOString()); } catch (e) { }
+        S.avisosJogoN = 0; { const c = $('.nav a[href="#/avisos"] .contador'); if (c && !S.naoLidas) c.remove(); }
         if (lista.some(n => !n.lida)) API.marcarLidas().then(() => { S.naoLidas = 0; const c = $('.nav a[href="#/avisos"] .contador'); if (c) c.remove(); }).catch(() => { });
     } };
 }
@@ -682,15 +708,17 @@ async function vPerfil(id, aba) {
         <div style="margin-top:14px">${recados.length ? recados.map(r => { const a = perfil(r.autor_id); return `<div class="coment">${avatarHtml(a, 'av-p')}<div class="conteudo"><div class="quem"><a href="#/perfil/${esc(a.id)}"><b>${esc(a.nome)}</b></a><small>${quando(r.criado)}</small></div><div class="txt">${mdInline(r.texto)}</div>
             ${(r.autor_id === S.me.id || id === S.me.id || ehMestre()) ? `<div class="acoes"><button class="link-suave" data-acao="apagar-recado" data-id="${esc(r.id)}">Apagar</button></div>` : ''}</div></div>`; }).join('') : vazio('O mural está vazio', 'Seja o primeiro a deixar um recado.')}</div>`;
     else corpo = seguidoresLista.length ? seguidoresLista.map(a => `<a class="membro" href="#/perfil/${esc(a.id)}">${avatarHtml(a, 'av-m')}<div class="info"><b>${esc(a.nome)}</b><div style="color:var(--claro-2);font-size:.95rem">${esc(a.titulo || '')}</div></div></a>`).join('') : vazio('Ninguém segue ainda', eu ? 'Publique e participe para ganhar seguidores.' : 'Seja o primeiro a seguir.');
+    const aventura = await blocoAventureiro(p, st).catch(() => '');
     const html = `<article class="perfil-amino">
             <div class="perfil-banner" ${bg(p.banner)}></div>
             <div class="perfil-cab">${avatarHtml(p, 'av-g')}
                 <div class="perfil-id"><h1>${esc(p.nome)}<span class="papel-etiqueta">${p.papel === 'mestre' ? 'Mestre' : 'Jogador'}</span></h1>
                     <div class="titulo">${esc(p.titulo || (p.papel === 'mestre' ? 'Mestre de Verden Af' : 'Viajante de Verden'))}</div></div>
-                <div class="perfil-acoes">${eu ? '<button class="btn" data-acao="editar-perfil">Editar perfil</button>'
+                <div class="perfil-acoes"><a class="btn" href="#/jogador/${esc(id)}">🎲 Dados de jogo</a>${eu ? '<button class="btn" data-acao="editar-perfil">Editar perfil</button>'
                     : `<button class="btn btn-seguir ${segue ? 'seguindo' : 'btn-primario'}" data-acao="seguir" data-id="${esc(id)}">${segue ? 'Seguindo' : 'Seguir'}</button>`}</div></div>
             <div class="perfil-stats"><div><b>${st.posts}</b><span>posts</span></div><div><b>${st.seguidores}</b><span>seguidores</span></div><div><b>${st.seguindo}</b><span>seguindo</span></div><div><b>${st.pontos}</b><span>pontos</span></div></div>
             ${nivelBarra(st)}
+            ${aventura}
             <p class="perfil-bio">${esc(p.bio || (eu ? 'Escreva uma biografia para a comunidade conhecer você.' : 'Sem biografia ainda.'))}</p>
             ${ins.length ? `<div class="insignias">${ins.map(([gl, nome, desc]) => `<span class="insignia" title="${esc(desc)}"><span aria-hidden="true">${gl}</span>${esc(nome)}</span>`).join('')}</div>` : ''}
             <div class="meta" style="margin-top:10px;color:var(--claro-2)">Na comunidade desde ${esc(new Date(p.criado).toLocaleDateString('pt-BR'))}${st.sequencia ? ` · sequência de ${st.sequencia} dia${st.sequencia > 1 ? 's' : ''}` : ''}</div>
@@ -719,7 +747,7 @@ async function vMembros() {
 async function vBusca(termo) {
     const q = (termo || '').trim();
     const form = `<form class="busca-form" data-acao="busca"><input type="search" id="q-busca" placeholder="Buscar posts, personagens, raças, classes, habilidades…" value="${esc(q)}" aria-label="Buscar"><button class="btn btn-primario">Buscar</button></form>`;
-    if (!q) return { ativo: 'busca', estreita: true, html: `<div class="cab-vista"><div><h1>Buscar</h1><p>Tudo o que a mesa já registrou, num lugar só.</p></div></div>${form}` };
+    if (!q) return { ativo: 'busca', estreita: true, html: `<div class="cab-vista"><div><h1>Buscar</h1><p>Tudo o que a mesa já registrou, num lugar só. Dica: aperte <kbd>/</kbd> em qualquer tela para buscar rápido.</p></div></div>${form}` };
     const n = q.toLowerCase();
     const tem = (...c) => c.some(x => String(x || '').toLowerCase().includes(n));
     const [posts, pers] = await Promise.all([API.posts(), API.personagens()]);
@@ -786,7 +814,7 @@ const ACOES = {
         await API.apagarRecado(el.dataset.id); rotear();
     },
     'menu-mais'() {
-        const m = abrirModal(`<h2>Mais</h2><div class="menu-mais"><a href="#/cronicas">✎ Crônicas</a><a href="#/sistemas">⚙ Sistemas</a><a href="#/tomo">☾ Tomo</a><a href="#/membros">☉ Comunidade</a><a href="#/busca">✦ Buscar</a><a href="#/perfil/${esc(S.me.id)}">Meu perfil</a><button data-acao="sair">Sair</button></div>`);
+        const m = abrirModal(`<h2>Mais</h2><div class="menu-mais"><a href="#/registros">♜ Personagens</a><a href="#/cronicas">✎ Crônicas</a><a href="#/mapa">⌖ Mapa</a><a href="#/contratos">⚔ Contratos</a><a href="#/loja">⚖ Loja</a><a href="#/ranking">♛ Ranking</a><a href="#/caderno">☰ Caderno</a><a href="#/conquistas">★ Conquistas</a><a href="#/galeria">✦ Galeria</a><a href="#/sistemas">⚙ Sistemas</a><a href="#/tomo">☾ Tomo</a><a href="#/membros">☉ Comunidade</a><a href="#/busca">✦ Buscar</a><a href="#/perfil/${esc(S.me.id)}">Meu perfil</a><button data-acao="sair">Sair</button></div>`);
         m.onclick = e => { if (e.target.closest('a,button') || e.target.id === 'modal') fecharModal(); };
     },
     'reiniciar-demo'() { confirmar('Reiniciar demonstração?', 'Os posts, fichas e comentários de teste voltam ao começo. Nada disso afeta a rede real.', 'Reiniciar', true).then(ok => { if (ok) { API.reiniciar(); location.hash = '#/'; location.reload(); } }); },
@@ -821,6 +849,7 @@ const ACOES = {
         await API.comentar(S._post.id, txt, S.respondendo);
         if (pai) await API.notificar({ user_id: pai.autor_id, tipo: 'resposta', post_id: S._post.id, texto: 'respondeu ao seu comentário' });
         if (!pai || pai.autor_id !== S._post.post.autor_id) await API.notificar({ user_id: S._post.post.autor_id, tipo: 'comentario', post_id: S._post.id, texto: 'comentou no seu post' });
+        for (const m of txt.matchAll(/@([\p{L}\p{N}_]{2,30})/gu)) { const q = perfilPorMencao(m[1]); if (q && q.id !== S.me.id && q.id !== S._post.post.autor_id) await API.notificar({ user_id: q.id, tipo: 'mencao', post_id: S._post.id, texto: 'mencionou você num comentário' }); }
         S.respondendo = null; t.value = ''; $('#resp-aviso').innerHTML = '';
         S._post.coms = await API.comentarios(S._post.id);
         $('#lista-coments').innerHTML = comentariosHtml(S._post.coms);
@@ -884,7 +913,8 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('submit', ev => {
     const f = ev.target.closest('[data-acao]'); if (!f) return;
-    if (ACOES[f.dataset.acao]) ACOES[f.dataset.acao](f, ev);
+    const fn = ACOES[f.dataset.acao] || (typeof ACOES_EDITOR !== 'undefined' && ACOES_EDITOR[f.dataset.acao]);
+    if (fn) Promise.resolve(fn(f, ev)).catch(e => { console.error(e); toast(e.message || 'Algo deu errado.', true); });
 });
 document.addEventListener('change', async ev => {
     if (ev.target.id === 'arq-ficha' && ev.target.files[0]) {
@@ -899,7 +929,19 @@ $('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true; }
 $('#modal').addEventListener('click', ev => { if (ev.target.id === 'modal' && !ev.target.querySelector('[data-m]')) fecharModal(); });
 
 /* ---------- Início ---------- */
+let _tAoVivo;
+function aoVivo() {      // o bot mandou dados novos: redesenha a tela do jogador sem piscar
+    clearTimeout(_tAoVivo);
+    _tAoVivo = setTimeout(() => {
+        if (!S.me || !S.me.aprovado || !/^#\/(jogador|registros|pj|loja|contratos|batalha|mesa|agenda|guilda|forja)/.test(location.hash)) return;
+        const a = document.activeElement;
+        if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+        const y = window.scrollY;
+        rotear(true).then(() => window.scrollTo(0, y));
+    }, 700);
+}
 (async function iniciar() {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }   // pede ao navegador para não apagar o login salvo
     const hErro = new URLSearchParams(location.hash.replace(/^#/, ''));
     if (hErro.get('error')) {
         const d = (hErro.get('error_description') || '').replace(/\+/g, ' ');
@@ -912,6 +954,7 @@ $('#modal').addEventListener('click', ev => { if (ev.target.id === 'modal' && !e
         const r = await API.init();
         S.modo = r.modo; S.me = r.me; S.usuariosDemo = r.usuariosDemo || [];
     } catch (e) { S.erro = e.message; S.modo = (window.API && window.API.modo) || 'demo'; }
-    window.addEventListener('hashchange', rotear);
+    window.addEventListener('hashchange', () => rotear());
+    if (S.me && S.me.aprovado) { try { API.ouvirBot(aoVivo); } catch (e) { console.warn('tempo real indisponível', e); } }
     rotear();
 })();

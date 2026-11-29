@@ -63,10 +63,12 @@ function migalhasPost(post) {
         return `<a href="#/">Início</a> / <a href="#/wiki">Enciclopédia</a>${c ? ` / <a href="#/wiki/${esc(m.categoria)}">${esc(c.nome)}</a>` : ''}`;
     }
     if (post.tipo === 'relato') return '<a href="#/">Início</a> / <a href="#/cronicas">Crônicas</a>';
+    if (post.tipo === 'mapa') return '<a href="#/">Início</a> / <a href="#/mapa">Mapa</a>';
+    if (post.tipo === 'arte') return '<a href="#/">Início</a> / <a href="#/galeria">Galeria</a>';
     if (post.tipo === 'sistema') return '<a href="#/">Início</a> / <a href="#/sistemas">Sistemas</a>';
     return `<a href="#/">Início</a> / ${esc(TIPOS[post.tipo] ? TIPOS[post.tipo].nome : 'Post')}`;
 }
-function ativoPost(post) { return { verbete: 'wiki', relato: 'cronicas', sistema: 'sistemas' }[post.tipo] || 'mural'; }
+function ativoPost(post) { return { verbete: 'wiki', relato: 'cronicas', sistema: 'sistemas', mapa: 'mapa', arte: 'galeria' }[post.tipo] || 'mural'; }
 
 /* ---------- Dentro de um post ---------- */
 function metaPost(post) {
@@ -85,6 +87,7 @@ function metaPost(post) {
             ${ps.length ? `<span class="sessao-quem">${ps.map(p => `<a href="#/perfil/${esc(p.id)}" title="${esc(p.nome)}">${avatarHtml(p, 'av-pp')}</a>`).join('')}</span>` : ''}</div>
             ${pend.length ? `<div class="pend"><h3>Pendências</h3><ul>${pend.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
     }
+    if (post.tipo === 'mapa') return mapaHtml(post);
     if (post.tipo === 'sistema') {
         return `<div class="sessao-barra"><span class="etq etq-${situacaoSis(post)}">${esc(STATUS_SIS[situacaoSis(post)])}</span>${m.versao ? `<span>Versão ${esc(m.versao)}</span>` : ''}</div>`;
     }
@@ -169,7 +172,7 @@ async function vSistemas(filtro) {
 
 /* ---------- Campos extras no editor de posts ---------- */
 function hojeIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function metaPadrao(p, novo) {
+function metaPadraoBase(p, novo) {
     const m = p.meta = p.meta || {};
     if (p.tipo === 'verbete') { if (!CATEGORIAS[m.categoria]) m.categoria = 'npc'; m.campos = m.campos || {}; m.resumo = m.resumo || ''; }
     else if (p.tipo === 'relato') {
@@ -177,9 +180,10 @@ function metaPadrao(p, novo) {
         if (novo && !m.data) m.data = hojeIso();
         if (!m.participantes) m.participantes = novo ? [S.me.id] : [];
         if (!m.pendencias) m.pendencias = [];
-    } else if (p.tipo === 'sistema') { if (novo && !m.versao) m.versao = '1.0'; if (!STATUS_SIS[m.situacao]) m.situacao = 'proposta'; }
+    } else if (p.tipo === 'mapa') { m.pinos = m.pinos || []; }
+    else if (p.tipo === 'sistema') { if (novo && !m.versao) m.versao = '1.0'; if (!STATUS_SIS[m.situacao]) m.situacao = 'proposta'; }
 }
-function metaFinal(p) {
+function metaFinalBase(p) {
     const m = p.meta || {};
     if (p.tipo === 'missao') return { status: m.status || 'aberta' };
     if (p.tipo === 'verbete') {
@@ -188,6 +192,7 @@ function metaFinal(p) {
         return { categoria: CATEGORIAS[m.categoria] ? m.categoria : 'npc', resumo: String(m.resumo || '').trim().slice(0, 200), campos };
     }
     if (p.tipo === 'relato') return { sessao: m.sessao || '', data: m.data || '', participantes: m.participantes || [], pendencias: (m.pendencias || []).map(s => s.trim()).filter(Boolean).slice(0, 20) };
+    if (p.tipo === 'mapa') return { pinos: (m.pinos || []).filter(x => x && x.nome).slice(0, 60).map(x => ({ id: x.id, x: +x.x, y: +x.y, nome: String(x.nome).slice(0, 60), verbete: String(x.verbete || '').slice(0, 80) })) };
     if (p.tipo === 'sistema') {
         let s = STATUS_SIS[m.situacao] ? m.situacao : 'proposta';
         if (s === 'oficial' && !ehMestre()) s = 'homebrew';
@@ -195,7 +200,7 @@ function metaFinal(p) {
     }
     return {};
 }
-function metaEditorHtml(p) {
+function metaEditorBase(p) {
     const m = p.meta || {};
     if (p.tipo === 'verbete') {
         const c = CATEGORIAS[m.categoria] || CATEGORIAS.npc;
@@ -213,6 +218,16 @@ function metaEditorHtml(p) {
             <div class="campo"><label>Quem jogou</label><div class="lista-marcar">${todos.map(x => `<label><input type="checkbox" data-mpart="${esc(x.id)}" ${(m.participantes || []).includes(x.id) ? 'checked' : ''}>${esc(x.nome)}</label>`).join('')}</div></div>
             <div class="campo"><label for="ed-pen">Pendências (uma por linha)</label><textarea id="ed-pen" data-ed="m-pend" rows="3" placeholder="O que ficou em aberto para a próxima sessão">${esc((m.pendencias || []).join('\n'))}</textarea></div></div>`;
     }
+    if (p.tipo === 'mapa') {
+        const pins = m.pinos || [];
+        return `<div class="meta-ed"><label>Pontos do mapa</label>${urlSegura(p.capa) ? `<p class="dica">Clique no mapa para marcar um ponto.</p>
+            <div class="mapa-wrap mapa-ed" data-acao="mapa-ponto">${'<img src="' + esc(p.capa) + '" alt="Mapa">'}${pins.map((x, i) => `<span class="pino" style="left:${+x.x}%;top:${+x.y}%">${i + 1}</span>`).join('')}</div>`
+            : '<p class="dica">Primeiro envie a imagem do mapa como <b>capa</b> (acima).</p>'}
+            ${pins.map((x, i) => `<div class="pino-linha"><span class="pino-n">${i + 1}</span><input type="text" data-ed="m-pino-nome" data-k="${i}" maxlength="60" value="${esc(x.nome)}" placeholder="Nome do lugar" aria-label="Nome do ponto ${i + 1}">
+                <input type="text" data-ed="m-pino-verbete" data-k="${i}" maxlength="80" value="${esc(x.verbete || '')}" placeholder="Verbete ligado (opcional)" aria-label="Verbete do ponto ${i + 1}" list="dl-verbetes">
+                <button type="button" class="btn btn-peq" data-acao="mapa-ponto-rm" data-k="${i}">Remover</button></div>`).join('')}
+            <datalist id="dl-verbetes">${S.wiki ? Array.from(S.wiki.idx.values()).map(v => `<option value="${esc(v.titulo)}">`).join('') : ''}</datalist></div>`;
+    }
     if (p.tipo === 'sistema') {
         return `<div class="meta-ed"><div class="grade">
             <div class="campo"><label for="ed-ver">Versão</label><input type="text" id="ed-ver" data-ed="m-versao" maxlength="20" value="${esc(m.versao || '')}" placeholder="1.0"></div>
@@ -220,7 +235,7 @@ function metaEditorHtml(p) {
     }
     return '';
 }
-function metaInput(t) {
+function metaInputBase(t) {
     const m = ED.post.meta, k = t.dataset.ed;
     if (k === 'm-categoria') m.categoria = t.value;
     else if (k === 'm-resumo') m.resumo = t.value;
@@ -230,4 +245,101 @@ function metaInput(t) {
     else if (k === 'm-pend') m.pendencias = t.value.split('\n');
     else if (k === 'm-versao') m.versao = t.value;
     else if (k === 'm-situacao') m.situacao = t.value;
+    else if (k === 'm-pino-nome') m.pinos[+t.dataset.k].nome = t.value;
+    else if (k === 'm-pino-verbete') m.pinos[+t.dataset.k].verbete = t.value;
+}
+
+/* ---------- Mapa de Verden ---------- */
+/* Mapa oficial de Verden (imagem do RPG). Posições em % da imagem 1024x768; ajuste aqui se algum ponto sair do lugar. */
+const MAPA_OFICIAL = { id: 'oficial', autor_id: null, tipo: 'mapa', titulo: 'Mapa de Verden', capa: 'mapa-verden.jpg', oficial: true, blocos: [], criado: '2000-01-01',
+  meta: { pinos: [
+    { id: 'o0', x: 64.5, y: 9.4, nome: 'Koold', verbete: 'Koold', capital: true },
+    { id: 'o1', x: 63.0, y: 5.5, nome: 'Cambehy', verbete: 'Cambehy' },
+    { id: 'o2', x: 69.8, y: 14.6, nome: 'Lago Ois', verbete: 'Lago Ois' },
+    { id: 'o3', x: 75.0, y: 22.9, nome: 'Oerr', verbete: 'Oerr' },
+    { id: 'o4', x: 30.5, y: 15.4, nome: 'Montainézz', verbete: 'Montainézz' },
+    { id: 'o5', x: 48.8, y: 14.3, nome: 'Torre de Merlim', verbete: 'Torre de Merlim' },
+    { id: 'o6', x: 42.0, y: 26.0, nome: 'Veroogh', verbete: 'Veroogh', capital: true },
+    { id: 'o7', x: 36.9, y: 26.7, nome: 'Geerd', verbete: 'Geerd' },
+    { id: 'o8', x: 55.7, y: 31.2, nome: 'Suttbarth', verbete: 'Suttbarth' },
+    { id: 'o9', x: 24.4, y: 34.1, nome: 'Husnottir', verbete: 'Husnottir' },
+    { id: 'o10', x: 20.5, y: 42.7, nome: 'Nasdaar', verbete: 'Nasdaar', capital: true },
+    { id: 'o11', x: 28.3, y: 54.0, nome: 'Dejury', verbete: 'Dejury' },
+    { id: 'o12', x: 25.6, y: 71.0, nome: 'Orse', verbete: 'Orse' },
+    { id: 'o13', x: 32.7, y: 69.7, nome: 'Lago Ged', verbete: 'Lago Ged' },
+    { id: 'o14', x: 42.0, y: 66.1, nome: 'Jord', verbete: 'Jord', capital: true },
+    { id: 'o15', x: 56.2, y: 60.9, nome: 'Rodi', verbete: 'Rodi' },
+    { id: 'o16', x: 57.1, y: 69.7, nome: 'Hjam', verbete: 'Hjam' },
+    { id: 'o17', x: 58.1, y: 48.8, nome: 'Verfaez', verbete: 'Verfaez' },
+    { id: 'o18', x: 67.4, y: 37.1, nome: 'Juttor', verbete: 'Juttor' },
+    { id: 'o19', x: 68.4, y: 47.5, nome: 'Vilaes Praianas', verbete: 'Vilaes Praianas' },
+    { id: 'o20', x: 67.4, y: 57.3, nome: 'Flerim', verbete: 'Flerim', capital: true },
+    { id: 'o21', x: 68.4, y: 66.7, nome: 'Yettus', verbete: 'Yettus' },
+    { id: 'o22', x: 87.4, y: 45.6, nome: 'Maariz', verbete: 'Maariz', capital: true },
+    { id: 'o23', x: 43.9, y: 95.7, nome: 'Karamarraw', verbete: 'Karamarraw' },
+    { id: 'o24', x: 5.4, y: 13.7, nome: 'Lolity', verbete: 'Lolity' },
+    { id: 'o25', x: 18.6, y: 15.6, nome: 'Aslogy', verbete: 'Aslogy' },
+    { id: 'o26', x: 10.7, y: 24.7, nome: 'Vesten Hayvmand', verbete: 'Vesten Hayvmand' },
+    { id: 'o27', x: 6.3, y: 38.5, nome: 'Xasof', verbete: 'Xasof' },
+    { id: 'o28', x: 4.4, y: 50.1, nome: 'Barvyl', verbete: 'Barvyl' },
+    { id: 'o29', x: 9.3, y: 57.3, nome: 'Templo Casthiel', verbete: 'Templo Casthiel' },
+    { id: 'o30', x: 7.3, y: 88.5, nome: 'Motry Life', verbete: 'Motry Life' },
+    { id: 'o31', x: 81.1, y: 5.9, nome: 'Enseadas', verbete: 'Enseadas' },
+    { id: 'o32', x: 85.9, y: 12.0, nome: 'Ost Sirener', verbete: 'Ost Sirener' },
+    { id: 'o33', x: 95.2, y: 21.1, nome: 'Landy Greu', verbete: 'Landy Greu' },
+    { id: 'o34', x: 83.0, y: 28.4, nome: 'Cornoy', verbete: 'Cornoy' },
+    { id: 'o35', x: 96.2, y: 57.6, nome: 'Runes', verbete: 'Runes' },
+    { id: 'o36', x: 93.3, y: 74.0, nome: 'Bellus', verbete: 'Bellus' }
+  ] } };
+function mapaHtml(post) {
+    S.mapaAtual = post;
+    const pins = meta(post).pinos || [];
+    if (!urlSegura(post.capa)) return '<p class="dica">Este mapa ainda não tem imagem. Edite o post e envie o mapa como capa.</p>';
+    return `<div class="mapa-wrap" id="mapa-wrap"><img src="${esc(post.capa)}" alt="${esc(post.titulo)}">
+        ${pins.map((x, i) => `<button type="button" class="pino ${post.oficial ? 'pino-ponto' : ''} ${x.capital ? 'pino-cap' : ''}" title="${esc(x.nome)}" style="left:${+x.x}%;top:${+x.y}%" data-acao="mapa-pino" data-k="${i}" aria-label="${esc(x.nome)}">${post.oficial ? '' : i + 1}</button>`).join('')}
+        <div class="pino-card" id="pino-card" hidden></div></div>
+        ${pins.length ? `<ol class="mapa-lista">${pins.map((x, i) => `<li><button type="button" class="link-btn" data-acao="mapa-pino" data-k="${i}">${esc(x.nome)}</button></li>`).join('')}</ol>` : '<p class="dica">Nenhum ponto marcado ainda.</p>'}`;
+}
+function ligarMapa() { }
+ACOES_EDITOR['mapa-pino'] = function (el) {
+    const post = S.mapaAtual, card = $('#pino-card'); if (!post || !card) return;
+    const x = (meta(post).pinos || [])[+el.dataset.k]; if (!x) return;
+    const v = x.verbete && S.wiki && S.wiki.idx.get(normWiki(x.verbete));
+    card.innerHTML = `<b>${esc(x.nome)}</b>${v ? `<a href="#/post/${esc(v.id)}">Abrir verbete</a>` : (x.verbete ? `<a class="wiki-falta" href="#/novo/verbete/${encodeURIComponent(x.verbete)}">Criar verbete “${esc(x.verbete)}”</a>` : '<small>Sem verbete ligado</small>')}`;
+    card.style.left = Math.min(Math.max(+x.x, 14), 86) + '%'; card.style.top = (+x.y) + '%';
+    card.hidden = false;
+};
+document.addEventListener('click', ev => {
+    const c = $('#pino-card'); if (c && !c.hidden && !ev.target.closest('#pino-card, [data-acao="mapa-pino"]')) c.hidden = true;
+});
+async function vMapa(id) {
+    const w = await carregarWiki();
+    const mapas = [MAPA_OFICIAL, ...w.posts.filter(p => p.tipo === 'mapa').sort((a, b) => b.criado.localeCompare(a.criado))];
+    const atual = mapas.find(p => p.id === id) || mapas[0];
+    const chips = mapas.length > 1 ? `<div class="filtros">${mapas.map(p => `<a class="filtro ${p.id === atual.id ? 'on' : ''}" href="#/mapa/${esc(p.id)}">${esc(p.titulo)}</a>`).join('')}</div>` : '';
+    const html = `<div class="cab-vista"><div><h1>${atual ? esc(atual.titulo) : 'Mapa de Verden'}</h1><p>Toque num ponto para ver o lugar. Pontos ligados a verbetes abrem a Enciclopédia.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${atual && !atual.oficial && podeMexer(atual.autor_id) ? `<a class="btn" href="#/editar/${esc(atual.id)}">Editar pontos</a>` : ''}<a class="btn btn-primario" href="#/novo/mapa">Novo mapa</a></div></div>
+        ${chips}${atual ? mapaHtml(atual) + (atual.blocos || []).filter(b => b.tipo === 'texto' && (b.texto || '').trim()).map(b => `<div class="post-corpo" style="margin-top:18px">${md(b.texto)}</div>`).join('')
+        : vazio('Nenhum mapa ainda', 'Publique a imagem do mapa de Verden como capa e marque os lugares com pontos clicáveis.', '<a class="btn btn-primario" href="#/novo/mapa">Criar mapa</a>')}`;
+    return { html, ativo: 'mapa' };
+}
+
+/* ---------- Galeria ---------- */
+async function vGaleria() {
+    const w = await carregarWiki();
+    const imgs = [];
+    w.posts.filter(p => p.tipo === 'arte').sort((a, b) => b.criado.localeCompare(a.criado)).forEach(p => {
+        const us = [];
+        if (urlSegura(p.capa)) us.push({ u: p.capa, l: '' });
+        (p.blocos || []).forEach(b => {
+            if (b.tipo === 'imagem' && urlSegura(b.url)) us.push({ u: b.url, l: b.legenda || '' });
+            if (b.tipo === 'galeria') (b.urls || []).filter(urlSegura).forEach(u => us.push({ u, l: '' }));
+        });
+        us.forEach(x => imgs.push({ ...x, p }));
+    });
+    const html = `<div class="cab-vista"><div><h1>Galeria</h1><p>Retratos, fanarts e imagens da mesa.</p></div><a class="btn btn-primario" href="#/novo/arte">Publicar arte</a></div>
+        ${imgs.length ? `<div class="galeria-grade">${imgs.map(x => `<figure class="g-item"><img src="${esc(x.u)}" alt="${esc(x.l || x.p.titulo)}" data-acao="ampliar" loading="lazy">
+            <figcaption><a href="#/post/${esc(x.p.id)}">${esc(x.l || x.p.titulo)}</a><small>${esc(perfil(x.p.autor_id).nome)}</small></figcaption></figure>`).join('')}</div>`
+        : vazio('A galeria está vazia', 'Publique um retrato do seu personagem, uma fanart ou uma cena. Use o tipo Arte ao criar o post.', '<a class="btn btn-primario" href="#/novo/arte">Publicar a primeira</a>')}`;
+    return { html, ativo: 'galeria' };
 }

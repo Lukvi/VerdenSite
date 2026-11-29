@@ -50,7 +50,7 @@
     /* =====================================================
        MOTOR DEMO
        ===================================================== */
-    const LS = 'verden_rede_demo_v3';
+    const LS = 'verden_rede_demo_v7';
 
     function capaSVG(c1, c2, glifo) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice">
@@ -142,6 +142,15 @@
         posts.push({ id: 'po-8', autor_id: U.mestre.id, tipo: 'relato', titulo: 'Sessão 2 — Chegada a Montainézz', capa: null, tags: ['sessão'], visibilidade: 'todos', para: [], fixado: false, rascunho: false,
             meta: { sessao: 2, data: new Date(Date.now() - 10 * 86400e3).toISOString().slice(0, 10), participantes: [U.mestre.id, U.cicero.id, U.liah.id], pendencias: ['Registrar-se no posto da Clave'] }, criado: t(70), editado: null,
             blocos: [txt('O grupo chegou a [[Montainézz]] sob chuva e foi parado pela [[Clave]] na entrada. Cícero ficou nervoso, Liah ficou curiosa.')] });
+        posts.push({ id: 'po-9', autor_id: U.mestre.id, tipo: 'missao', titulo: 'Contrato: escoltar a carga de cera', capa: null, tags: ['contrato'], visibilidade: 'todos', para: [], fixado: false, rascunho: false,
+            meta: { status: 'aberta', contrato: { ativo: true, tipo: 'contrato', monters: 150, xp: 60, vagas: 2, prazo: '', entrega: false } }, criado: t(30), editado: null,
+            blocos: [txt('A [[Clave]] precisa levar caixas seladas até o posto de [[Montainézz]]. Sem perguntas sobre o conteúdo.')] });
+        posts.push({ id: 'po-10', autor_id: U.mestre.id, tipo: 'missao', titulo: 'Desafio da semana: uma lenda do Sino de Cera', capa: null, tags: ['desafio'], visibilidade: 'todos', para: [], fixado: false, rascunho: false,
+            meta: { status: 'aberta', contrato: { ativo: true, tipo: 'desafio', monters: 80, xp: 40, vagas: 0, prazo: new Date(Date.now() + 6 * 86400e3).toISOString().slice(0, 10), entrega: true } }, criado: t(10), editado: null,
+            blocos: [txt('Escreva (como você ou como seu personagem) uma lenda sobre o [[Sino de Cera]]. Publique e entregue aqui o link do seu post.')] });
+        posts.push({ id: 'ar-1', autor_id: U.liah.id, tipo: 'arte', titulo: 'Liah, antes da fuga', capa: capaSVG('#3b2a5a', '#120c1f', '✦'), tags: ['arte', 'retrato'], visibilidade: 'todos', para: [], fixado: false, rascunho: false, meta: {}, criado: t(20), editado: null,
+            blocos: [{ id: uid(), tipo: 'imagem', url: capaSVG('#5a2a3b', '#1f0c14', '☾'), legenda: 'Rascunho do retrato' }] });
+        posts.push({ id: 'ar-2', autor_id: U.cicero.id, tipo: 'arte', titulo: 'Corvo nos telhados', capa: capaSVG('#1b3a4b', '#0b141a', '♜'), tags: ['arte'], visibilidade: 'todos', para: [], fixado: false, rascunho: false, meta: {}, criado: t(15), editado: null, blocos: [] });
         const hoje = new Date();
         const dia = n => { const x = new Date(hoje); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
         return {
@@ -154,6 +163,24 @@
             recados: [{ id: uid(), perfil_id: U.mestre.id, autor_id: U.cicero.id, texto: 'Mestre, a sessão passada foi incrível!', criado: t(40) },
                 { id: uid(), perfil_id: U.liah.id, autor_id: U.mestre.id, texto: 'Boa pesquisa na biblioteca, Liah.', criado: t(20) }],
             salvos: [], votos: [{ post_id: 'po-7', bloco_id: 'bl-enq-1', user_id: U.cicero.id, opcao: 'o1' }, { post_id: 'po-7', bloco_id: 'bl-enq-1', user_id: U.liah.id, opcao: 'o1' }],
+            bot: {
+                'u-cicero': { atualizado: t(0.05), publico: { nivel: 4, xp: 310, xp_prox: 1000 , pct: 31, id_jogador: '#0007', status: 'ONLINE', hp_atual: 14, hp_total: 25, reputacao: { total: 40, titulo: 'Conhecido', emoji: '🗣️', min: 0, prox: { min: 50, titulo: 'Respeitado', emoji: '🛡️' } }, honra: { total: 12, titulo: 'Honesto', emoji: '🤝', min: 1, prox: { min: 25, titulo: 'Honrado', emoji: '🏅' } }, pericias: { lista: ['Furtividade', 'Agilidade'], chaves: { Furtividade: 'Destreza', Agilidade: 'Destreza' }, vantagem: ['Destreza'] }, guilda: { nome: 'Sombras de Aluguel', tag: 'SDA', cargo: 'Líder', membros: 4 }, magias: ['Invisibilidade', 'Hipnose'], profissao: { nome: '🏹 Caçador', nivel: 3 } },
+                    privado: { monters: 820, itens: [{ nome: 'Adaga', qtd: 1, descricao: '💥 Dano: 2 acertos certeiros', preco: 5 }, { nome: 'Poção de Cura Pequena', qtd: 3, descricao: '❤️ Recupera 10 de HP imediatamente', preco: 8 }, { nome: 'Corda', qtd: 2, descricao: 'Boa para telhados.', preco: 2 }, { nome: 'Gazua', qtd: 1 }], profissoes: [{ chave: 'cacador', nome: '🏹 Caçador', nivel: 3, max: 15, xp: 40, xp_prox: 76, ativa: true }, { chave: 'pescador', nome: '🎣 Pescador', nivel: 1, xp: 5, xp_prox: 52, ativa: false }] } },
+                'u-liah': { atualizado: t(0.1), publico: { nivel: 5, xp: 90, xp_prox: 1750, pct: 5.1, id_jogador: '#0012', status: 'OFFLINE', hp_atual: 20, hp_total: 20, reputacao: { total: 55, titulo: 'Conhecido', emoji: '🗣️' }, honra: { total: 6, titulo: 'Honrado', emoji: '🏅' }, guilda: null, magias: ['Pirocinese', 'Teletransporte', 'Cura'], profissao: { nome: '⚗️ Alquimista', nivel: 6 } },
+                    privado: { monters: 1500, itens: [{ nome: 'Cajado', qtd: 1, descricao: '🔮 Foco arcano', preco: 12 }, { nome: 'Erva Lunar', qtd: 7, descricao: 'Ingrediente alquímico.', preco: 3 }], profissoes: [{ chave: 'alquimista', nome: '⚗️ Alquimista', nivel: 6, xp: 20, xp_prox: 112, ativa: true }] } }
+            },
+            bot_pjs: [
+                { id: 'u-cicero:corvo', discord_id: 'u-cicero', nome: 'Corvo', avatar: null, msgs: 128, ultimo: t(2), ficha: { aparencia: 'Magro, capuz sempre erguido, uma cicatriz fina na sobrancelha.', personalidade: 'Sarcástico e cauteloso. Odeia dever favores.', historia: 'Cresceu nos telhados de Montainézz, vendendo informação a quem pagasse.', objetivo: 'Descobrir quem vende registros falsos à Clave.' }, diario: 'Hoje os sinos tocaram fora de hora. Subi ao telhado antes que a guarda chegasse, mas alguém me viu. Não gosto de ser visto.', diario_em: t(5) },
+                { id: 'u-cicero:sombra', discord_id: 'u-cicero', nome: 'Sombra de Aluguel', avatar: null, msgs: 14, ultimo: t(90), ficha: {}, diario: null },
+                { id: 'u-liah:liah mcclair', discord_id: 'u-liah', nome: 'Liah McClair', avatar: null, msgs: 203, ultimo: t(1), ficha: { aparencia: 'Fada de asas queimadas nas bordas, cabelos prateados.', historia: 'Fugiu da Academia com um livro que não devia ter lido.' }, diario: null }
+            ],
+            aceites: [{ post_id: 'po-9', user_id: U.cicero.id, entrega_post_id: null, nota: '', estado: 'aceito', criado: t(5) }],
+            loja: [{ id: 'lj-1', nome: 'Poção de Cura Pequena', descricao: 'Recupera 10 de HP imediatamente.', preco: 8, imagem: null, estoque: null, ativo: true, criado: t(200) },
+                { id: 'lj-2', nome: 'Corda', descricao: 'Dez metros de corda resistente.', preco: 2, imagem: null, estoque: null, ativo: true, criado: t(200) },
+                { id: 'lj-3', nome: 'Mapa Velho', descricao: 'Mostra uma passagem esquecida sob Montainézz.', preco: 40, imagem: null, estoque: 3, ativo: true, criado: t(100) }],
+            classif: [{ id: 'cl-1', autor_id: U.liah.id, titulo: 'Troco Erva Lunar por Corda', descricao: 'Tenho 7 Erva Lunar sobrando. Procuro 2 Corda.', preco: 'troca', status: 'aberto', criado: t(12) }],
+            caderno: [{ id: 'cd-1', user_id: U.cicero.id, personagem: 'Corvo', tipo: 'npc', titulo: 'Madre Ilvane', texto: 'Nega as pegadas de cera. Mentiu duas vezes.', criado: t(30) }],
+            pedidos: [], livro: [],
             checkins: [{ user_id: U.mestre.id, dia: dia(0) }, { user_id: U.mestre.id, dia: dia(1) }, { user_id: U.mestre.id, dia: dia(2) }, { user_id: U.liah.id, dia: dia(1) }, { user_id: U.cicero.id, dia: dia(3) }]
         };
     }
@@ -161,7 +188,7 @@
     function lerDB() {
         try {
             const d = JSON.parse(localStorage.getItem(LS));
-            if (d && d.users) { ['follows', 'notificacoes', 'recados', 'salvos', 'votos', 'checkins'].forEach(k => { if (!d[k]) d[k] = []; }); return d; }
+            if (d && d.users) { ['follows', 'notificacoes', 'recados', 'salvos', 'votos', 'checkins', 'aceites', 'loja', 'classif', 'caderno', 'pedidos', 'livro', 'sessoes', 'rsvp', 'favoritos', 'avisosfila', 'forja'].forEach(k => { if (!d[k]) d[k] = []; }); return d; }
         } catch (e) { }
         const d = semear(); gravarDB(d); return d;
     }
@@ -325,6 +352,272 @@
             if (d.votos.some(v => v.post_id === postId && v.bloco_id === blocoId && v.user_id === me.id)) throw new Error('Você já votou nesta enquete.');
             d.votos.push({ post_id: postId, bloco_id: blocoId, user_id: me.id, opcao }); gravarDB(d);
         },
+        ouvirBot() { },
+        /* ----- rodada social: contratos, loja, classificados, caderno ----- */
+        async aceites() { return lerDB().aceites; },
+        async aceitarContrato(postId) {
+            const d = lerDB(), me = this._me(d), p = d.posts.find(x => x.id === postId), c = p && p.meta && p.meta.contrato;
+            if (!c || !c.ativo) throw new Error('Este contrato não existe mais.');
+            if (d.aceites.some(x => x.post_id === postId && x.user_id === me.id)) return;
+            if (c.vagas && d.aceites.filter(x => x.post_id === postId && x.estado !== 'recusado').length >= c.vagas) throw new Error('As vagas deste contrato acabaram.');
+            d.aceites.push({ post_id: postId, user_id: me.id, entrega_post_id: null, nota: '', estado: 'aceito', criado: agora() }); gravarDB(d);
+        },
+        async sairContrato(postId, userId) {
+            const d = lerDB(), me = this._me(d), uid2 = userId || me.id;
+            if (uid2 !== me.id && me.papel !== 'mestre') throw new Error('Você não tem permissão para fazer isso.');
+            d.aceites = d.aceites.filter(x => !(x.post_id === postId && x.user_id === uid2 && x.estado !== 'pago')); gravarDB(d);
+        },
+        async entregarContrato(postId, entregaId, nota) {
+            const d = lerDB(), me = this._me(d), x = d.aceites.find(y => y.post_id === postId && y.user_id === me.id);
+            if (!x) throw new Error('Aceite o contrato primeiro.');
+            if (x.estado === 'pago') throw new Error('Este contrato já foi pago.');
+            x.entrega_post_id = entregaId || null; x.nota = String(nota || '').slice(0, 400); x.estado = 'entregue'; gravarDB(d);
+        },
+        async recusarAceite(postId, userId) {
+            const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
+            const x = d.aceites.find(y => y.post_id === postId && y.user_id === userId); if (x && x.estado !== 'pago') x.estado = 'recusado'; gravarDB(d);
+        },
+        async pagarContrato(postId, userId) {      // no site de verdade quem paga é o bot; aqui a demonstração imita
+            const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
+            const p = d.posts.find(x => x.id === postId), c = p && p.meta && p.meta.contrato, x = d.aceites.find(y => y.post_id === postId && y.user_id === userId);
+            if (!c || !x) throw new Error('Contrato ou aceite não encontrado.');
+            if (x.estado === 'pago') throw new Error('Já foi pago.');
+            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('O jogador ainda não tem dados no bot.');
+            reg.privado.monters = (reg.privado.monters || 0) + (+c.monters || 0);
+            let xp = (reg.publico.xp || 0) + (+c.xp || 0);
+            while (xp >= reg.publico.xp_prox) { xp -= reg.publico.xp_prox; reg.publico.nivel++; reg.publico.xp_prox = 50 * reg.publico.nivel ** 2 + 100 * reg.publico.nivel; }
+            reg.publico.xp = xp; reg.publico.pct = Math.round(xp / reg.publico.xp_prox * 1000) / 10;
+            x.estado = 'pago';
+            d.livro.push({ chave: 'contrato:' + postId + ':' + userId, discord_id: userId, tipo: 'contrato', monters: +c.monters || 0, xp: +c.xp || 0, descricao: 'Contrato: ' + p.titulo, criado: agora() });
+            gravarDB(d);
+        },
+        async loja() { return lerDB().loja.slice().sort((a, b) => a.preco - b.preco); },
+        async catalogoBot() {
+            return [['Itens', 'Espada Longa', 'Dano: 2 acertos certeiros', 5], ['Itens', 'Escudo', 'Apara até 2 acertos', 5], ['Itens', 'Arco Curto', 'Alcance médio', 6],
+                ['Cura', 'Poção de Cura Pequena', 'Recupera 10 de HP', 8], ['Cura', 'Poção de Cura Média', 'Recupera 25 de HP', 20], ['Cura', 'Erva Lunar', 'Erva de cura suave', 3],
+                ['Vestes', 'Manto de Viajante', 'Protege do frio', 12], ['Vestes', 'Botas Reforçadas', 'Passos firmes', 10]]
+                .map(x => Object.assign({ categoria: x[0], nome: x[1], descricao: x[2], preco: x[3] }, (lerDB().catEdit || {})[x[1]] || {}))
+                .concat((lerDB().forja || []).filter(f => f.tipo !== 'magia').map(f => ({ categoria: (f.dados && f.dados.categoria) || 'Itens', nome: f.nome, descricao: f.dados.descricaoFinal || '', preco: +f.dados.preco || 0, forja: true })));
+        },
+        async usar(nome) {
+            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[me.id];
+            const falha = m => { d.pedidos.push({ id: uid(), tipo: 'usar', solicitante: me.id, discord_id: me.id, dados: { nome }, status: 'erro', resultado: m, criado: agora(), processado: agora() }); gravarDB(d); throw new Error(m); };
+            if (!reg) return falha('O bot ainda não tem dados seus.');
+            const it = reg.privado.itens.find(x => x.nome === nome), pub = reg.publico, cura = +((/(\d+)\s*de HP/.exec((it && it.descricao) || '') || [])[1] || 0);
+            if (!it || it.qtd < 1) return falha('Você não possui esse item no inventário.');
+            const fj = (d.forja || []).find(f => f.nome === nome && f.dados.uso_ativo);
+            if (fj) {
+                if (fj.dados.uso_consome) { it.qtd -= 1; reg.privado.itens = reg.privado.itens.filter(x => x.qtd > 0); }
+                const ped = { id: uid(), tipo: 'usar', solicitante: me.id, discord_id: me.id, dados: { nome }, status: 'ok', resultado: `Você usou ${nome}. A mensagem apareceu no chat do Discord (demonstração).`, criado: agora(), processado: agora() };
+                d.pedidos.push(ped); gravarDB(d); return ped;
+            }
+            if (!cura) return falha(`${nome} não pode ser usado para curar.`);
+            if (pub.hp_atual >= pub.hp_total) return falha('Seu HP já está cheio.');
+            const novo = Math.min(pub.hp_atual + cura, pub.hp_total), ganho = novo - pub.hp_atual; pub.hp_atual = novo; it.qtd -= 1; reg.privado.itens = reg.privado.itens.filter(x => x.qtd > 0);
+            const ped = { id: uid(), tipo: 'usar', solicitante: me.id, discord_id: me.id, dados: { nome }, status: 'ok', resultado: `Você usou ${nome} e recuperou ${ganho} de HP (${novo}/${pub.hp_total}).`, criado: agora(), processado: agora() };
+            d.pedidos.push(ped); gravarDB(d); return ped;
+        },
+        async presenca(estado) {
+            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[me.id];
+            const falha = m => { throw new Error(m); };
+            if (!reg || !reg.publico.id_jogador) return falha('Registre um ID de jogador no Discord primeiro (use /id).');
+            const off = reg.publico.status === 'OFFLINE';
+            if (estado === 'off' && off) return falha('Você já está OFFLINE e protegido.');
+            if (estado === 'on' && !off) return falha('Você já está ONLINE.');
+            reg.publico.status = estado === 'off' ? 'OFFLINE' : 'ONLINE';
+            const ped = { id: uid(), tipo: 'presenca', solicitante: me.id, discord_id: me.id, dados: { estado }, status: 'ok', resultado: estado === 'off' ? 'Você está OFFLINE: seu personagem fica protegido.' : 'Você voltou ao RPG: proteção encerrada.', criado: agora(), processado: agora() };
+            d.pedidos.push(ped); gravarDB(d); return ped;
+        },
+        async vender(nome, qtd) {
+            qtd = Math.max(1, Math.min(99, Math.floor(+qtd || 1)));
+            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[me.id];
+            const falha = m => { d.pedidos.push({ id: uid(), tipo: 'vender', solicitante: me.id, discord_id: me.id, dados: { nome, qtd }, status: 'erro', resultado: m, criado: agora(), processado: agora() }); gravarDB(d); throw new Error(m); };
+            if (!reg) return falha('O bot ainda não tem dados seus. Use um comando no Discord primeiro.');
+            const it = reg.privado.itens.find(x => x.nome === nome);
+            if (!it || it.qtd < qtd) return falha(`Você não tem ${qtd}× ${nome} no inventário.`);
+            if (!it.preco) return falha('Esse item não existe no banco de itens do bot, então não dá para vender.');
+            const total = it.preco * qtd; it.qtd -= qtd; reg.privado.itens = reg.privado.itens.filter(x => x.qtd > 0); reg.privado.monters += total;
+            const ped = { id: uid(), tipo: 'vender', solicitante: me.id, discord_id: me.id, dados: { nome, qtd }, status: 'ok', resultado: `Vendeu ${qtd}× ${nome} por ${total} Mønters.`, criado: agora(), processado: agora() };
+            d.pedidos.push(ped); d.livro.push({ chave: 'venda:' + ped.id, discord_id: me.id, tipo: 'venda', monters: total, xp: 0, descricao: `Venda: ${qtd}× ${nome}`, criado: agora() });
+            gravarDB(d); return ped;
+        },
+        async pagarJogador(userId, valor) {
+            valor = Math.floor(+valor || 0);
+            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[me.id], dest = (d.bot || {})[userId], alvo = d.users.find(u => u.id === userId);
+            const falha = m => { d.pedidos.push({ id: uid(), tipo: 'pagar_jogador', solicitante: me.id, discord_id: me.id, dados: { user_id: userId, valor }, status: 'erro', resultado: m, criado: agora(), processado: agora() }); gravarDB(d); throw new Error(m); };
+            if (!reg || !dest || !alvo) return falha('As duas pessoas precisam ter conta no bot.');
+            if (userId === me.id) return falha('Você não pode pagar a si mesmo.');
+            if (valor <= 0) return falha('Valor inválido.');
+            if (reg.privado.monters < valor) return falha(`Saldo insuficiente: você tem ${reg.privado.monters}.`);
+            reg.privado.monters -= valor; dest.privado.monters += valor;
+            const ped = { id: uid(), tipo: 'pagar_jogador', solicitante: me.id, discord_id: me.id, dados: { user_id: userId, valor }, status: 'ok', resultado: `Pagou ${valor} Mønters para ${alvo.nome}.`, criado: agora(), processado: agora() };
+            d.pedidos.push(ped); d.livro.push({ chave: 'pagto:' + ped.id + ':de', discord_id: me.id, tipo: 'pagamento', monters: -valor, xp: 0, descricao: 'Pagamento para ' + alvo.nome, criado: agora() });
+            gravarDB(d); return ped;
+        },
+        async grimorio() {
+            return [['Iniciais', '🔥', 'Pirocinese', 'Controle do fogo. Dano: 1 a 2 acertos.', 300, 'Grátis para Jordinos (fale com um mestre).'], ['Iniciais', '✨', 'Teletransporte', 'Teleporta 3x por hora, até 3 locais/chats distantes.', 500, ''],
+                ['Médios', '🌀', 'Hipnose', 'Controla o alvo por 5 turnos.', 700, ''], ['Médios', '🫥', 'Invisibilidade', 'Fica invisível por até 5 minutos, usos ilimitados.', 800, ''], ['Médios', '🛡️', 'Defesa Nível 1', 'Barreira azul. Aguenta 10 acertos.', 400, ''],
+                ['Avançados', '❤️', 'Cura', 'Cura HP e doenças não terminais.', 1200, ''], ['Avançados', '🐉', "Thu'um", 'Fogo, gelo e voo.', 0, 'Requer coração de dragão e missão especial.']]
+                .map(x => ({ categoria: x[0], emoji: x[1], nome: x[2], descricao: x[3], preco: x[4], nota: x[5] }))
+                .concat((lerDB().forja || []).filter(f => f.tipo === 'magia').map(f => ({ categoria: f.dados.categoria || 'Outras', emoji: f.dados.emoji || '✦', nome: f.nome, descricao: f.dados.descricaoFinal || '', preco: +f.dados.preco || 0, nota: f.dados.nota || '' })));
+        },
+        async comprarMagia(nome) {
+            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[me.id], h = (await this.grimorio()).find(x => x.nome === nome);
+            const falha = m => { d.pedidos.push({ id: uid(), tipo: 'comprar_magia', solicitante: me.id, discord_id: me.id, dados: { nome }, status: 'erro', resultado: m, criado: agora(), processado: agora() }); gravarDB(d); throw new Error(m); };
+            if (!h) return falha('Habilidade não encontrada no grimório.');
+            if (!h.preco) return falha('Essa habilidade não pode ser comprada. Consulte um Mestre.');
+            if (!reg) return falha('O bot ainda não tem dados seus. Use um comando no Discord primeiro.');
+            reg.publico.magias = reg.publico.magias || [];
+            if (reg.publico.magias.includes(nome)) return falha('Você já possui essa habilidade!');
+            if ((reg.privado.monters || 0) < h.preco) return falha(`Mønters insuficientes: você tem ${reg.privado.monters || 0} e a habilidade custa ${h.preco}.`);
+            reg.privado.monters -= h.preco; reg.publico.magias.push(nome);
+            const ped = { id: uid(), tipo: 'comprar_magia', solicitante: me.id, discord_id: me.id, dados: { nome }, status: 'ok', resultado: `Você aprendeu ${nome} por ${h.preco} Mønters.`, criado: agora(), processado: agora() };
+            d.pedidos.push(ped); d.livro.push({ chave: 'magia:' + ped.id, discord_id: me.id, tipo: 'compra', monters: -h.preco, xp: 0, descricao: 'Grimório: ' + nome, criado: agora() });
+            gravarDB(d); return ped;
+        },
+        async salvarItemLoja(it) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe na loja.');
+            const l = { categoria: String(it.categoria || '').slice(0, 40), nome: String(it.nome).slice(0, 80), descricao: String(it.descricao || '').slice(0, 300), preco: Math.max(0, Math.floor(+it.preco || 0)), imagem: it.imagem || null, estoque: it.estoque === '' || it.estoque == null ? null : Math.max(0, Math.floor(+it.estoque)), ativo: it.ativo !== false };
+            if (it.id) Object.assign(d.loja.find(x => x.id === it.id) || {}, l); else d.loja.push(Object.assign({ id: uid(), criado: agora() }, l));
+            gravarDB(d);
+        },
+        async apagarItemLoja(id) { const d = lerDB(); d.loja = d.loja.filter(x => x.id !== id); gravarDB(d); },
+        async comprar(itemId, qtd) {                // a demonstração imita o que o bot faz
+            qtd = Math.max(1, Math.min(99, Math.floor(+qtd || 1)));
+            const d = lerDB(), me = this._me(d), it = d.loja.find(x => x.id === itemId), reg = (d.bot || {})[me.id];
+            const falha = m => { d.pedidos.push({ id: uid(), tipo: 'comprar', solicitante: me.id, discord_id: me.id, dados: { item_id: itemId, nome: it && it.nome, qtd }, status: 'erro', resultado: m, criado: agora(), processado: agora() }); gravarDB(d); throw new Error(m); };
+            if (!it || !it.ativo) return falha('Este item não está mais à venda.');
+            if (!reg) return falha('O bot ainda não tem dados seus. Use um comando no Discord primeiro.');
+            if (it.estoque != null && it.estoque < qtd) return falha(it.estoque <= 0 ? 'Item esgotado.' : `Só restam ${it.estoque} em estoque.`);
+            const total = it.preco * qtd;
+            if ((reg.privado.monters || 0) < total) return falha(`Mønters insuficientes: você tem ${reg.privado.monters || 0} e a compra custa ${total}.`);
+            reg.privado.monters -= total;
+            const ex = reg.privado.itens.find(x => x.nome === it.nome); if (ex) ex.qtd += qtd; else reg.privado.itens.push({ nome: it.nome, qtd, descricao: it.descricao, preco: it.preco });
+            if (it.estoque != null) it.estoque -= qtd;
+            const ped = { id: uid(), tipo: 'comprar', solicitante: me.id, discord_id: me.id, dados: { item_id: itemId, nome: it.nome, qtd }, status: 'ok', resultado: `Comprou ${qtd}× ${it.nome} por ${total} Mønters.`, criado: agora(), processado: agora() };
+            d.pedidos.push(ped);
+            d.livro.push({ chave: 'compra:' + ped.id, discord_id: me.id, tipo: 'compra', monters: -total, xp: 0, descricao: `Loja: ${qtd}× ${it.nome}`, criado: agora() });
+            gravarDB(d); return ped;
+        },
+        async esperarPedido(ped) { return ped; },
+        async pedidos() { const d = lerDB(), me = this._me(d); return d.pedidos.filter(p => me.papel === 'mestre' || p.solicitante === me.id).sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 40); },
+        async livro(did) {
+            const d = lerDB(), me = this._me(d); if (did !== me.id && me.papel !== 'mestre') return [];
+            return d.livro.filter(x => x.discord_id === did).sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 60);
+        },
+        async classificados() { return lerDB().classif.slice().sort((a, b) => b.criado.localeCompare(a.criado)); },
+        async salvarClassificado(c) {
+            const d = lerDB(), me = this._me(d);
+            d.classif.push({ id: uid(), autor_id: me.id, titulo: String(c.titulo).slice(0, 100), descricao: String(c.descricao || '').slice(0, 500), preco: String(c.preco || '').slice(0, 60), status: 'aberto', criado: agora() }); gravarDB(d);
+        },
+        async mudarClassificado(id, status) {
+            const d = lerDB(), me = this._me(d), x = d.classif.find(y => y.id === id);
+            if (!x || (x.autor_id !== me.id && me.papel !== 'mestre')) throw new Error('Você não tem permissão para fazer isso.'); x.status = status; gravarDB(d);
+        },
+        async apagarClassificado(id) {
+            const d = lerDB(), me = this._me(d), x = d.classif.find(y => y.id === id);
+            if (!x || (x.autor_id !== me.id && me.papel !== 'mestre')) throw new Error('Você não tem permissão para fazer isso.'); d.classif = d.classif.filter(y => y.id !== id); gravarDB(d);
+        },
+        async caderno(userId) {
+            const d = lerDB(), me = this._me(d); if (userId !== me.id && me.papel !== 'mestre') return [];
+            return d.caderno.filter(x => x.user_id === userId).sort((a, b) => b.criado.localeCompare(a.criado));
+        },
+        async salvarCaderno(e) {
+            const d = lerDB(), me = this._me(d);
+            d.caderno.push({ id: uid(), user_id: me.id, personagem: String(e.personagem || '').slice(0, 60), tipo: e.tipo || 'nota', titulo: String(e.titulo || '').slice(0, 100), texto: String(e.texto || '').slice(0, 2000), criado: agora() }); gravarDB(d);
+        },
+        async apagarCaderno(id) { const d = lerDB(), me = this._me(d); d.caderno = d.caderno.filter(x => !(x.id === id && x.user_id === me.id)); gravarDB(d); },
+        async forja() { return lerDB().forja.slice().sort((a, b) => a.nome.localeCompare(b.nome)); },
+        async forjar(f) {
+            const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre usa a Forja.');
+            const nome = String(f.nome || '').trim().slice(0, 80); if (!nome) throw new Error('Dê um nome.');
+            const i = d.forja.findIndex(x => x.nome.toLowerCase() === nome.toLowerCase()), reg = { nome, tipo: f.tipo, dados: f, atualizado: agora() };
+            if (i >= 0) d.forja[i] = reg; else d.forja.push(reg);
+            if (f.tipo !== 'magia' && f.publicar) {
+                const l = { categoria: f.categoria || '', nome, descricao: f.descricaoFinal || '', preco: +f.preco || 0, imagem: f.imagem || null, estoque: f.estoque === '' || f.estoque == null ? null : +f.estoque, ativo: true };
+                const j = d.loja.findIndex(x => x.nome.toLowerCase() === nome.toLowerCase()); if (j >= 0) Object.assign(d.loja[j], l); else d.loja.push(Object.assign({ id: uid(), criado: agora() }, l));
+            }
+            gravarDB(d); return { resultado: `${nome} ${i >= 0 ? 'atualizado' : 'criado'} (demonstração: no site real o bot grava no jogo).` };
+        },
+        async apagarForja(nome) { const d = lerDB(); d.forja = d.forja.filter(x => x.nome !== nome); d.loja = d.loja.filter(x => x.nome !== nome); gravarDB(d); return { resultado: nome + ' removido.' }; },
+        async darItem(userId, nome, qtd) {
+            const d = lerDB(), reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
+            const f = d.forja.find(x => x.nome === nome), ex = reg.privado.itens.find(x => x.nome === nome);
+            if (ex) ex.qtd += qtd; else reg.privado.itens.push({ nome, qtd, descricao: f ? f.dados.descricaoFinal : '', preco: f ? +f.dados.preco || 0 : 0 });
+            gravarDB(d); return { resultado: `Entregue ${qtd}× ${nome}.` };
+        },
+        async ajustarHp(userId, delta) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe no HP.');
+            const reg = (d.bot || {})[userId]; if (!reg || !reg.publico.hp_total) throw new Error('Esse jogador ainda não tem HP registrado no bot.');
+            const p = reg.publico, antes = p.hp_atual; p.hp_atual = Math.max(0, Math.min(p.hp_total, antes + Math.trunc(+delta || 0))); gravarDB(d);
+            return { resultado: `HP ${antes} → ${p.hp_atual}/${p.hp_total}` };
+        },
+        async editarItem(f) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre edita itens.');
+            if (d.forja.some(x => x.nome === f.nome)) throw new Error('Este item foi criado na Forja. Edite-o por lá.');
+            d.catEdit = d.catEdit || {}; d.catEdit[f.nome] = { descricao: String(f.descricao || '').slice(0, 300), preco: Math.max(0, Math.floor(+f.preco || 0)) };
+            d.loja.forEach(x => { if (x.nome === f.nome) Object.assign(x, d.catEdit[f.nome]); }); gravarDB(d); return { resultado: `${f.nome} atualizado: ${d.catEdit[f.nome].preco} Mønters.` };
+        },
+        /* ----- jogatina: combate, agenda, favoritos, avisos, guilda, histórico ----- */
+        async combate() { const d = lerDB(); return d.combate || { ativo: false, turno: 0, rodada: 1, lista: [] }; },
+        async salvarCombate(e) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe no combate.'); d.combate = e; gravarDB(d); },
+        async sessoes() { return lerDB().sessoes.slice().sort((a, b) => a.quando.localeCompare(b.quando)); },
+        async rsvps() { return lerDB().rsvp; },
+        async salvarSessao(x) {
+            const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre marca sessões.');
+            const l = { titulo: String(x.titulo).slice(0, 100), quando: x.quando, local: String(x.local || 'Discord').slice(0, 80), descricao: String(x.descricao || '').slice(0, 400) };
+            if (x.id) Object.assign(d.sessoes.find(y => y.id === x.id) || {}, l); else d.sessoes.push(Object.assign({ id: uid(), criado_por: me.id, criado: agora() }, l));
+            gravarDB(d);
+        },
+        async apagarSessao(id) { const d = lerDB(); d.sessoes = d.sessoes.filter(x => x.id !== id); d.rsvp = d.rsvp.filter(x => x.sessao_id !== id); gravarDB(d); },
+        async responderSessao(sessaoId, resposta) {
+            const d = lerDB(), me = this._me(d); d.rsvp = d.rsvp.filter(x => !(x.sessao_id === sessaoId && x.user_id === me.id));
+            d.rsvp.push({ sessao_id: sessaoId, user_id: me.id, resposta, atualizado: agora() }); gravarDB(d);
+        },
+        async favoritos() { const d = lerDB(), me = this._me(d); return d.favoritos.filter(x => x.user_id === me.id).sort((a, b) => b.criado.localeCompare(a.criado)); },
+        async alternarFavorito(f) {
+            const d = lerDB(), me = this._me(d), i = d.favoritos.findIndex(x => x.user_id === me.id && x.tipo === f.tipo && x.ref === f.ref);
+            if (i >= 0) { d.favoritos.splice(i, 1); gravarDB(d); return false; }
+            d.favoritos.push({ user_id: me.id, tipo: f.tipo, ref: f.ref, titulo: String(f.titulo).slice(0, 120), link: f.link, criado: agora() }); gravarDB(d); return true;
+        },
+        async anunciar(a) {
+            const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre anuncia no Discord.');
+            d.avisosfila.push({ id: uid(), tipo: a.tipo || 'aviso', titulo: String(a.titulo).slice(0, 120), texto: String(a.texto || '').slice(0, 600), link: a.link || null, criado: agora(), enviado: false }); gravarDB(d);
+        },
+        async guilda(nome) {
+            const d = lerDB(), mem = Object.entries(d.bot || {}).filter(([, r]) => r.publico.guilda && r.publico.guilda.nome === nome);
+            if (!mem.length) return null;
+            const g0 = mem[0][1].publico.guilda, xp = 420 + mem.length * 35;
+            return { nome, tag: g0.tag || '', descricao: 'Guilda de demonstração, com dados de exemplo.', lema: 'Juntos, mais longe.', nivel: 2, xp: xp - 300, xp_prox: 600, cofre: 640, limite: 30,
+                membros: mem.map(([id, r], i) => ({ tipo: 'jogador', id, nome: (d.users.find(u => u.id === id) || {}).nome || 'Jogador', cargo: r.publico.guilda.cargo || (i ? 'Membro' : 'Líder') })),
+                missoes: [{ id: 'dep', tipo: 'diaria', texto: 'Depositar Mønters no cofre', meta: 200, atual: 120, xp: 50, cofre: 0, concluida: false },
+                    { id: 'enc', tipo: 'semanal', texto: 'Entregar encomendas da semana', meta: 3, atual: 3, xp: 80, cofre: 120, concluida: true }],
+                historico: [{ ts: agora(), quem: 'Alguém da guilda', tipo: 'deposito', valor: 100 }], atualizado: agora() };
+        },
+        async historico(did) {
+            const d = lerDB(), me = this._me(d); if (did !== me.id && me.papel !== 'mestre') return [];
+            const ev = d.livro.filter(x => x.discord_id === did).map(x => ({ tipo: x.tipo, texto: x.descricao + (x.monters ? ` (${x.monters > 0 ? '+' : ''}${x.monters} Mønters)` : ''), criado: x.criado }));
+            ev.push({ tipo: 'nivel', texto: 'Subiu para o nível 3', criado: new Date(Date.now() - 864e5 * 3).toISOString() }, { tipo: 'magia', texto: 'Aprendeu Pirocinese', criado: new Date(Date.now() - 864e5 * 5).toISOString() });
+            return ev.sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 80);
+        },
+        async botTodos() { const d = lerDB(); return Object.entries(d.bot || {}).map(([id, r]) => ({ perfil_id: id, discord_id: id, dados: r.publico })); },
+        async botJogador(perfil) {
+            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[perfil.id];
+            if (!reg) return null;
+            const pv = (perfil.id === me.id || me.papel === 'mestre') ? Object.assign({}, reg.privado, { itens: reg.privado.itens.map(i => Object.assign({}, i, (/\d+ de HP/.test(i.descricao || '') || (d.forja || []).some(f => f.nome === i.nome && f.dados.uso_ativo)) ? { usavel: true } : {})) }) : null;
+            return { publico: reg.publico, privado: pv, atualizado: reg.atualizado };
+        },
+        async diagnosticoBot() {
+            const d = lerDB(), me = this._me(d), n = Object.keys(d.bot || {}).length;
+            return { discord: me.id, tabelas: true, sincronizados: n, ultimo: new Date().toISOString(), meu: !!(d.bot || {})[me.id],
+                membros: me.papel === 'mestre' ? d.users.filter(u => u.aprovado).map(u => ({ nome: u.nome, discord_id: u.id, tem_dados: !!(d.bot || {})[u.id] })) : null };
+        },
+        async botPersonagens() { return { lista: (lerDB().bot_pjs || []).map(x => ({ id: x.id, discord_id: x.discord_id, nome: x.nome, avatar: x.avatar, msgs: x.msgs, ultimo: x.ultimo })) }; },
+        async botPersonagemPriv(id) {
+            const d = lerDB(), me = this._me(d), x = (d.bot_pjs || []).find(y => y.id === id);
+            if (!x || (x.discord_id !== me.id && me.papel !== 'mestre')) return null;
+            return { ficha: x.ficha || {}, diario: x.diario, diario_em: x.diario_em };
+        },
         async checkins() { return lerDB().checkins; },
         async fazerCheckin(dia) {
             const d = lerDB(); const me = this._me(d);
@@ -361,7 +654,10 @@
                 history.replaceState(null, '', location.pathname + location.hash);
             }
             if (!data.session) return { modo: 'real', me: null };
-            this._me = await this._buscarPerfil(data.session.user.id);
+            for (let t = 0; ; t++) {      // internet instável não deve derrubar o login salvo
+                try { this._me = await this._buscarPerfil(data.session.user.id); break; }
+                catch (e) { if (t >= 2) throw e; await new Promise(r => setTimeout(r, 1200 * (t + 1))); }
+            }
             return { modo: 'real', me: this._me };
         },
         async _buscarPerfil(id) {
@@ -484,6 +780,177 @@
         async votar(postId, blocoId, opcao) {
             const r = await this.sb.from('votos').insert({ post_id: postId, bloco_id: blocoId, user_id: this._me.id, opcao });
             if (r.error) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Você já votou nesta enquete.' : traduzir(r.error));
+        },
+        async botJogador(perfil) {
+            if (!perfil.discord_id) return { semDiscord: true };
+            const [a, b] = await Promise.all([
+                this.sb.from('bot_publico').select('dados,atualizado').eq('discord_id', perfil.discord_id).maybeSingle(),
+                this.sb.from('bot_privado').select('dados').eq('discord_id', perfil.discord_id).maybeSingle()]);
+            if (a.error) { if (/does not exist|schema cache|relation/i.test(a.error.message)) return { semTabelas: true }; throw new Error(traduzir(a.error)); }
+            if (!a.data) return null;
+            return { publico: a.data.dados, privado: b.data ? b.data.dados : null, atualizado: a.data.atualizado };
+        },
+        async diagnosticoBot() {
+            const me = this._me, r = { discord: me.discord_id || null, tabelas: true, sincronizados: 0, ultimo: null, meu: false, membros: null };
+            const a = await this.sb.from('bot_publico').select('discord_id,atualizado');
+            if (a.error) { r.tabelas = false; return r; }
+            r.sincronizados = a.data.length;
+            r.ultimo = a.data.reduce((m, x) => (x.atualizado && (!m || x.atualizado > m)) ? x.atualizado : m, null);
+            r.meu = !!(me.discord_id && a.data.some(x => x.discord_id === me.discord_id));
+            if (me.papel === 'mestre') {
+                const ps = await this.perfis(), com = new Set(a.data.map(x => x.discord_id));
+                r.membros = ps.filter(p => p.aprovado).map(p => ({ nome: p.nome, discord_id: p.discord_id || null, tem_dados: !!(p.discord_id && com.has(p.discord_id)) }));
+            }
+            return r;
+        },
+        /* ----- rodada social: contratos, loja, classificados, caderno ----- */
+        _tab(r) { if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) throw new Error('Falta rodar o supabase-social.sql no Supabase.'); throw new Error(traduzir(r.error)); } return r.data; },
+        async aceites() { return this._tab(await this.sb.from('contrato_aceites').select('*')); },
+        async aceitarContrato(postId) {
+            const r = await this.sb.from('contrato_aceites').insert({ post_id: postId, user_id: this._me.id, estado: 'aceito' });
+            if (r.error && !/duplicate|unique/i.test(r.error.message)) this._tab(r);
+        },
+        async sairContrato(postId, userId) { this._tab(await this.sb.from('contrato_aceites').delete().match({ post_id: postId, user_id: userId || this._me.id }).neq('estado', 'pago')); },
+        async entregarContrato(postId, entregaId, nota) {
+            this._tab(await this.sb.from('contrato_aceites').update({ entrega_post_id: entregaId || null, nota: String(nota || '').slice(0, 400), estado: 'entregue' }).match({ post_id: postId, user_id: this._me.id }).neq('estado', 'pago'));
+        },
+        async recusarAceite(postId, userId) { this._tab(await this.sb.from('contrato_aceites').update({ estado: 'recusado' }).match({ post_id: postId, user_id: userId }).neq('estado', 'pago')); },
+        async pagarContrato(postId, userId) {
+            const alvo = (await this.perfis()).find(p => p.id === userId);
+            if (!alvo || !alvo.discord_id) throw new Error('Este jogador não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'pagar_contrato', discord_id: alvo.discord_id, dados: { post_id: postId, user_id: userId } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async loja() { return this._tab(await this.sb.from('loja_itens').select('*').order('preco')); },
+        async catalogoBot() { const r = await this.sb.from('bot_catalogo').select('*').order('categoria').order('nome'); return r.error ? [] : r.data; },
+        async usar(nome) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'usar', discord_id: me.discord_id, dados: { nome: String(nome).slice(0, 80) } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async presenca(estado) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'presenca', discord_id: me.discord_id, dados: { estado: estado === 'off' ? 'off' : 'on' } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async vender(nome, qtd) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            qtd = Math.max(1, Math.min(99, Math.floor(+qtd || 1)));
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'vender', discord_id: me.discord_id, dados: { nome: String(nome).slice(0, 80), qtd } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async pagarJogador(userId, valor) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'pagar_jogador', discord_id: me.discord_id, dados: { user_id: userId, valor: Math.floor(+valor || 0) } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async grimorio() { const r = await this.sb.from('bot_grimorio').select('*').order('preco').order('nome'); return r.error ? [] : r.data; },
+        async comprarMagia(nome) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'comprar_magia', discord_id: me.discord_id, dados: { nome: String(nome).slice(0, 80) } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async salvarItemLoja(it) {
+            const l = { categoria: String(it.categoria || '').slice(0, 40), nome: String(it.nome).slice(0, 80), descricao: String(it.descricao || '').slice(0, 300), preco: Math.max(0, Math.floor(+it.preco || 0)), imagem: it.imagem || null, estoque: it.estoque === '' || it.estoque == null ? null : Math.max(0, Math.floor(+it.estoque)), ativo: it.ativo !== false };
+            if (it.id) this._tab(await this.sb.from('loja_itens').update(l).eq('id', it.id)); else this._tab(await this.sb.from('loja_itens').insert(l));
+        },
+        async apagarItemLoja(id) { this._tab(await this.sb.from('loja_itens').delete().eq('id', id)); },
+        async comprar(itemId, qtd) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            qtd = Math.max(1, Math.min(99, Math.floor(+qtd || 1)));
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'comprar', discord_id: me.discord_id, dados: { item_id: itemId, qtd } }).select().single());
+            return this.esperarPedido(r);
+        },
+        async esperarPedido(ped) {                 // o bot processa em poucos segundos
+            for (let i = 0; i < 14; i++) {
+                await new Promise(ok => setTimeout(ok, 1500));
+                const r = await this.sb.from('bot_pedidos').select('*').eq('id', ped.id).maybeSingle();
+                if (r.data && r.data.status !== 'pendente') {
+                    if (r.data.status === 'erro') throw new Error(r.data.resultado || 'O bot recusou o pedido.');
+                    return r.data;
+                }
+            }
+            throw new Error('O bot não respondeu a tempo. Confira se ele está ligado; o pedido continua na fila e será processado quando ele voltar.');
+        },
+        async pedidos() { return this._tab(await this.sb.from('bot_pedidos').select('*').order('criado', { ascending: false }).limit(40)); },
+        async livro(did) { const r = await this.sb.from('bot_livro').select('*').eq('discord_id', did).order('criado', { ascending: false }).limit(60); return r.error ? [] : r.data; },
+        async classificados() { return this._tab(await this.sb.from('classificados').select('*').order('criado', { ascending: false })); },
+        async salvarClassificado(c) { this._tab(await this.sb.from('classificados').insert({ autor_id: this._me.id, titulo: String(c.titulo).slice(0, 100), descricao: String(c.descricao || '').slice(0, 500), preco: String(c.preco || '').slice(0, 60) })); },
+        async mudarClassificado(id, status) { this._tab(await this.sb.from('classificados').update({ status }).eq('id', id)); },
+        async apagarClassificado(id) { this._tab(await this.sb.from('classificados').delete().eq('id', id)); },
+        async caderno(userId) { return this._tab(await this.sb.from('caderno').select('*').eq('user_id', userId).order('criado', { ascending: false })); },
+        async salvarCaderno(e) { this._tab(await this.sb.from('caderno').insert({ user_id: this._me.id, personagem: String(e.personagem || '').slice(0, 60), tipo: e.tipo || 'nota', titulo: String(e.titulo || '').slice(0, 100), texto: String(e.texto || '').slice(0, 2000) })); },
+        async apagarCaderno(id) { this._tab(await this.sb.from('caderno').delete().eq('id', id)); },
+        async forja() { const r = await this.sb.from('bot_forja').select('*').order('nome'); return r.error ? [] : r.data; },
+        _ped(r) {
+            if (r.error && /row-level security|violates row-level|check constraint|permission denied/i.test(r.error.message || ''))
+                throw new Error('O Supabase ainda não liberou este tipo de pedido. Rode o arquivo supabase-pedidos.sql no SQL Editor (e confira se seu perfil é Mestre e aprovado).');
+            return this._tab(r);
+        },
+        async _pedidoMestre(tipo, dados) {
+            const me = this._me; const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo, discord_id: me.discord_id || '0', dados }).select().single());
+            return this.esperarPedido(r);
+        },
+        async forjar(f) { return this._pedidoMestre('forjar', f); },
+        async apagarForja(nome) { return this._pedidoMestre('forjar_apagar', { nome }); },
+        async darItem(userId, nome, qtd) { return this._pedidoMestre('dar_item', { user_id: userId, nome, qtd }); },
+        async editarItem(f) { return this._pedidoMestre('editar_item', f); },
+        async ajustarHp(userId, delta) { return this._pedidoMestre('ajustar_hp', { user_id: userId, delta }); },
+        /* ----- jogatina: combate, agenda, favoritos, avisos, guilda, histórico ----- */
+        _jog(r) { if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) throw new Error('Falta rodar o supabase-jogatina.sql no Supabase.'); throw new Error(traduzir(r.error)); } return r.data; },
+        async combate() { const r = await this.sb.from('combate').select('estado').eq('id', 'mesa').maybeSingle(); if (r.error) return { ativo: false, turno: 0, rodada: 1, lista: [], semTabela: true }; return (r.data && r.data.estado) || { ativo: false, turno: 0, rodada: 1, lista: [] }; },
+        async salvarCombate(e) { this._jog(await this.sb.from('combate').upsert({ id: 'mesa', estado: e, atualizado: agora(), por: this._me.id })); },
+        async sessoes() { const r = await this.sb.from('sessoes').select('*').order('quando'); if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) return []; throw new Error(traduzir(r.error)); } return r.data; },
+        async rsvps() { const r = await this.sb.from('sessoes_rsvp').select('*'); return r.error ? [] : r.data; },
+        async salvarSessao(x) {
+            const l = { titulo: String(x.titulo).slice(0, 100), quando: x.quando, local: String(x.local || 'Discord').slice(0, 80), descricao: String(x.descricao || '').slice(0, 400) };
+            if (x.id) this._jog(await this.sb.from('sessoes').update(l).eq('id', x.id)); else this._jog(await this.sb.from('sessoes').insert(l));
+        },
+        async apagarSessao(id) { this._jog(await this.sb.from('sessoes').delete().eq('id', id)); },
+        async responderSessao(sessaoId, resposta) { this._jog(await this.sb.from('sessoes_rsvp').upsert({ sessao_id: sessaoId, user_id: this._me.id, resposta, atualizado: agora() })); },
+        async favoritos() { const r = await this.sb.from('favoritos').select('*').eq('user_id', this._me.id).order('criado', { ascending: false }); return r.error ? [] : r.data; },
+        async alternarFavorito(f) {
+            const q = { user_id: this._me.id, tipo: f.tipo, ref: f.ref };
+            const { data } = await this.sb.from('favoritos').select('ref').match(q);
+            if (data && data.length) { this._jog(await this.sb.from('favoritos').delete().match(q)); return false; }
+            this._jog(await this.sb.from('favoritos').insert(Object.assign({ titulo: String(f.titulo).slice(0, 120), link: f.link }, q))); return true;
+        },
+        async anunciar(a) { this._jog(await this.sb.from('site_avisos').insert({ tipo: a.tipo || 'aviso', titulo: String(a.titulo).slice(0, 120), texto: String(a.texto || '').slice(0, 600), link: a.link || null })); },
+        async guilda(nome) { const r = await this.sb.from('bot_guildas').select('dados,atualizado').eq('nome', nome).maybeSingle(); if (r.error || !r.data) return null; return Object.assign({}, r.data.dados, { atualizado: r.data.atualizado }); },
+        async historico(did) { const r = await this.sb.from('bot_historico').select('tipo,texto,criado').eq('discord_id', did).order('criado', { ascending: false }).limit(80); return r.error ? [] : r.data; },
+        async botTodos() {
+            const [a, b] = await Promise.all([this.sb.from('bot_publico').select('discord_id,dados'), this.sb.from('profiles').select('id,discord_id')]);
+            if (a.error) return [];
+            const m = new Map((b.data || []).map(p => [p.discord_id, p.id]));
+            return (a.data || []).map(x => ({ perfil_id: m.get(x.discord_id) || null, discord_id: x.discord_id, dados: x.dados })).filter(x => x.perfil_id);
+        },
+        ouvirBot(cb) {
+            if (this._canalBot) return;
+            const ch = this.sb.channel('bot-ao-vivo');
+            ['bot_publico', 'bot_privado', 'bot_personagens', 'bot_personagens_priv'].forEach(t =>
+                ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => cb()));
+            ch.subscribe();
+            try {      // tabelas da rodada social (se ainda não existirem, só este canal falha)
+                const c2 = this.sb.channel('social-ao-vivo');
+                ['bot_pedidos', 'bot_livro', 'contrato_aceites', 'loja_itens'].forEach(t => c2.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => cb()));
+                c2.subscribe();
+            } catch (e) { }
+            try {      // tabelas da jogatina, em canal separado: se faltar o SQL, só este canal falha
+                const c3 = this.sb.channel('jogatina-ao-vivo');
+                ['combate', 'sessoes', 'sessoes_rsvp', 'bot_guildas', 'bot_historico', 'bot_forja'].forEach(t => c3.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => cb()));
+                c3.subscribe();
+            } catch (e) { }
+            this._canalBot = ch;
+        },
+        async botPersonagens() {
+            const r = await this.sb.from('bot_personagens').select('*').order('ultimo', { ascending: false, nullsFirst: false });
+            if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) return { semTabelas: true, lista: [] }; throw new Error(traduzir(r.error)); }
+            return { lista: r.data || [] };
+        },
+        async botPersonagemPriv(id) {
+            const r = await this.sb.from('bot_personagens_priv').select('ficha,diario,diario_em').eq('id', id).maybeSingle();
+            if (r.error) return null;
+            return r.data;
         },
         async checkins() { return this._ok(await this.sb.from('checkins').select('user_id,dia')); },
         async fazerCheckin(dia) {
