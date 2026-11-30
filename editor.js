@@ -78,6 +78,7 @@ async function vFormFicha(id) {
         FF = { id: API.uid(), novo: true, avatar: '', publico: true,
             dados: { StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: INQUISIDORES[Math.floor(Math.random() * INQUISIDORES.length)] } };
     }
+    const rkSec = typeof rankFormSecao === 'function' ? await rankFormSecao(FF.novo ? S.me.id : (await API.personagem(id)).dono_id) : '';
     const secoes = SCHEMA_FICHA.map(s => `<section class="sec-form"><h2><span>${s.icone}</span>${esc(s.titulo)}</h2>
         <div class="grade">${s.campos.map(campoFicha).join('')}</div>
         ${s.id === 'estatuto' ? '<div id="ff-feedback"></div>' : ''}</section>`).join('');
@@ -90,6 +91,7 @@ async function vFormFicha(id) {
                 <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-peq">Escolher retrato<input type="file" accept="image/*" hidden data-ff-arq="1"></label>
                 <button class="btn btn-peq" data-acao="ff-avatar-rm">Remover</button></div></div>
             ${secoes}
+            ${rkSec}
             <section class="sec-form"><h2><span>⚜</span>Controle</h2><div class="grade">
                 <div class="campo"><label for="ff-status">Status do registro</label>${ehMestre() ? `<select id="ff-status" data-ff="StatusInquisitorial">${statusOpts}</select>` : `<input type="text" disabled value="${esc((STATUS[FF.dados.StatusInquisitorial] || STATUS.VIGIADO).rotulo)}"><p class="dica">Só o Mestre altera o carimbo.</p>`}</div>
                 <div class="campo"><label>Visibilidade</label><label style="display:flex;gap:10px;align-items:center;font-family:var(--f-texto);font-size:1.05rem;color:var(--claro)"><input type="checkbox" id="ff-publico" ${FF.publico ? 'checked' : ''}> Visível para toda a mesa</label><p class="dica">Desmarcado, só você e o Mestre veem.</p></div>

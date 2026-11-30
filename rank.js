@@ -85,13 +85,13 @@ function rankDifCard() {
         <div class="rk-dif-corpo"><label>Rank A<select id="rk-da">${op('F')}</select></label><label>Rank B<select id="rk-db">${op('F')}</select></label>
         <p id="rk-dif-res" class="dica">${esc(rankDiferenca('F', 'F').t)}</p></div></details>`;
 }
-function rankBloco(id, r, eu, mestre) {
-    RK.cache[id] = r;
+function rankBloco(id, r, eu, mestre, emb) {
+    RK.cache[id] = r; if (emb) mestre = false;
     const pend = RK.pend[id] || {}, gastos = Object.values(pend).reduce((s, v) => s + v, 0), pool = rankPool(r);
     const prevAt = Object.assign({}, r.atributos); for (const k in pend) prevAt[k] = (+prevAt[k] || 0) + pend[k];
     const rk = rankCalc(prevAt), prox = rankProx(prevAt), sobra = pool.saldo - gastos;
     const mais = r.iniciais > 0 ? `${sobra} de ${RANK_PONTOS_INICIAIS} pontos iniciais` : `${sobra} ponto(s) livre(s)`;
-    return `<section class="rk-bloco papel" id="rk-bloco" data-id="${esc(id)}" aria-label="Virtudes e Rank">
+    return `<section class="rk-bloco ${emb ? 'rk-emb' : 'papel'}" id="rk-bloco" data-id="${esc(id)}" aria-label="Virtudes e Rank">
         <div class="rk-cab"><div class="rk-selo" title="Rank atual"><small>Rank</small><b>${esc(rk.rank)}</b></div>
             <div class="rk-resumo"><h2>Virtudes <small>ficha de rank</small></h2>
                 <div class="rk-soma"><div class="rk-barra"><i style="width:${Math.min(100, rk.total / RANK_SOMA_MAX * 100)}%"></i></div><span>${rk.total} / ${RANK_SOMA_MAX} pontos</span></div>
@@ -103,9 +103,18 @@ function rankBloco(id, r, eu, mestre) {
         <div class="barra-acoes">
             ${eu ? `<button class="btn btn-primario" data-acao="rk-aplicar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Aplicar ${gastos || ''} ponto(s)</button><button class="btn" data-acao="rk-limpar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Desfazer escolha</button>` : ''}
             ${mestre ? `<button class="btn" data-acao="rk-dar" data-id="${esc(id)}">🎁 Dar pontos</button><button class="btn" data-acao="rk-editar" data-id="${esc(id)}">✏️ Editar virtudes</button><button class="btn" data-acao="rk-resetar" data-id="${esc(id)}">♻️ Resetar</button>` : ''}</div>
-        ${rankDifCard()}</section>`;
+        ${emb ? '' : rankDifCard()}</section>`;
 }
-function rankRender(id) { const el = document.getElementById('rk-bloco'); if (!el || el.dataset.id !== id) return; const eu = id === S.me.id; el.outerHTML = rankBloco(id, RK.cache[id], eu, ehMestre()); }
+function rankRender(id) { const el = document.getElementById('rk-bloco'); if (!el || el.dataset.id !== id) return; const eu = id === S.me.id; const emb = !!el.closest('#ff-raiz'); el.outerHTML = rankBloco(id, RK.cache[id], eu, ehMestre(), emb); }
+/* Seção dentro do formulário de Novo registro: o dono distribui os pontos sem sair da página */
+async function rankFormSecao(donoId) {
+    if (!S.me || donoId !== S.me.id) return '';
+    let reg = null; try { reg = await API.botJogador(S.me); } catch (e) { }
+    if (!reg || reg.semDiscord || reg.semTabelas) return `<section class="sec-form"><h2><span>✦</span>Virtudes</h2><p class="dica">O bot ainda não tem dados seus. Entre no Discord, use um comando do bot e volte aqui para distribuir seus pontos de virtude.</p></section>`;
+    const id = S.me.id; RK.pend[id] = {};
+    return `<section class="sec-form" id="rk-secao"><h2><span>✦</span>Virtudes</h2>${rankBloco(id, rankDe(reg), true, false, true)}
+        <p class="dica">Os pontos são aplicados aqui mesmo, no botão "Aplicar". As virtudes valem para o seu jogador, não só para este registro.</p></section>`;
+}
 
 /* Parte da ficha do personagem (somente leitura; quem distribui é o jogador, na página dele) */
 async function rankFicha(dono) {
@@ -131,6 +140,9 @@ Object.assign(ACOES_EDITOR, {
         el.disabled = true; toast('Falando com o bot…');
         try { const r = await API.aplicarRank(lote); RK.pend[id] = {}; toast(r.resultado || 'Pontos aplicados. Avise o narrador.'); }
         catch (e) { el.disabled = false; throw e; }
+        if (document.getElementById('ff-raiz')) {   /* dentro do formulário: não recarrega, para não perder o que foi digitado */
+            const reg = await API.botJogador(S.me); RK.cache[id] = rankDe(reg); rankRender(id); return;
+        }
         await rotear(true);
     },
     'rk-dar'(el) {
