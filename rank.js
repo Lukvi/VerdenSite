@@ -1,0 +1,175 @@
+/* Virtudes e Ranks — Livro do Jogador. Os números das regras ficam todos aqui em cima.
+   O bot (rank_sistema.py) tem as mesmas regras e é quem guarda os dados. */
+const RANK_ATRIBUTOS = [
+    { k: 'energia', nome: 'Controle Energético', ic: '🌀', desc: 'Moldar, canalizar e economizar energia interna.' },
+    { k: 'forca', nome: 'Força Bruta', ic: '💪', desc: 'Potência física, carga e impacto dos golpes.' },
+    { k: 'tecnica', nome: 'Técnica de Combate', ic: '⚔️', desc: 'Maestria marcial, com armas e precisão.' },
+    { k: 'estamina', nome: 'Estamina Física', ic: '🫀', desc: 'Fôlego, durabilidade e resistência à dor.' },
+    { k: 'destreza', nome: 'Destreza', ic: '🏃', desc: 'Velocidade, reflexos e agilidade (não é a habilidade-chave Destreza).' },
+    { k: 'elemento', nome: 'Manipulação de Elemento', ic: '🔥', desc: 'Domínio sobre Vento, Magma, Gelo e outras forças.' },
+    { k: 'mental', nome: 'Resistência Mental', ic: '🧠', desc: 'Fortitude contra medo, ilusões e o Distortion.' }
+];
+const RANK_PONTOS_INICIAIS = 7, RANK_MAX_INICIAL = 4, RANK_MAX_JOGADOR = 9, RANK_MAX_MESTRE = 10, RANK_SOMA_MAX = 70;
+/* do mais alto ao mais baixo: [rank, soma mínima, mínimo em todas, mínimo alto, quantas no mínimo alto, texto das exigências] */
+const RANK_TABELA = [
+    ['SS', 64, 9, 9, 7, '9 em todas'], ['S', 56, 5, 8, 4, '5 em todas e 8 em quatro'], ['A', 46, 5, 7, 3, '5 em todas e 7 em três'],
+    ['B', 35, 5, 0, 0, '5 em todas'], ['C', 23, 0, 0, 0, ''], ['D', 17, 0, 0, 0, ''], ['E', 12, 0, 0, 0, ''], ['F', 0, 0, 0, 0, '']
+];
+const RANK_ORDEM = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS'];
+const rankPadrao = () => ({ atributos: Object.fromEntries(RANK_ATRIBUTOS.map(a => [a.k, 0])), iniciais: RANK_PONTOS_INICIAIS, livres: 0, total: 0, rank: 'F' });
+const rankSoma = at => RANK_ATRIBUTOS.reduce((s, a) => s + (+at[a.k] || 0), 0);
+function rankCalc(at) {
+    const vals = RANK_ATRIBUTOS.map(a => +at[a.k] || 0), total = vals.reduce((s, v) => s + v, 0);
+    for (const [rank, soma, base, alto, qtd] of RANK_TABELA) {
+        if (total < soma) continue;
+        if (base && Math.min(...vals) < base) continue;
+        if (alto && vals.filter(v => v >= alto).length < qtd) continue;
+        return { rank, total };
+    }
+    return { rank: 'F', total };
+}
+function rankProx(at) {
+    const { rank, total } = rankCalc(at), i = RANK_ORDEM.indexOf(rank);
+    if (i === RANK_ORDEM.length - 1) return null;
+    const nome = RANK_ORDEM[i + 1], [, soma, base, alto, qtd, req] = RANK_TABELA.find(r => r[0] === nome);
+    const vals = RANK_ATRIBUTOS.map(a => +at[a.k] || 0).sort((a, b) => b - a);
+    const falta = Math.max(Math.max(0, soma - total), vals.reduce((s, v, n) => s + Math.max(0, (n < qtd ? Math.max(alto, base) : base) - v), 0));
+    return { rank: nome, falta, texto: `${falta} ponto(s)${req ? ` (mínimos: ${req})` : ''}` };
+}
+const rankDe = reg => {
+    const r = reg && reg.publico && reg.publico.rank; if (!r || !r.atributos) return rankPadrao();
+    const at = Object.assign(rankPadrao().atributos, r.atributos);
+    return { atributos: at, iniciais: +r.iniciais || 0, livres: +r.livres || 0, total: rankSoma(at), rank: rankCalc(at).rank };
+};
+/* Diferença de Rank: o lado MAIS FRACO sofre estas regras (livro) */
+function rankDiferenca(a, b) {
+    const d = Math.abs(RANK_ORDEM.indexOf(a) - RANK_ORDEM.indexOf(b));
+    if (d === 0) return { d, t: 'Ranks iguais: combate normal.' };
+    if (d === 1) return { d, t: 'Ataques do lado mais fraco: role 2d20 e fique com o pior. O dano é normal.' };
+    if (d === 2) return { d, t: 'O lado mais fraco só acerta com 18 ou mais no d20 (antes dos modificadores). O dano é pela metade, arredondado para cima.' };
+    if (d === 3) return { d, t: 'O lado mais fraco só acerta com 20 natural, e não causa dano: é só uma distração.' };
+    return { d, t: 'Ataques diretos do lado mais fraco falham automaticamente. Só afeta por vulnerabilidades da trama, apoio ou distração.' };
+}
+
+/* Roda de 7 pontas (radar). Anel pontilhado = limite humano (9). */
+function rankRoda(at, tam = 260) {
+    const c = tam / 2, R = tam / 2 - 34, n = RANK_ATRIBUTOS.length;
+    const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * v / 10; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
+    const poli = v => RANK_ATRIBUTOS.map((_, i) => pt(i, v).map(x => x.toFixed(1)).join(',')).join(' ');
+    const dados = RANK_ATRIBUTOS.map((a, i) => pt(i, +at[a.k] || 0).map(x => x.toFixed(1)).join(',')).join(' ');
+    const eixos = RANK_ATRIBUTOS.map((a, i) => { const [x, y] = pt(i, 10), [lx, ly] = pt(i, 11.8); return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rk-eixo"/><text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" class="rk-emoji">${a.ic}</text>`; }).join('');
+    return `<svg class="rk-roda" viewBox="0 0 ${tam} ${tam}" role="img" aria-label="Roda das 7 virtudes">
+        <polygon points="${poli(10)}" class="rk-anel"/><polygon points="${poli(5)}" class="rk-anel"/><polygon points="${poli(9)}" class="rk-anel rk-lim"/>
+        ${eixos}<polygon points="${dados}" class="rk-area"/>${RANK_ATRIBUTOS.map((a, i) => { const [x, y] = pt(i, +at[a.k] || 0); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="rk-pt"/>`; }).join('')}</svg>`;
+}
+
+const RK = { pend: {}, cache: {} };   /* pontos escolhidos mas ainda não confirmados, por jogador */
+/* Qual pool está valendo: enquanto sobrar ponto inicial, só ele (máx. 4 por virtude); depois os livres (máx. 9) */
+const rankPool = r => r.iniciais > 0 ? { nome: 'iniciais', saldo: r.iniciais, lim: RANK_MAX_INICIAL } : { nome: 'livres', saldo: r.livres, lim: RANK_MAX_JOGADOR };
+function rankLinhas(id, r, eu) {
+    const pend = RK.pend[id] || {}, gastos = Object.values(pend).reduce((s, v) => s + v, 0), pool = rankPool(r), sobra = pool.saldo - gastos;
+    const soma = rankSoma(r.atributos) + gastos;
+    return RANK_ATRIBUTOS.map(a => {
+        const base = +r.atributos[a.k] || 0, p = pend[a.k] || 0, v = base + p;
+        const pips = Array.from({ length: 10 }, (_, i) => `<i class="${i < base ? 'on' : i < v ? 'novo' : ''} ${i === 8 ? 'lim' : ''}"></i>`).join('');
+        const mais = eu && sobra > 0 && v < pool.lim && soma < RANK_SOMA_MAX;
+        const vant = v >= 5 && !p ? `<button class="btn btn-peq rk-vant" data-acao="rk-vant" data-k="${a.k}" title="Vantagem de virtude: 2d20, o maior. Só se o narrador confirmar. Não vale em ataques, esquivas e bloqueios comuns.">🎲 Vantagem</button>` : '';
+        return `<div class="rk-linha"><div class="rk-nome"><span aria-hidden="true">${a.ic}</span><div><b>${esc(a.nome)}</b><small>${esc(a.desc)}</small></div></div>
+            <div class="rk-pips" aria-label="${v} de 10">${pips}</div><b class="rk-val">${v}${base === 10 ? ' ✦' : ''}</b>
+            ${eu || vant ? `<div class="rk-mm">${vant}${eu ? `<button class="btn btn-peq" data-acao="rk-menos" data-id="${esc(id)}" data-k="${a.k}" ${p > 0 ? '' : 'disabled'} aria-label="Tirar ponto de ${esc(a.nome)}">−</button><button class="btn btn-peq" data-acao="rk-mais" data-id="${esc(id)}" data-k="${a.k}" ${mais ? '' : 'disabled'} aria-label="Pôr ponto em ${esc(a.nome)}">+</button>` : ''}</div>` : ''}</div>`;
+    }).join('');
+}
+function rankDifCard() {
+    const op = sel => RANK_ORDEM.map(x => `<option ${x === sel ? 'selected' : ''}>${x}</option>`).join('');
+    return `<details class="rk-dif"><summary>⚖️ Diferença de Rank (combate)</summary>
+        <div class="rk-dif-corpo"><label>Rank A<select id="rk-da">${op('F')}</select></label><label>Rank B<select id="rk-db">${op('F')}</select></label>
+        <p id="rk-dif-res" class="dica">${esc(rankDiferenca('F', 'F').t)}</p></div></details>`;
+}
+function rankBloco(id, r, eu, mestre) {
+    RK.cache[id] = r;
+    const pend = RK.pend[id] || {}, gastos = Object.values(pend).reduce((s, v) => s + v, 0), pool = rankPool(r);
+    const prevAt = Object.assign({}, r.atributos); for (const k in pend) prevAt[k] = (+prevAt[k] || 0) + pend[k];
+    const rk = rankCalc(prevAt), prox = rankProx(prevAt), sobra = pool.saldo - gastos;
+    const mais = r.iniciais > 0 ? `${sobra} de ${RANK_PONTOS_INICIAIS} pontos iniciais` : `${sobra} ponto(s) livre(s)`;
+    return `<section class="rk-bloco papel" id="rk-bloco" data-id="${esc(id)}" aria-label="Virtudes e Rank">
+        <div class="rk-cab"><div class="rk-selo" title="Rank atual"><small>Rank</small><b>${esc(rk.rank)}</b></div>
+            <div class="rk-resumo"><h2>Virtudes <small>ficha de rank</small></h2>
+                <div class="rk-soma"><div class="rk-barra"><i style="width:${Math.min(100, rk.total / RANK_SOMA_MAX * 100)}%"></i></div><span>${rk.total} / ${RANK_SOMA_MAX} pontos</span></div>
+                <p class="dica">${prox ? `Para o <b>Rank ${esc(prox.rank)}</b> faltam ${esc(prox.texto)}.` : 'Rank máximo.'}</p></div>
+            <div class="rk-livres ${sobra > 0 ? 'tem' : ''}"><b>${sobra}</b><small>${r.iniciais > 0 ? 'inicial(is)' : 'livre(s)'}</small></div></div>
+        ${r.iniciais > 0 && eu ? `<p class="dica rk-aviso">Distribua seus ${RANK_PONTOS_INICIAIS} pontos iniciais (no máximo ${RANK_MAX_INICIAL} em cada virtude). Sobram ${mais.split(' de ')[0]}. Depois de aplicados, não voltam; só o narrador remove.</p>` : ''}
+        <div class="rk-corpo">${rankRoda(prevAt)}<div class="rk-lista">${rankLinhas(id, r, eu)}</div></div>
+        <p class="dica rk-regra">Cada virtude vai de 0 a ${RANK_MAX_JOGADOR}; o 10 (transcendência) só o narrador libera. A soma não passa de ${RANK_SOMA_MAX}. Habilidades passivas não entram na soma. Você ganha +1 ponto por nível no Discord e outros pontos pela história. Com 5 ou mais em uma virtude exigida pela cena, o narrador pode dar vantagem (2d20, o maior); isso não vale em ataques, esquivas e bloqueios comuns.</p>
+        <div class="barra-acoes">
+            ${eu ? `<button class="btn btn-primario" data-acao="rk-aplicar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Aplicar ${gastos || ''} ponto(s)</button><button class="btn" data-acao="rk-limpar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Desfazer escolha</button>` : ''}
+            ${mestre ? `<button class="btn" data-acao="rk-dar" data-id="${esc(id)}">🎁 Dar pontos</button><button class="btn" data-acao="rk-editar" data-id="${esc(id)}">✏️ Editar virtudes</button><button class="btn" data-acao="rk-resetar" data-id="${esc(id)}">♻️ Resetar</button>` : ''}</div>
+        ${rankDifCard()}</section>`;
+}
+function rankRender(id) { const el = document.getElementById('rk-bloco'); if (!el || el.dataset.id !== id) return; const eu = id === S.me.id; el.outerHTML = rankBloco(id, RK.cache[id], eu, ehMestre()); }
+
+/* Parte da ficha do personagem (somente leitura; quem distribui é o jogador, na página dele) */
+async function rankFicha(dono) {
+    let reg = null; try { reg = await API.botJogador(dono); } catch (e) { return ''; }
+    if (!reg || reg.semDiscord || reg.semTabelas) return '';
+    const r = rankDe(reg), prox = rankProx(r.atributos), eu = S.me && S.me.id === dono.id, pts = r.iniciais + r.livres;
+    return `<section class="secao-ficha rk-ficha"><h2><span class="gl">✦</span>Virtudes <span class="rk-mini">Rank ${esc(r.rank)} · ${r.total}/${RANK_SOMA_MAX}</span></h2>
+        <div class="rk-corpo">${rankRoda(r.atributos, 220)}<div class="rk-lista rk-compacta">${RANK_ATRIBUTOS.map(a => `<div class="rk-linha"><div class="rk-nome"><span aria-hidden="true">${a.ic}</span><b>${esc(a.nome)}</b></div><div class="rk-pips">${Array.from({ length: 10 }, (_, i) => `<i class="${i < r.atributos[a.k] ? 'on' : ''} ${i === 8 ? 'lim' : ''}"></i>`).join('')}</div><b class="rk-val">${r.atributos[a.k]}</b></div>`).join('')}</div></div>
+        ${prox ? `<p class="dica">Próximo: Rank ${esc(prox.rank)} (faltam ${esc(prox.texto)}).</p>` : ''}
+        ${eu && pts > 0 ? `<p><a class="btn btn-primario" href="#/jogador/${esc(dono.id)}">Distribuir ${pts} ponto(s)</a></p>` : ''}</section>`;
+}
+
+Object.assign(ACOES_EDITOR, {
+    'rk-mais'(el) { const id = el.dataset.id, k = el.dataset.k, r = RK.cache[id]; if (!r) return; const p = RK.pend[id] = RK.pend[id] || {}; p[k] = (p[k] || 0) + 1; rankRender(id); },
+    'rk-menos'(el) { const id = el.dataset.id, k = el.dataset.k, p = RK.pend[id] || {}; if (p[k]) { p[k]--; if (!p[k]) delete p[k]; } rankRender(id); },
+    'rk-vant'(el) {
+        const a = RANK_ATRIBUTOS.find(x => x.k === el.dataset.k), x = d20(20), y = d20(20), m = Math.max(x, y);
+        mostrarRolagem({ titulo: `Vantagem: ${a.nome}`, detalhe: `2d20 [${x}, ${y}] pega ${m}`, total: m, nota: 'só vale se o narrador confirmar' });
+    },
+    'rk-limpar'(el) { RK.pend[el.dataset.id] = {}; rankRender(el.dataset.id); },
+    async 'rk-aplicar'(el) {
+        const id = el.dataset.id, lote = RK.pend[id] || {}; if (!Object.keys(lote).length) return;
+        el.disabled = true; toast('Falando com o bot…');
+        try { const r = await API.aplicarRank(lote); RK.pend[id] = {}; toast(r.resultado || 'Pontos aplicados. Avise o narrador.'); }
+        catch (e) { el.disabled = false; throw e; }
+        await rotear(true);
+    },
+    'rk-dar'(el) {
+        abrirModal(`<h2>Dar pontos de virtude</h2><label>Quantos pontos?<input type="number" id="rk-qtd" min="1" max="200" value="1"></label>
+            <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-dar-ok" data-id="${esc(el.dataset.id)}">Dar pontos</button></div>`);
+    },
+    async 'rk-dar-ok'(el) {
+        el.disabled = true; toast('Falando com o bot…');
+        try { const r = await API.darPontosRank(el.dataset.id, +$('#rk-qtd').value); fecharModal(); toast(r.resultado || 'Pontos dados'); }
+        catch (e) { el.disabled = false; throw e; }
+        await rotear(true);
+    },
+    'rk-editar'(el) {
+        const id = el.dataset.id, r = RK.cache[id] || rankPadrao();
+        abrirModal(`<h2>Editar virtudes</h2><p class="dica">Você pode liberar o 10 (transcendência). A soma não passa de ${RANK_SOMA_MAX}.</p>
+            <div class="rk-edit">${RANK_ATRIBUTOS.map(a => `<label>${a.ic} ${esc(a.nome)}<input type="number" data-rk="${a.k}" min="0" max="10" value="${+r.atributos[a.k] || 0}"></label>`).join('')}
+            <label>Pontos livres (de nível/história)<input type="number" id="rk-livres" min="0" max="200" value="${r.livres}"></label></div>
+            <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-editar-ok" data-id="${esc(id)}">Salvar</button></div>`);
+    },
+    async 'rk-editar-ok'(el) {
+        const at = {}; document.querySelectorAll('[data-rk]').forEach(i => { at[i.dataset.rk] = +i.value; });
+        el.disabled = true; toast('Falando com o bot…');
+        try { const r = await API.editarRank(el.dataset.id, at, $('#rk-livres').value); fecharModal(); toast(r.resultado || 'Rank atualizado'); }
+        catch (e) { el.disabled = false; throw e; }
+        await rotear(true);
+    },
+    'rk-resetar'(el) {
+        abrirModal(`<h2>Resetar virtudes</h2><p>Zera as 7 virtudes deste jogador. Ele volta a ter ${RANK_PONTOS_INICIAIS} pontos iniciais para distribuir, e os pontos de nível são devolvidos.</p>
+            <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-resetar-ok" data-id="${esc(el.dataset.id)}">Resetar</button></div>`);
+    },
+    async 'rk-resetar-ok'(el) {
+        el.disabled = true; toast('Falando com o bot…');
+        try { const r = await API.resetarRank(el.dataset.id); fecharModal(); toast(r.resultado || 'Virtudes resetadas'); RK.pend[el.dataset.id] = {}; }
+        catch (e) { el.disabled = false; throw e; }
+        await rotear(true);
+    }
+});
+document.addEventListener('change', e => {
+    if (e.target.id !== 'rk-da' && e.target.id !== 'rk-db') return;
+    const r = document.getElementById('rk-dif-res'); if (r) r.textContent = rankDiferenca($('#rk-da').value, $('#rk-db').value).t;
+});
+
