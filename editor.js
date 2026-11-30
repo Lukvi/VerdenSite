@@ -47,7 +47,7 @@ let FF = {};
 function opcoesFicha(tipo, atual) {
     let lista = [];
     if (tipo === 'signo') lista = SIGNOS;
-    else if (tipo === 'raca') lista = Object.keys(RACAS).concat(RACAS_SEM_VERBETE).sort((a, b) => a.localeCompare(b, 'pt'));
+    else if (tipo === 'raca') lista = Object.keys(RACAS).sort((a, b) => a.localeCompare(b, 'pt'));
     else if (tipo === 'classe') lista = Object.keys(CLASSES);
     else if (tipo === 'pericia') lista = Object.keys(PERICIAS);
     else if (tipo === 'subclasse') lista = FF.dados.Classe && CLASSES[FF.dados.Classe] ? Object.keys(CLASSES[FF.dados.Classe].subs) : [];
@@ -66,8 +66,8 @@ function campoFicha(c) {
 function feedbackFicha() {
     const el = $('#ff-feedback'); if (!el) return;
     const { sin, ps } = pericias(FF.dados);
-    el.innerHTML = avisoAptidao(FF.dados) +
-        (ps.length ? (sin.length ? `<div class="sinergia" style="color:var(--claro);border-color:var(--musgo)">Sinergia: ${sin.map(([a, l]) => `${esc(l.join(' + '))} (${esc(a)})`).join('; ')}. Essas perícias ganham +2 no resultado final.</div>` : '') : '');
+    el.innerHTML = avisoAptidao(FF.dados) + refHp(FF.dados) +
+        (ps.length ? (sin.length ? `<div class="sinergia" style="color:var(--claro);border-color:var(--musgo)">Sinergia: ${sin.map(([a, l]) => `${esc(l.join(' + '))} (${esc(a)})`).join('; ')}. Nessas perícias, role 2d20, use o maior e some 2.</div>` : '') : '');
 }
 async function vFormFicha(id) {
     if (id) {
@@ -76,7 +76,7 @@ async function vFormFicha(id) {
         FF = { id, novo: false, dados: Object.assign({}, c.dados), avatar: c.avatar || '', publico: c.publico };
     } else {
         FF = { id: API.uid(), novo: true, avatar: '', publico: true,
-            dados: { StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: INQUISIDORES[Math.floor(Math.random() * INQUISIDORES.length)], DataInquisitorial: '560 DGA' } };
+            dados: { StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: INQUISIDORES[Math.floor(Math.random() * INQUISIDORES.length)] } };
     }
     const secoes = SCHEMA_FICHA.map(s => `<section class="sec-form"><h2><span>${s.icone}</span>${esc(s.titulo)}</h2>
         <div class="grade">${s.campos.map(campoFicha).join('')}</div>

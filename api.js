@@ -74,8 +74,8 @@
             novo: { id: 'u-novo', nome: 'Viajante Anônimo', avatar: null, bio: '', titulo: '', papel: 'jogador', aprovado: false, criado: t(2) }
         };
         const P = {
-            cicero: { id: 'p-cicero', dono_id: U.cicero.id, nome: 'Cícero Vane', publico: true, criado: t(300), atualizado: t(300), avatar: null, dados: { Nome: 'Cícero', Sobrenome: 'Vane', Pronuncia: 'Sí-ce-ro', Idade: '34', Signo: 'Escorpião', Altura: '1.82m', Genero: 'Masculino', Raca: 'Humano', Olhos: 'Castanhos', Cabelo: 'Grisalho', Pele: 'Pálida', Marcas: 'Uma cicatriz fina cruza a sobrancelha esquerda.', Medos: 'Ficar preso em lugares sem saída.', Ambicoes: 'Descobrir quem vende registros falsos à Clave.', Gostos: 'Vinho barato, telhados à noite.', Desgostos: 'Inquisidores de bom humor.', Hobbies: 'Abrir fechaduras', Pericia1: 'Furtividade', Pericia2: 'Agilidade', Pericia3: 'Iniciativa', Classe: 'Ladino', Subclasse: 'Ladino Mercenário', Faccao: 'Nenhuma (ainda)', Titulo: 'Registrando', Apelido: 'Sombra de Aluguel', StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: 'Cícero Vane', DataInquisitorial: '560 DGA' } },
-            liah: { id: 'p-liah', dono_id: U.liah.id, nome: 'Liah McClair', publico: true, criado: t(250), atualizado: t(250), avatar: null, dados: { Nome: 'Liah', Sobrenome: 'McClair', Pronuncia: 'Lí-a', Idade: '212', Signo: 'Peixes', Altura: '1.40m', Genero: 'Feminino', Raca: 'Fada', Olhos: 'Violeta', Cabelo: 'Prateado', Pele: 'Luminosa', Marcas: 'Asas com bordas queimadas.', Medos: 'Ser catalogada como espécime.', Ambicoes: 'Provar que há magia que a Clave não entende.', Gostos: 'Chuva, livros proibidos.', Desgostos: 'Gaiolas de ferro.', Hobbies: 'Colecionar runas', Pericia1: 'Intuição', Pericia2: 'Percepção', Pericia3: 'Sensibilidade à Magia', Classe: 'Mago', Subclasse: 'Mago Arcano', Faccao: 'Academia do Norte', Titulo: 'Registranda', Apelido: 'Centelha', StatusInquisitorial: 'SUSPEITO', InquisidorAssinatura: 'Morana Cross', DataInquisitorial: '560 DGA' } }
+            cicero: { id: 'p-cicero', dono_id: U.cicero.id, nome: 'Cícero Vane', publico: true, criado: t(300), atualizado: t(300), avatar: null, dados: { Nome: 'Cícero', Sobrenome: 'Vane', Pronuncia: 'Sí-ce-ro', Idade: '34', Signo: 'Escorpião', Altura: '1.82m', Genero: 'Masculino', Raca: 'Humano', Olhos: 'Castanhos', Cabelo: 'Grisalho', Pele: 'Pálida', Marcas: 'Uma cicatriz fina cruza a sobrancelha esquerda.', Medos: 'Ficar preso em lugares sem saída.', Ambicoes: 'Descobrir quem vende registros falsos à Clave.', Gostos: 'Vinho barato, telhados à noite.', Desgostos: 'Inquisidores de bom humor.', Hobbies: 'Abrir fechaduras', Pericia1: 'Furtividade', Pericia2: 'Agilidade', Pericia3: 'Iniciativa', Classe: 'Ladino', Subclasse: 'Ladino Mercenário', Faccao: 'Nenhuma (ainda)', Titulo: 'Registrando', Apelido: 'Sombra de Aluguel', StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: 'Cícero Vane' } },
+            liah: { id: 'p-liah', dono_id: U.liah.id, nome: 'Liah McClair', publico: true, criado: t(250), atualizado: t(250), avatar: null, dados: { Nome: 'Liah', Sobrenome: 'McClair', Pronuncia: 'Lí-a', Idade: '212', Signo: 'Peixes', Altura: '1.40m', Genero: 'Feminino', Raca: 'Fada', Olhos: 'Violeta', Cabelo: 'Prateado', Pele: 'Luminosa', Marcas: 'Asas com bordas queimadas.', Medos: 'Ser catalogada como espécime.', Ambicoes: 'Provar que há magia que a Clave não entende.', Gostos: 'Chuva, livros proibidos.', Desgostos: 'Gaiolas de ferro.', Hobbies: 'Colecionar runas', Pericia1: 'Intuição', Pericia2: 'Percepção', Pericia3: 'Sensibilidade à Magia', Classe: 'Mago', Subclasse: 'Mago Arcano', Faccao: 'Academia do Norte', Titulo: 'Registranda', Apelido: 'Centelha', StatusInquisitorial: 'SUSPEITO', InquisidorAssinatura: 'Morana Cross' } }
         };
         const txt = t => ({ id: uid(), tipo: 'texto', texto: t });
         const posts = [
@@ -104,7 +104,7 @@
                 ] },
             { id: 'po-5', autor_id: U.liah.id, tipo: 'sistema', titulo: 'Sinergia de perícias: como calcular', capa: capaSVG('#2a2a4a', '#0d0d1a', '⚙'), tags: ['sistema', 'regra'], visibilidade: 'todos', para: [], fixado: false, rascunho: false, meta: { versao: '1.0', situacao: 'oficial' }, criado: t(10), editado: null,
                 blocos: [
-                    txt('Resumo para quem está começando: se **duas ou mais perícias** do personagem usam a mesma Habilidade-Chave, o resultado final da rolagem ganha **+2**.\n\n> Exemplo: Furtividade, Agilidade e Iniciativa dependem de Destreza.')
+                    txt('Resumo para quem está começando: se **duas ou mais perícias** do personagem usam a mesma Habilidade-Chave, role **2d20, use o maior e some 2**.\n\n> Exemplo: Furtividade, Agilidade e Iniciativa dependem de Destreza.')
                 ] },
             { id: 'po-6', autor_id: U.mestre.id, tipo: 'lore', titulo: 'Segredos do Tribunal', capa: null, tags: ['segredo'], visibilidade: 'mestre', para: [], fixado: false, rascunho: false, meta: {}, criado: t(5), editado: null,
                 blocos: [txt('Este post só o Mestre vê. Jogadores não recebem nem o título.')] }
@@ -165,7 +165,7 @@
             salvos: [], votos: [{ post_id: 'po-7', bloco_id: 'bl-enq-1', user_id: U.cicero.id, opcao: 'o1' }, { post_id: 'po-7', bloco_id: 'bl-enq-1', user_id: U.liah.id, opcao: 'o1' }],
             bot: {
                 'u-cicero': { atualizado: t(0.05), publico: { nivel: 4, xp: 310, xp_prox: 1000 , pct: 31, id_jogador: '#0007', status: 'ONLINE', hp_atual: 14, hp_total: 25, reputacao: { total: 40, titulo: 'Conhecido', emoji: '🗣️', min: 0, prox: { min: 50, titulo: 'Respeitado', emoji: '🛡️' } }, honra: { total: 12, titulo: 'Honesto', emoji: '🤝', min: 1, prox: { min: 25, titulo: 'Honrado', emoji: '🏅' } }, pericias: { lista: ['Furtividade', 'Agilidade'], chaves: { Furtividade: 'Destreza', Agilidade: 'Destreza' }, vantagem: ['Destreza'] }, guilda: { nome: 'Sombras de Aluguel', tag: 'SDA', cargo: 'Líder', membros: 4 }, magias: ['Invisibilidade', 'Hipnose'], profissao: { nome: '🏹 Caçador', nivel: 3 } },
-                    privado: { monters: 820, itens: [{ nome: 'Adaga', qtd: 1, descricao: '💥 Dano: 2 acertos certeiros', preco: 5 }, { nome: 'Poção de Cura Pequena', qtd: 3, descricao: '❤️ Recupera 10 de HP imediatamente', preco: 8 }, { nome: 'Corda', qtd: 2, descricao: 'Boa para telhados.', preco: 2 }, { nome: 'Gazua', qtd: 1 }], profissoes: [{ chave: 'cacador', nome: '🏹 Caçador', nivel: 3, max: 15, xp: 40, xp_prox: 76, ativa: true }, { chave: 'pescador', nome: '🎣 Pescador', nivel: 1, xp: 5, xp_prox: 52, ativa: false }] } },
+                    privado: { monters: 820, itens: [{ nome: 'Adaga', qtd: 1, descricao: '💥 Dano: 1d8', preco: 5 }, { nome: 'Poção de Cura Pequena', qtd: 3, descricao: '❤️ Recupera 10 de HP imediatamente', preco: 8 }, { nome: 'Corda', qtd: 2, descricao: 'Boa para telhados.', preco: 2 }, { nome: 'Gazua', qtd: 1 }], profissoes: [{ chave: 'cacador', nome: '🏹 Caçador', nivel: 3, max: 15, xp: 40, xp_prox: 76, ativa: true }, { chave: 'pescador', nome: '🎣 Pescador', nivel: 1, xp: 5, xp_prox: 52, ativa: false }] } },
                 'u-liah': { atualizado: t(0.1), publico: { nivel: 5, xp: 90, xp_prox: 1750, pct: 5.1, id_jogador: '#0012', status: 'OFFLINE', hp_atual: 20, hp_total: 20, reputacao: { total: 55, titulo: 'Conhecido', emoji: '🗣️' }, honra: { total: 6, titulo: 'Honrado', emoji: '🏅' }, guilda: null, magias: ['Pirocinese', 'Teletransporte', 'Cura'], profissao: { nome: '⚗️ Alquimista', nivel: 6 } },
                     privado: { monters: 1500, itens: [{ nome: 'Cajado', qtd: 1, descricao: '🔮 Foco arcano', preco: 12 }, { nome: 'Erva Lunar', qtd: 7, descricao: 'Ingrediente alquímico.', preco: 3 }], profissoes: [{ chave: 'alquimista', nome: '⚗️ Alquimista', nivel: 6, xp: 20, xp_prox: 112, ativa: true }] } }
             },
@@ -393,8 +393,8 @@
         },
         async loja() { return lerDB().loja.slice().sort((a, b) => a.preco - b.preco); },
         async catalogoBot() {
-            return [['Itens', 'Espada Longa', 'Dano: 2 acertos certeiros', 5], ['Itens', 'Escudo', 'Apara até 2 acertos', 5], ['Itens', 'Arco Curto', 'Alcance médio', 6],
-                ['Cura', 'Poção de Cura Pequena', 'Recupera 10 de HP', 8], ['Cura', 'Poção de Cura Média', 'Recupera 25 de HP', 20], ['Cura', 'Erva Lunar', 'Erva de cura suave', 3],
+            return [['Itens', 'Espada Longa', 'Dano: 1d14', 5], ['Itens', 'Escudo', 'Se o bloqueio falhar, reduz 1d10 do dano', 5], ['Itens', 'Arco Curto', 'Alcance médio', 6],
+                ['Cura', 'Poção de Cura Pequena', 'Recupera 10 de HP', 8], ['Cura', 'Poção de Cura Média', 'Recupera 20 de HP', 15], ['Cura', 'Erva Lunar', 'Erva de cura suave', 3],
                 ['Vestes', 'Manto de Viajante', 'Protege do frio', 12], ['Vestes', 'Botas Reforçadas', 'Passos firmes', 10]]
                 .map(x => Object.assign({ categoria: x[0], nome: x[1], descricao: x[2], preco: x[3] }, (lerDB().catEdit || {})[x[1]] || {}))
                 .concat((lerDB().forja || []).filter(f => f.tipo !== 'magia').map(f => ({ categoria: (f.dados && f.dados.categoria) || 'Itens', nome: f.nome, descricao: f.dados.descricaoFinal || '', preco: +f.dados.preco || 0, forja: true })));
@@ -455,8 +455,8 @@
             gravarDB(d); return ped;
         },
         async grimorio() {
-            return [['Iniciais', '🔥', 'Pirocinese', 'Controle do fogo. Dano: 1 a 2 acertos.', 300, 'Grátis para Jordinos (fale com um mestre).'], ['Iniciais', '✨', 'Teletransporte', 'Teleporta 3x por hora, até 3 locais/chats distantes.', 500, ''],
-                ['Médios', '🌀', 'Hipnose', 'Controla o alvo por 5 turnos.', 700, ''], ['Médios', '🫥', 'Invisibilidade', 'Fica invisível por até 5 minutos, usos ilimitados.', 800, ''], ['Médios', '🛡️', 'Defesa Nível 1', 'Barreira azul. Aguenta 10 acertos.', 400, ''],
+            return [['Iniciais', '🔥', 'Pirocinese', 'Controle do fogo. Dano: 1d12.', 300, ''], ['Iniciais', '✨', 'Teletransporte', 'Teleporta 3x por hora, até 3 locais/chats distantes.', 500, ''],
+                ['Médios', '🌀', 'Hipnose', 'Controla o alvo por 5 turnos.', 700, ''], ['Médios', '🫥', 'Invisibilidade', 'Fica invisível por até 5 minutos, usos ilimitados.', 800, ''], ['Médios', '🛡️', 'Defesa Nível 1', 'Barreira azul. Resiste a 10 golpes.', 400, ''],
                 ['Avançados', '❤️', 'Cura', 'Cura HP e doenças não terminais.', 1200, ''], ['Avançados', '🐉', "Thu'um", 'Fogo, gelo e voo.', 0, 'Requer coração de dragão e missão especial.']]
                 .map(x => ({ categoria: x[0], emoji: x[1], nome: x[2], descricao: x[3], preco: x[4], nota: x[5] }))
                 .concat((lerDB().forja || []).filter(f => f.tipo === 'magia').map(f => ({ categoria: f.dados.categoria || 'Outras', emoji: f.dados.emoji || '✦', nome: f.nome, descricao: f.dados.descricaoFinal || '', preco: +f.dados.preco || 0, nota: f.dados.nota || '' })));
@@ -552,10 +552,31 @@
             const p = reg.publico, antes = p.hp_atual; p.hp_atual = Math.max(0, Math.min(p.hp_total, antes + Math.trunc(+delta || 0))); gravarDB(d);
             return { resultado: `HP ${antes} → ${p.hp_atual}/${p.hp_total}` };
         },
+        async darMonters(userId, valor) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
+            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
+            valor = Math.trunc(+valor || 0); if (!valor) throw new Error('Valor inválido.');
+            if (reg.privado.monters + valor < 0) throw new Error('O jogador não tem Mønters suficientes.');
+            reg.privado.monters += valor; gravarDB(d); return { resultado: `${valor > 0 ? '+' : ''}${valor} Mønters (agora ${reg.privado.monters}).` };
+        },
+        async darXp(userId, valor) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
+            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
+            valor = Math.trunc(+valor || 0); if (valor < 1) throw new Error('Valor inválido.');
+            const p = reg.publico; p.xp += valor; while (p.xp >= p.xp_prox) { p.xp -= p.xp_prox; p.nivel += 1; } p.pct = Math.round(p.xp / p.xp_prox * 1000) / 10; gravarDB(d);
+            return { resultado: `+${valor} XP (nível ${p.nivel}).` };
+        },
+        async bestiario() { const d = lerDB(); if (this._me(d).papel !== 'mestre') return []; return (d.bestiario || []).slice().sort((a, b) => a.nome.localeCompare(b.nome)); },
+        async salvarCriatura(c) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe no bestiário.');
+            d.bestiario = d.bestiario || []; const i = c.id ? d.bestiario.findIndex(x => x.id === c.id) : -1;
+            const reg = { id: c.id || uid(), nome: c.nome, dados: c.dados }; if (i >= 0) d.bestiario[i] = reg; else d.bestiario.push(reg); gravarDB(d); return reg;
+        },
+        async apagarCriatura(id) { const d = lerDB(); d.bestiario = (d.bestiario || []).filter(x => x.id !== id); gravarDB(d); },
         async editarItem(f) {
             const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre edita itens.');
             if (d.forja.some(x => x.nome === f.nome)) throw new Error('Este item foi criado na Forja. Edite-o por lá.');
-            d.catEdit = d.catEdit || {}; d.catEdit[f.nome] = { descricao: String(f.descricao || '').slice(0, 300), preco: Math.max(0, Math.floor(+f.preco || 0)) };
+            d.catEdit = d.catEdit || {}; d.catEdit[f.nome] = { descricao: String(f.descricao || '').slice(0, 300), preco: Math.max(0, Math.floor(+f.preco || 0)) }; if (f.imagem !== undefined && (f.imagem === '' || /^https:\/\//.test(f.imagem))) d.catEdit[f.nome].imagem = f.imagem;
             d.loja.forEach(x => { if (x.nome === f.nome) Object.assign(x, d.catEdit[f.nome]); }); gravarDB(d); return { resultado: `${f.nome} atualizado: ${d.catEdit[f.nome].preco} Mønters.` };
         },
         /* ----- jogatina: combate, agenda, favoritos, avisos, guilda, histórico ----- */
@@ -894,6 +915,15 @@
         async forjar(f) { return this._pedidoMestre('forjar', f); },
         async apagarForja(nome) { return this._pedidoMestre('forjar_apagar', { nome }); },
         async darItem(userId, nome, qtd) { return this._pedidoMestre('dar_item', { user_id: userId, nome, qtd }); },
+        async darMonters(userId, valor) { return this._pedidoMestre('dar_moneters', { user_id: userId, valor }); },
+        async darXp(userId, valor) { return this._pedidoMestre('dar_xp', { user_id: userId, valor }); },
+        async bestiario() { const r = await this.sb.from('bestiario').select('*').order('nome'); return r.error ? [] : r.data; },
+        async salvarCriatura(c) {
+            const row = { nome: c.nome, dados: c.dados };
+            if (c.id) return this._tab(await this.sb.from('bestiario').update(row).eq('id', c.id).select().single());
+            return this._tab(await this.sb.from('bestiario').insert(row).select().single());
+        },
+        async apagarCriatura(id) { this._tab(await this.sb.from('bestiario').delete().eq('id', id)); },
         async editarItem(f) { return this._pedidoMestre('editar_item', f); },
         async ajustarHp(userId, delta) { return this._pedidoMestre('ajustar_hp', { user_id: userId, delta }); },
         /* ----- jogatina: combate, agenda, favoritos, avisos, guilda, histórico ----- */

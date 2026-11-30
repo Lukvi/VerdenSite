@@ -9,11 +9,17 @@ function barraJ(pct, cls) {
 }
 const numPt = n => (+n || 0).toLocaleString('pt-BR');
 const danoDe = t => { const m = /Dano:\s*([^.]+)/i.exec(t || ''); return m ? m[1].trim() : ''; };
-const defesaDe = t => { const m = /(?:aguenta|apara\s+at[eé]|Barreira[^,.]*,?)\s*(\d+)\s*acertos/i.exec(t || ''); return m ? m[1] : ''; };
+/* Defesa: "resiste a N golpes", "N golpes" (barreira/golem) ou escudo "reduz XdY do dano". Textos antigos com "acertos" ainda são lidos. */
+const defesaDe = t => {
+    t = t || '';
+    let m = /reduz\s+(\d{0,2}d\d{1,3}(?:\s*[+-]\s*\d+)?)\s+do\s+dano/i.exec(t); if (m) return 'reduz ' + m[1].replace(/\s/g, '');
+    m = /(?:resiste\s+a|aguenta|suporta|apara\s+at[eé]|Barreira[^,.]*,?)\s*(\d+)\s*(?:golpes?|acertos)/i.exec(t); if (m) return m[1] + ' golpes';
+    m = /(\d+)\s*golpes/i.exec(t); return m ? m[1] + ' golpes' : '';
+};
 function progresso(atual, min, prox) { return prox && prox.min > min ? Math.max(0, Math.min(100, (atual - min) / (prox.min - min) * 100)) : 100; }
 function chipsMagia(h) {
     const dn = danoDe(h.descricao), df = defesaDe(h.descricao);
-    return `${h.categoria ? `<span class="etq">${esc(h.categoria)}</span>` : ''}${dn ? `<span class="etq etq-dano">💥 Dano ${esc(dn)}</span>` : ''}${df ? `<span class="etq etq-def">🛡️ ${esc(df)} acertos</span>` : ''}`;
+    return `${h.categoria ? `<span class="etq">${esc(h.categoria)}</span>` : ''}${dn ? `<span class="etq etq-dano">💥 Dano ${esc(dn)}</span>` : ''}${df ? `<span class="etq etq-def">🛡️ ${esc(df)}</span>` : ''}`;
 }
 function cartaoMagia(h, tem, saldo, eu) {
     const especial = !h.preco;
@@ -62,7 +68,7 @@ async function vJogador(id, aba) {
     const inv = pv ? `<section class="jog-sec"><div class="jog-sec-cab"><h2>Inventário <small>${itens.length} tipos · ${totalItens} itens</small></h2>
             ${itens.length > 6 ? '<input type="search" id="inv-q" placeholder="Filtrar itens…" aria-label="Filtrar itens">' : ''}</div>
         ${itens.length ? `<div class="inv-grade">${itens.map(i => `<div class="item-inv papel" data-busca="${esc(normWiki(i.nome + ' ' + (i.descricao || '')))}">
-            <span class="qtd">×${numPt(i.qtd)}</span><b>${esc(i.nome)} ${estrelaHtml('item', i.nome, i.nome, '#/jogador/' + id + '/economia')}</b>${(catMapa.get(normWiki(i.nome)) || {}).categoria ? `<span class="etq">${esc(catMapa.get(normWiki(i.nome)).categoria)}</span>` : ''}${(i.descricao || (catMapa.get(normWiki(i.nome)) || {}).descricao) ? `<p>${esc(i.descricao || catMapa.get(normWiki(i.nome)).descricao)}</p>` : ''}${i.preco != null ? `<small>vale ${numPt(i.preco)} Mønters${i.qtd > 1 ? ` cada · ${numPt(i.preco * i.qtd)} no total` : ''}</small>` : ''}<button class="btn btn-peq" data-acao="item-ver" data-nome="${esc(i.nome)}">Detalhes</button>${eu && i.usavel ? `<button class="btn btn-peq btn-primario" data-acao="inv-usar" data-nome="${esc(i.nome)}">Usar</button>` : ''}${eu ? `<button class="btn btn-peq" data-acao="inv-vender" data-nome="${esc(i.nome)}" data-max="${+i.qtd || 1}" ${i.preco ? `data-preco="${+i.preco}"` : 'disabled title="Este item não tem preço no bot"'}>Vender</button>` : ''}${lojaMapa.has(normWiki(i.nome)) ? `<button class="btn btn-peq" data-acao="loja-comprar" data-id="${esc(lojaMapa.get(normWiki(i.nome)).id)}">Comprar mais · ${numPt(lojaMapa.get(normWiki(i.nome)).preco)} 💰</button>` : ''}</div>`).join('')}</div>
+            <span class="qtd">×${numPt(i.qtd)}</span>${urlSegura(i.imagem) ? `<img class="item-img" src="${esc(i.imagem)}" alt="${esc(i.nome)}" loading="lazy">` : ''}<b>${esc(i.nome)}${i.ilimitado ? ' <small title="Uso ilimitado">♾️</small>' : ''} ${estrelaHtml('item', i.nome, i.nome, '#/jogador/' + id + '/economia')}</b>${(catMapa.get(normWiki(i.nome)) || {}).categoria ? `<span class="etq">${esc(catMapa.get(normWiki(i.nome)).categoria)}</span>` : ''}${(i.descricao || (catMapa.get(normWiki(i.nome)) || {}).descricao) ? `<p>${esc(i.descricao || catMapa.get(normWiki(i.nome)).descricao)}</p>` : ''}${i.preco != null ? `<small>vale ${numPt(i.preco)} Mønters${i.qtd > 1 ? ` cada · ${numPt(i.preco * i.qtd)} no total` : ''}</small>` : ''}<button class="btn btn-peq" data-acao="item-ver" data-nome="${esc(i.nome)}">Detalhes</button>${eu && i.usavel ? `<button class="btn btn-peq btn-primario" data-acao="inv-usar" data-nome="${esc(i.nome)}">Usar</button>` : ''}${eu ? `<button class="btn btn-peq" data-acao="inv-vender" data-nome="${esc(i.nome)}" data-max="${+i.qtd || 1}" ${i.preco ? `data-preco="${+i.preco}"` : 'disabled title="Este item não tem preço no bot"'}>Vender</button>` : ''}${lojaMapa.has(normWiki(i.nome)) ? `<button class="btn btn-peq" data-acao="loja-comprar" data-id="${esc(lojaMapa.get(normWiki(i.nome)).id)}">Comprar mais · ${numPt(lojaMapa.get(normWiki(i.nome)).preco)} 💰</button>` : ''}</div>`).join('')}</div>
             <p class="dica" id="inv-nada" hidden>Nenhum item com esse nome.</p>` : '<p class="dica">Inventário vazio.</p>'}</section>`
         : `<section class="jog-sec"><p class="dica">🔒 Inventário e Mønters aparecem só para o próprio jogador e para o Mestre.</p></section>`;
 
@@ -93,7 +99,7 @@ async function vJogador(id, aba) {
     const per = d.pericias;
     const pericias = `<section class="jog-sec"><h2>Perícias</h2>${per && per.lista && per.lista.length
         ? `<div class="linha-chips">${per.lista.map(x => `<span class="chip" title="Habilidade-chave: ${esc((per.chaves || {})[x] || '')}">${esc(x)}${(per.chaves || {})[x] ? ` <small>· ${esc(per.chaves[x])}</small>` : ''}</span>`).join('')}</div>
-           <p class="dica">${per.vantagem && per.vantagem.length ? `Em testes de <b>${esc(per.vantagem.join(', ').toLowerCase())}</b>: role 2d20, pegue o maior e some +2.` : 'Sem duas perícias com a mesma habilidade-chave: rola 1d20 normalmente.'}</p>`
+           <p class="dica">${per.vantagem && per.vantagem.length ? `Em testes de <b>${esc(per.vantagem.join(', ').toLowerCase())}</b>: bônus de habilidade-chave: role 2d20, use o maior e some 2.` : 'Sem duas perícias com a mesma habilidade-chave: role 1d20. Se nenhuma perícia se aplica ao teste, role 2d20 e use o menor.'}</p>`
         : '<p class="dica">Nenhuma perícia registrada pelos cargos do Discord.</p>'}</section>`;
     let corpo = '';
     if (aba === 'perfil') corpo = `${eu ? await proximaSessaoHtml() : ''}${eu ? '<p><a class="btn btn-primario" href="#/batalha">⚔️ Abrir ficha de batalha</a></p>' : ''}<div class="jog-tiles">${tiles}</div>${pericias}${eu && d.id_jogador ? `<section class="jog-sec"><h2>Presença</h2><p class="dica">${on ? 'Você está online. Ficar OFF protege seu personagem enquanto você está fora (igual ao /off do Discord).' : 'Você está OFFLINE e protegido. Volta sozinho quando você manda uma mensagem no Discord, ou aqui:'}</p>
@@ -109,12 +115,12 @@ async function vJogador(id, aba) {
         const linha = x => `<a class="jog-mini ${x.dados.status === 'ONLINE' ? 'on' : ''}" href="#/jogador/${esc(x.perfil_id)}">${avatarHtml(perfil(x.perfil_id), 'av-pp')}<span>${esc(perfil(x.perfil_id).nome)}</span></a>`;
         corpo = `<section class="jog-sec"><h2>Jogadores <small>🟢 ${on2.length} online · 🔴 ${off2.length} offline</small></h2>
             ${todos.length ? `<div class="jog-mesa">${on2.map(linha).join('')}${off2.map(linha).join('')}</div>` : '<p class="dica">Ninguém sincronizado ainda.</p>'}</section>
-            <section class="jog-sec"><h2>Rolar dados</h2><div class="dados-box">${[4, 6, 8, 10, 12, 20, 100].map(n => `<button class="btn btn-peq" data-acao="rolar-dado" data-n="${n}">d${n}</button>`).join('')}
+            <section class="jog-sec"><h2>Rolar dados</h2><div class="dados-box">${[4, 6, 8, 10, 12, 14, 16, 20, 100].map(n => `<button class="btn btn-peq" data-acao="rolar-dado" data-n="${n}">d${n}</button>`).join('')}
             <input type="text" id="dado-formula" placeholder="Ex.: 2d20+3" aria-label="Fórmula de dados"><button class="btn btn-primario btn-peq" data-acao="rolar-formula">Rolar</button></div>
             <p class="dado-res" id="dado-res" aria-live="polite">Escolha um dado.</p><p class="dica">A rolagem é só sua, aqui na tela. Para valer na cena, role no Discord (/rolar).</p></section>
             <section class="jog-sec"><h2>Personagens</h2><p><a class="btn" href="#/registros">♜ Ver personagens da mesa</a></p></section>`;
     }
-    const html = cab + cabJog + navAbas + corpo;
+    const html = cab + cabJog + (typeof blocoCondicoes === 'function' ? await blocoCondicoes(id) : '') + navAbas + corpo;
     return { html, ativo: 'jogador' };
 }
 document.addEventListener('input', ev => {

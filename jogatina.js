@@ -68,8 +68,9 @@ function botaoDano(nome, desc) {
     const m = RE_DADO.exec(danoDe(desc)); if (!m) return '';
     return `<button class="btn btn-peq btn-primario" data-acao="rol-dano" data-nome="${esc(nome)}" data-q="${+m[1] || 1}" data-n="${+m[2]}" data-b="${m[3] ? parseInt(m[3].replace(/\s/g, ''), 10) : 0}">🎲 Rolar dano ${esc(m[0].replace(/\s/g, ''))}</button>`;
 }
-function rolarPericia(nome, chave, vantagem) {
-    if (vantagem) { const a = d20(20), b = d20(20), m = Math.max(a, b); return { titulo: nome, detalhe: `2d20 [${a}, ${b}] pega ${m} + 2`, total: m + 2, nota: 'sinergia de perícias' }; }
+function rolarPericia(nome, chave, vantagem, sem) {
+    if (sem) { const a = d20(20), b = d20(20), m = Math.min(a, b); return { titulo: 'Sem perícia aplicável', detalhe: `2d20 [${a}, ${b}] pega o menor: ${m}`, total: m, nota: 'nenhuma perícia se aplica' }; }
+    if (vantagem) { const a = d20(20), b = d20(20), m = Math.max(a, b); return { titulo: nome, detalhe: `2d20 [${a}, ${b}] pega ${m} + 2`, total: m + 2, nota: 'bônus de habilidade-chave' }; }
     const a = d20(20); return { titulo: nome, detalhe: `1d20 [${a}]`, total: a, nota: '' };
 }
 function mostrarRolagem(r) {
@@ -102,21 +103,23 @@ async function vBatalha(alvoId) {
     <section class="jog-sec"><h2>Rolar</h2>
         <div class="dados-box">
             <button class="btn btn-primario" data-acao="rol-d20">d20</button>
-            <button class="btn" data-acao="rol-teste">Teste de sorte (1d30)</button>
-            ${[4, 6, 8, 10, 12, 100].map(n => `<button class="btn btn-peq" data-acao="rol-n" data-n="${n}">d${n}</button>`).join('')}
+            <button class="btn" data-acao="rol-teste">Teste de sorte (1d100)</button>
+            <label class="dica" style="display:inline-flex;gap:6px;align-items:center">Limite do narrador <input type="number" id="rol-lim" min="1" max="100" placeholder="até" style="width:70px"></label>
+            ${[2, 4, 6, 8, 10, 12, 14, 16, 100].map(n => `<button class="btn btn-peq" data-acao="rol-n" data-n="${n}">d${n}</button>`).join('')}
         </div>
         <div class="rol-res" id="rol-res" aria-live="polite"><span class="dica">Escolha um dado ou uma perícia.</span></div>
         <details class="mg-faltam"><summary>Últimas rolagens</summary><ul class="rol-hist" id="rol-hist">${_rolagens.map(x => `<li><b>${esc(x.total)}</b> ${esc(x.titulo)} <small>${esc(x.detalhe)}</small></li>`).join('')}</ul></details>
-        <p class="dica">A rolagem é só sua, aqui na tela. Para valer na cena, role no Discord (/rolar). O teste de sorte passa com 16 ou mais.</p></section>
+        <p class="dica">A rolagem é só sua, aqui na tela. Para valer na cena, role no Discord (/rolar). O teste de sorte é 1d100: passa se o resultado ficar até o limite que o narrador definir.</p></section>
 
     <section class="jog-sec"><h2>Perícias</h2>${per.lista && per.lista.length ? `<div class="linha-chips">${per.lista.map(x => {
         const k = (per.chaves || {})[x] || '', v = !!(per.vantagem || []).includes(k);
         return `<button class="chip chip-rolar" data-acao="rol-pericia" data-nome="${esc(x)}" data-chave="${esc(k)}" data-v="${v ? 1 : 0}" title="Habilidade-chave: ${esc(k)}">🎲 ${esc(x)}${v ? ' <small>2d20+2</small>' : ''}</button>`;
-    }).join('')}</div><p class="dica">Perícias com a mesma habilidade-chave dão vantagem: 2d20, pega o maior e soma 2.</p>` : '<p class="dica">Nenhuma perícia registrada pelos cargos do Discord.</p>'}</section>
+    }).join('')}</div><p class="dica">Perícias com a mesma habilidade-chave dão o bônus de habilidade-chave: 2d20, use o maior e some 2.</p>
+    <button class="btn btn-peq" data-acao="rol-sem-pericia">🎲 Sem perícia aplicável (2d20, o menor)</button>` : '<p class="dica">Nenhuma perícia registrada pelos cargos do Discord.</p>'}</section>
 
     <section class="jog-sec"><h2>Ataque e defesa</h2>
         ${armas.length || magias.some(m => danoDe(m.descricao) || defesaDe(m.descricao)) ? `<div class="grade-cards magias">
-            ${armas.map(i => `<div class="magia-card papel"><div class="mg-topo"><span class="mg-em">⚔️</span><div><h3>${esc(i.nome)} <small>×${numPt(i.qtd)}</small></h3><div class="chips-l">${danoDe(i.descricao) ? `<span class="etq etq-dano">💥 Dano ${esc(danoDe(i.descricao))}</span>` : ''}${defesaDe(i.descricao) ? `<span class="etq etq-def">🛡️ ${esc(defesaDe(i.descricao))} acertos</span>` : ''}</div></div></div><p>${esc(i.descricao || '')}</p>${botaoDano(i.nome, i.descricao)}</div>`).join('')}
+            ${armas.map(i => `<div class="magia-card papel"><div class="mg-topo"><span class="mg-em">⚔️</span><div><h3>${esc(i.nome)} <small>×${numPt(i.qtd)}</small></h3><div class="chips-l">${danoDe(i.descricao) ? `<span class="etq etq-dano">💥 Dano ${esc(danoDe(i.descricao))}</span>` : ''}${defesaDe(i.descricao) ? `<span class="etq etq-def">🛡️ ${esc(defesaDe(i.descricao))}</span>` : ''}</div></div></div><p>${esc(i.descricao || '')}</p>${botaoDano(i.nome, i.descricao)}</div>`).join('')}
             ${magias.filter(m => danoDe(m.descricao) || defesaDe(m.descricao)).map(m => `<div class="magia-card papel"><div class="mg-topo"><span class="mg-em">${esc(m.emoji || '✦')}</span><div><h3>${esc(m.nome)}</h3><div class="chips-l">${chipsMagia(m)}</div></div></div><p>${esc(m.descricao)}</p>${botaoDano(m.nome, m.descricao)}</div>`).join('')}</div>`
         : '<p class="dica">Nenhuma arma, escudo ou habilidade de combate encontrada no seu inventário e grimório.</p>'}</section>
 
@@ -131,11 +134,15 @@ async function vBatalha(alvoId) {
 Object.assign(ACOES_EDITOR, {
     'rol-d20'() { const a = d20(20); mostrarRolagem({ titulo: 'd20', detalhe: `1d20 [${a}]`, total: a }); },
     'rol-n'(el) { const n = +el.dataset.n, a = d20(n); mostrarRolagem({ titulo: 'd' + n, detalhe: `1d${n} [${a}]`, total: a }); },
-    'rol-teste'() { const a = d20(30); mostrarRolagem({ titulo: 'Teste de sorte', detalhe: `1d30 [${a}]`, total: a, sucesso: a > 15 }); },
+    'rol-teste'() {
+        const a = d20(100), el = document.getElementById('rol-lim'), lim = el && el.value !== '' ? Math.max(1, Math.min(100, Math.floor(+el.value))) : null;
+        mostrarRolagem(lim ? { titulo: 'Teste de sorte', detalhe: `1d100 [${a}] · limite ${lim}`, total: a, sucesso: a <= lim } : { titulo: 'Teste de sorte', detalhe: `1d100 [${a}] · passa se ficar até o limite do narrador`, total: a });
+    },
     'rol-dano'(el) {
         const q = Math.min(20, +el.dataset.q || 1), n = +el.dataset.n || 6, b = +el.dataset.b || 0, r = Array.from({ length: q }, () => d20(n)), t = r.reduce((x, y) => x + y, 0) + b;
         mostrarRolagem({ titulo: 'Dano de ' + el.dataset.nome, detalhe: `${q}d${n} [${r.join(', ')}]${b ? (b > 0 ? ' + ' : ' − ') + Math.abs(b) : ''}`, total: Math.max(0, t) });
     },
+    'rol-sem-pericia'() { mostrarRolagem(rolarPericia('', '', false, true)); },
     'rol-pericia'(el) { mostrarRolagem(rolarPericia(el.dataset.nome, el.dataset.chave, el.dataset.v === '1')); }
 });
 
@@ -162,10 +169,12 @@ async function vMesa() {
         const vez = e.ativo && i === (e.turno || 0), morto = c.hp <= 0;
         return `<li class="cb-linha ${vez ? 'vez' : ''} ${morto ? 'morto' : ''} ${c.tipo}">
             <span class="cb-init" title="Iniciativa">${esc(c.init)}</span>
-            <div class="cb-corpo"><b>${vez ? '▶ ' : ''}${esc(c.nome)}${c.tipo === 'npc' ? ' <span class="etq">NPC</span>' : ''}${morto ? ' 💀' : ''}</b>${hpBarraCombate(c, mestre)}</div>
+            <div class="cb-corpo"><b>${vez ? '▶ ' : ''}${esc(c.nome)}${c.tipo === 'npc' ? ' <span class="etq">NPC</span>' : ''}${morto ? ' 💀' : ''}</b>${hpBarraCombate(c, mestre)}${condChips(c, mestre)}</div>
             ${mestre ? `<div class="cb-ctl"><input type="number" min="1" value="5" class="cb-qtd" id="cbq-${esc(c.id)}" aria-label="Quantidade para ${esc(c.nome)}">
                 <button class="btn btn-peq btn-perigo" data-acao="cb-hp" data-id="${esc(c.id)}" data-s="-1">− dano</button>
                 <button class="btn btn-peq" data-acao="cb-hp" data-id="${esc(c.id)}" data-s="1">+ cura</button>
+                <button class="btn btn-peq" data-acao="cb-cond" data-id="${esc(c.id)}" title="Adicionar condição">✨</button>
+                ${morto && (c.loot || c.xp || c.mon) && !c.looted ? `<button class="btn btn-peq btn-primario" data-acao="cb-loot" data-id="${esc(c.id)}" title="Sortear recompensa">🎁</button>` : ''}
                 <button class="btn btn-peq" data-acao="cb-init" data-id="${esc(c.id)}" title="Mudar iniciativa">⇅</button>
                 <button class="btn btn-peq" data-acao="cb-del" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.nome)}">✕</button></div>` : ''}</li>`;
     }).join('');
@@ -230,7 +239,7 @@ Object.assign(ACOES_EDITOR, {
     async 'cb-init-ok'(el) { const v = Math.max(0, Math.min(99, +$('#ci-v').value || 0)); fecharModal(); await mexerCombate(e => { const c = e.lista.find(x => x.id === el.dataset.id); if (c) c.init = v; _ordenar(e); }); },
     async 'cb-del'(el) { await mexerCombate(e => { const i = e.lista.findIndex(x => x.id === el.dataset.id); if (i >= 0) { e.lista.splice(i, 1); if (e.turno >= e.lista.length) e.turno = 0; } }); },
     async 'cb-iniciar'() { await mexerCombate(e => { _ordenar(e); e.ativo = true; e.turno = 0; e.rodada = 1; }); toast('Combate iniciado'); },
-    async 'cb-prox'() { await mexerCombate(e => { if (!e.lista.length) return; let n = e.lista.length; do { e.turno = (e.turno + 1) % e.lista.length; if (e.turno === 0) e.rodada++; n--; } while (e.lista[e.turno].hp <= 0 && n > 0); }); },
+    async 'cb-prox'() { await mexerCombate(e => { if (!e.lista.length) return; const fim = e.lista[e.turno]; if (fim && fim.cond) fim.cond = fim.cond.map(k => k.t ? Object.assign({}, k, { t: k.t - 1 }) : k).filter(k => k.t !== 0); let n = e.lista.length; do { e.turno = (e.turno + 1) % e.lista.length; if (e.turno === 0) e.rodada++; n--; } while (e.lista[e.turno].hp <= 0 && n > 0); }); },
     async 'cb-fim'() {
         if (!(await confirmar('Encerrar o combate?', 'O quadro é esvaziado para todos.', 'Encerrar', true))) return;
         await mexerCombate(e => { e.ativo = false; e.lista = []; e.turno = 0; e.rodada = 1; });

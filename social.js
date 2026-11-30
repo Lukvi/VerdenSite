@@ -372,7 +372,7 @@ Object.assign(ACOES_EDITOR, {
         abrirModal(`<h2>${esc(h.emoji || '✦')} ${esc(h.nome)}</h2><div class="chips-l">${chipsMagia(h)}</div>
             <p>${esc(h.descricao || 'Sem descrição registrada no bot.')}</p>${h.nota ? `<p class="mg-nota">${esc(h.nota)}</p>` : ''}
             <dl class="ficha-dl"><dt>Preço</dt><dd>${esp ? 'Requer missão (só o Mestre concede)' : monters(h.preco)}</dd>
-            ${dn ? `<dt>Dano</dt><dd>${esc(dn)}</dd>` : ''}${df ? `<dt>Aguenta</dt><dd>${esc(df)} acertos</dd>` : ''}
+            ${dn ? `<dt>Dano</dt><dd>${esc(dn)}</dd>` : ''}${df ? `<dt>Defesa</dt><dd>${esc(df)}</dd>` : ''}
             <dt>Situação</dt><dd>${tem ? '✅ Você já aprendeu' : esp ? '🔒 Indisponível para compra' : saldo == null ? 'Seu saldo aparece quando o bot sincronizar você' : saldo >= h.preco ? `🟢 Você pode comprar (sobram ${monters(saldo - h.preco)})` : `💸 Faltam ${monters(h.preco - saldo)}`}</dd></dl>
             <p class="dica">Nenhum poder pode ser trocado por outro, mesmo de valor igual.</p>
             <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Fechar</button>${!tem && !esp ? `<button class="btn btn-primario" data-acao="magia-comprar" data-nome="${esc(h.nome)}">Aprender</button>` : ''}</div>`);

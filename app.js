@@ -147,7 +147,7 @@ function moldura(conteudo, ativo, estreita) {
     ativo = alias[ativo] || ativo;
     const itens = [['inicio', '⌂', 'Início', '#/', ''], ['wiki', '❖', 'Enciclopédia', '#/wiki', ''], ['criar', '＋', 'Criar', '#/novo', 'so-mobile'], ['jogador', '🎲', 'Meu jogador', '#/jogador', ''], ['batalha', '⚔️', 'Batalha', '#/batalha', ''], ['mesa-combate', '🛡️', 'Combate', '#/mesa', ''], ['agenda', '📅', 'Agenda', '#/agenda', ''], ['guilda', '⛨', 'Guilda', '#/guilda', 'so-desk'], ['favoritos', '☆', 'Favoritos', '#/favoritos', 'so-desk'], ['personagens', '♜', 'Personagens', '#/registros', 'so-desk'],
         ['avisos', '🔔', 'Avisos', '#/avisos', ''], ['cronicas', '✎', 'Crônicas', '#/cronicas', 'so-desk'], ['mapa', '⌖', 'Mapa', '#/mapa', 'so-desk'], ['contratos', '⚔', 'Contratos', '#/contratos', 'so-desk'], ['loja', '⚖', 'Loja', '#/loja', 'so-desk'], ['ranking', '♛', 'Ranking', '#/ranking', 'so-desk'], ['caderno', '☰', 'Caderno', '#/caderno', 'so-desk'], ['conquistas', '★', 'Conquistas', '#/conquistas', 'so-desk'], ['galeria', '✦', 'Galeria', '#/galeria', 'so-desk'], ['sistemas', '⚙', 'Sistemas', '#/sistemas', 'so-desk'], ['tomo', '☾', 'Tomo', '#/tomo', 'so-desk'], ['comunidade', '☉', 'Comunidade', '#/membros', 'so-desk'], ['busca', '✦', 'Buscar', '#/busca', 'so-desk']];
-    if (ehMestre()) itens.splice(5, 0, ['forja', '⚒️', 'Forja', '#/forja', '']);
+    if (ehMestre()) itens.splice(5, 0, ['forja', '⚒️', 'Forja', '#/forja', ''], ['concessoes', '🎁', 'Concessões', '#/concessoes', ''], ['bestiario', '👹', 'Bestiário', '#/bestiario', '']);
     const m = S.me;
     const nav = itens.map(([id, gl, nome, href, cls]) => {
         let n = 0; if (id === 'avisos') n = S.naoLidas + (S.avisosJogoN || 0); if (id === 'comunidade' && ehMestre()) n = S.pendentes;
@@ -304,6 +304,8 @@ async function rotear(silencioso) {
         else if (a === 'guilda') r = await vGuilda(b);
         else if (a === 'favoritos') r = await vFavoritos();
         else if (a === 'forja') r = await vForja(b);
+        else if (a === 'concessoes') r = await vConcessoes();
+        else if (a === 'bestiario') r = await vBestiario(b);
         else if (a === 'mapa') r = await vMapa(b);
         else if (a === 'contratos') r = await vContratos(b);
         else if (a === 'loja') r = await vLoja(b);
@@ -579,12 +581,21 @@ function pericias(d) {
     const sin = Object.entries(porAttr).filter(([, l]) => l.length >= 2);
     return { ps, porAttr, sin };
 }
+/* Avisos da ficha: raça/subclasse removida da campanha, raça escondida e referência de HP */
 function avisoAptidao(d) {
-    if (!d.Raca || !d.Classe || !CLASSES[d.Classe]) return '';
-    const cl = CLASSES[d.Classe]; const sub = d.Subclasse && cl.subs[d.Subclasse];
-    if (sub && sub.exclusiva && sub.exclusiva !== d.Raca) return `<div class="aviso-apt erro">${esc(d.Subclasse)} é exclusiva da raça ${esc(sub.exclusiva)} no Tomo.</div>`;
-    if (!cl.racas.includes(d.Raca)) return `<div class="aviso-apt alerta">${esc(d.Raca)} não está entre as raças aptas de ${esc(d.Classe)} no Tomo (aptas: ${esc(cl.racas.join(', '))}). Combine com o Mestre.</div>`;
-    return `<div class="aviso-apt ok">${esc(d.Raca)} é uma raça apta para ${esc(d.Classe)}.</div>`;
+    if (!d) return '';
+    let h = '';
+    const r = d.Raca, cl = CLASSES[d.Classe];
+    if (r && !RACAS[r]) h += `<div class="aviso-apt alerta">A raça <b>${esc(r)}</b> não existe nesta campanha. Escolha outra raça na ficha.</div>`;
+    else if (r && RACAS[r].grupo === 'escondida') h += `<div class="aviso-apt alerta">${esc(r)} é uma raça escondida (CVR ${esc(RACAS[r].cvr)}): a escolha afeta diretamente o jogo. Combine com o narrador.</div>`;
+    if (d.Subclasse && cl && !cl.subs[d.Subclasse]) h += `<div class="aviso-apt alerta">A subclasse <b>${esc(d.Subclasse)}</b> não existe mais. Escolha outra subclasse de ${esc(d.Classe)}.</div>`;
+    else if (d.Subclasse && !cl && SUBS_REMOVIDAS.includes(d.Subclasse)) h += `<div class="aviso-apt alerta">A subclasse <b>${esc(d.Subclasse)}</b> não existe mais. Escolha outra subclasse.</div>`;
+    return h;
+}
+function refHp(d) {
+    const r = RACAS[d && d.Raca], c = CLASSES[d && d.Classe];
+    if (!r || !c || r.cvr == null || c.cac == null) return '';
+    return `<div class="dica" style="margin-top:8px">HP de referência = (CVR ${r.cvr} × CAC ${c.cac}) + equipamentos + (nível × 5). Base do nível 0: <b>${r.cvr * c.cac}</b>. O HP em jogo vem do bot.</div>`;
 }
 function dadosFicha(d) {
     return SCHEMA_FICHA.map(sec => {
@@ -605,10 +616,10 @@ async function vFicha(id) {
     const link = (tipo, nome) => nome ? `<a class="chip" href="#/tomo/${tipo}/${encodeURIComponent(nome)}">${esc(nome)}</a>` : '';
     const subHtml = sub ? `<section class="secao-ficha"><h2><span class="gl">⚔</span>${esc(d.Subclasse)}</h2>
         <p style="margin:0 0 6px">${esc(sub.desc || '')}</p>
-        <div class="res-wrap"><div style="font-size:.95rem">Resistência: <b>${esc(sub.res)}</b> ataques certeiros</div><div class="res-barra"><i style="width:${Math.min(100, sub.res / 15 * 100)}%"></i></div></div>
+        ${cl && cl.cac != null ? `<div class="dica">CAC da classe: <b>${esc(cl.cac)}</b></div>` : ''}
         <ul class="hab-lista">${sub.hab.map(h => { const [n, t] = h.split('|'); return `<li><b>${esc(n)}</b>${esc(t || '')}</li>`; }).join('')}</ul></section>` : '';
     const perHtml = pericias(d).ps.length ? `<div class="ficha-chips" style="margin:0 0 6px">${pericias(d).ps.map(p => `<span class="chip">${esc(p)} <small>(${esc(PERICIAS[p] || '?')})</small></span>`).join('')}</div>
-        ${sin.length ? `<div class="sinergia">Sinergia: ${sin.map(([a, l]) => `${esc(l.join(' + '))} compartilham <b>${esc(a)}</b>`).join('; ')}. Rolagens dessas perícias ganham <b>+2</b> no resultado final.</div>` : ''}` : '';
+        ${sin.length ? `<div class="sinergia">Sinergia: ${sin.map(([a, l]) => `${esc(l.join(' + '))} compartilham <b>${esc(a)}</b>`).join('; ')}. Nessas perícias, role 2d20, use o maior e some <b>2</b>.</div>` : ''}` : '';
     const html = `<div class="migalhas"><a href="#/registros">Registros</a> / ${esc(c.nome)}</div>
         <article class="ficha papel">
             <div class="ficha-topo">${avatarFicha(c)}
@@ -622,7 +633,7 @@ async function vFicha(id) {
             ${subHtml}
             ${perHtml ? `<section class="secao-ficha"><h2><span class="gl">⚔</span>Perícias</h2>${perHtml}</section>` : ''}
             ${dadosFicha(d)}
-            <div class="meta" style="margin-top:8px">Inquisidor responsável: <b>${esc(d.InquisidorAssinatura || '—')}</b> · ${esc(d.DataInquisitorial || '')}</div>
+            <div class="meta" style="margin-top:8px">Inquisidor responsável: <b>${esc(d.InquisidorAssinatura || '—')}</b></div>
         </article>
         <div class="barra-acoes" style="padding:14px 0 0">
             <a class="btn btn-primario" href="#/novo/ficha/${esc(c.id)}">Postar no Mural</a>
@@ -639,28 +650,25 @@ async function vTomo(tipo, nome) {
     if (tipo === 'raca' && nome) {
         const r = RACAS[nome];
         if (!r) {
-            const sem = RACAS_SEM_VERBETE.includes(nome);
-            return { html: migalha(` / ${esc(nome)}`) + vazio(esc(nome), sem ? 'Esta raça é citada no Tomo, mas ainda não tem verbete próprio.' : 'Raça não encontrada.', '<a class="btn" href="#/tomo">Voltar ao Tomo</a>'), ativo: 'tomo' };
+            return { html: migalha(` / ${esc(nome)}`) + vazio(esc(nome), RACAS_REMOVIDAS.includes(nome) ? 'Esta raça não existe nesta campanha.' : 'Raça não encontrada.', '<a class="btn" href="#/tomo">Voltar ao Tomo</a>'), ativo: 'tomo' };
         }
-        const aptas = Object.entries(CLASSES).filter(([, c]) => c.racas.includes(nome)).map(([n]) => n);
         const rot = { atributos: 'Atributos', desvantagens: 'Desvantagens', racial: 'Habilidade racial' };
         return { ativo: 'tomo', estreita: true, html: migalha(` / Raças / ${esc(nome)}`) + `<article class="papel texto-tomo"><h1>${esc(nome)}</h1>
+            <p class="dica"><b>CVR ${esc(r.cvr)}</b> · ${r.grupo === 'escondida' ? 'Raça escondida: a escolha afeta diretamente o jogo.' : 'Raça comum'}</p>
             ${Object.keys(rot).filter(k => r[k]).map(k => `<h2>${rot[k]}</h2><p>${esc(r[k])}</p>`).join('')}
-            <h2>Classes aptas</h2><div class="ficha-chips">${aptas.length ? aptas.map(a => `<a class="chip" href="#/tomo/classe/${encodeURIComponent(a)}">${esc(a)}</a>`).join('') : '<span>Nenhuma classe cita esta raça como apta.</span>'}</div></article>` };
+            </article>` };
     }
     if (tipo === 'classe' && nome) {
         const c = CLASSES[nome];
         if (!c) return { html: migalha('') + vazio('Classe não encontrada', '', '<a class="btn" href="#/tomo">Voltar ao Tomo</a>'), ativo: 'tomo' };
         const subs = Object.entries(c.subs).map(([n, s]) => `<article class="papel sub-tomo"><h3>${esc(n)}</h3><p style="margin:0">${esc(s.desc || '')}</p>
-            ${s.exclusiva ? `<p class="aviso-vis">Exclusiva da raça ${esc(s.exclusiva)}.</p>` : ''}
-            <div class="linha"><span><b>Armas</b>${esc(s.armas || '—')}</span><span><b>Proteção</b>${esc(s.prot || '—')}</span><span><b>Resistência</b>${esc(s.res)} ataques certeiros</span></div>
-            <div class="res-barra" style="margin-bottom:12px"><i style="width:${Math.min(100, s.res / 15 * 100)}%"></i></div>
+            <div class="linha"><span><b>Armas</b>${esc(s.armas || '—')}</span><span><b>Proteção</b>${esc(s.prot || '—')}</span><span><b>CAC</b>${esc(c.cac)}</span></div>
             <ul class="hab-lista">${s.hab.map(h => { const [a, t] = h.split('|'); return `<li><b>${esc(a)}</b>${esc(t || '')}</li>`; }).join('')}</ul></article>`).join('');
-        return { ativo: 'tomo', estreita: true, html: migalha(` / Classes / ${esc(nome)}`) + `<h1 style="margin-bottom:6px">${esc(nome)}</h1><p style="color:var(--claro-2);margin:0 0 14px">${esc(c.resumo || '')}</p>
-            <div class="rotulo" style="margin-bottom:6px">Raças aptas</div><div class="filtros">${c.racas.map(r => `<a class="filtro" href="#/tomo/raca/${encodeURIComponent(r)}">${esc(r)}</a>`).join('')}</div>${subs}` };
+        return { ativo: 'tomo', estreita: true, html: migalha(` / Classes / ${esc(nome)}`) + `<h1 style="margin-bottom:6px">${esc(nome)}</h1><p style="color:var(--claro-2);margin:0 0 6px">${esc(c.resumo || '')}</p><p class="dica" style="margin:0 0 14px"><b>CAC ${esc(c.cac)}</b> · HP = (CVR × CAC) + equipamentos + (nível × 5)</p>
+            ${subs}` };
     }
     const aba = tipo === 'classes' ? 'classes' : 'racas';
-    const racas = Object.keys(RACAS).map(n => `<a class="tomo-item" href="#/tomo/raca/${encodeURIComponent(n)}"><b>${esc(n)}</b><small>${esc((RACAS[n].atributos || '').slice(0, 90))}…</small></a>`).join('') +
+    const racas = Object.keys(RACAS).map(n => `<a class="tomo-item" href="#/tomo/raca/${encodeURIComponent(n)}"><b>${esc(n)}</b><small>CVR ${esc(RACAS[n].cvr)} · ${RACAS[n].grupo === 'escondida' ? 'escondida' : 'comum'}</small></a>`).join('') +
         RACAS_SEM_VERBETE.map(n => `<a class="tomo-item sem" href="#/tomo/raca/${encodeURIComponent(n)}"><b>${esc(n)}</b><small>Citada, sem verbete</small></a>`).join('');
     const classes = Object.entries(CLASSES).map(([n, c]) => `<a class="tomo-item" href="#/tomo/classe/${encodeURIComponent(n)}"><b>${esc(n)}</b><small>${Object.keys(c.subs).length} subclasse${Object.keys(c.subs).length > 1 ? 's' : ''}</small></a>`).join('');
     return { ativo: 'tomo', html: `<div class="cab-vista"><div><h1>Tomo</h1><p>Enciclopédia das Raças e Classes, Biblioteca da Academia do Norte de Montainézz.</p></div></div>
@@ -933,7 +941,7 @@ let _tAoVivo;
 function aoVivo() {      // o bot mandou dados novos: redesenha a tela do jogador sem piscar
     clearTimeout(_tAoVivo);
     _tAoVivo = setTimeout(() => {
-        if (!S.me || !S.me.aprovado || !/^#\/(jogador|registros|pj|loja|contratos|batalha|mesa|agenda|guilda|forja)/.test(location.hash)) return;
+        if (!S.me || !S.me.aprovado || !/^#\/(jogador|registros|pj|loja|contratos|batalha|mesa|agenda|guilda|forja|concessoes|bestiario)/.test(location.hash)) return;
         const a = document.activeElement;
         if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
         const y = window.scrollY;
