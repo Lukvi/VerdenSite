@@ -156,7 +156,7 @@ function moldura(conteudo, ativo, estreita) {
     }).join('');
     const demo = S.modo === 'demo' ? `<div class="banner-demo">Modo demonstração: tudo fica só neste navegador.
         <button class="btn btn-peq" data-acao="reiniciar-demo">Reiniciar demonstração</button></div>` : '';
-    const marca = `<a class="marca" href="#/"><span class="selo"><span>V</span></span><span><b>${esc(CFG.NOME_REDE || 'Verden Af')}</b><small>${esc(CFG.SUBTITULO || '')}</small></span></a>`;
+    const marca = `<a class="marca" href="#/"><img class="marca-logo" src="icone-192.png" alt="" width="48" height="48"><span><b>${esc(CFG.NOME_REDE || 'Verden Af')}</b><small>${esc(CFG.SUBTITULO || '')}</small></span></a>`;
     return `<div class="app">
         <aside class="rail">
             ${marca}
@@ -164,7 +164,7 @@ function moldura(conteudo, ativo, estreita) {
             <a class="btn btn-primario novo" href="#/novo">Criar post</a>
             <div class="rail-fim">
                 <a class="eu" href="#/perfil/${esc(m.id)}">${avatarHtml(m, 'av-p')}<span class="quem"><b>${esc(m.nome)}</b><small>${m.papel === 'mestre' ? 'Mestre' : 'Jogador'}</small></span></a>
-                <button class="link-suave" data-acao="sair">Sair</button>
+                <div class="rail-links"><a class="link-suave" href="#/config">⚙ Configurações</a><button class="link-suave" data-acao="sair">Sair</button></div>
             </div>
         </aside>
         <div class="principal">${demo}
@@ -241,7 +241,7 @@ function telaEntrada() {
         ${S.usuariosDemo.map(u => `<button data-acao="entrar-demo" data-id="${esc(u.id)}">${avatarHtml(u, 'av-p')}<span><b>${esc(u.nome)}</b><small>${u.papel === 'mestre' ? 'Mestre' : (u.aprovado ? 'Jogador' : 'Novo visitante, ainda sem aprovação')}</small></span></button>`).join('')}</div>`
         : `<button class="btn btn-discord btn-largo" data-acao="entrar">Entrar com Discord</button>`;
     pintar(`<div class="entrada"><div class="entrada-caixa">
-        <div class="selo selo-g"><span>V</span></div>
+        <img class="entrada-logo" src="logo.png" alt="Logo do Verden Af" width="170" height="170">
         <h1>${esc(CFG.NOME_REDE || 'Verden Af')}</h1>
         <p class="sub">${esc(CFG.SUBTITULO || '')}</p>
         <p class="lema">“${esc(CFG.LEMA || '')}”</p>
@@ -296,6 +296,7 @@ async function rotear(silencioso) {
         else if (a === 'membros') r = await vMembros();
         else if (a === 'avisos') r = await vAvisos();
         else if (a === 'busca') r = await vBusca(b);
+        else if (a === 'config') r = vConfig();
         else if (a === 'jogador') r = await vJogador(b, c);
         else if (a === 'pj') r = await vPJ(b);
         else if (a === 'batalha') r = await vBatalha(b);
@@ -823,7 +824,7 @@ const ACOES = {
         await API.apagarRecado(el.dataset.id); rotear();
     },
     'menu-mais'() {
-        const m = abrirModal(`<h2>Mais</h2><div class="menu-mais"><a href="#/registros">♜ Personagens</a><a href="#/cronicas">✎ Crônicas</a><a href="#/mapa">⌖ Mapa</a><a href="#/contratos">⚔ Contratos</a><a href="#/loja">⚖ Loja</a><a href="#/ranking">♛ Ranking</a><a href="#/caderno">☰ Caderno</a><a href="#/conquistas">★ Conquistas</a><a href="#/galeria">✦ Galeria</a><a href="#/sistemas">⚙ Sistemas</a><a href="#/tomo">☾ Tomo</a><a href="#/membros">☉ Comunidade</a><a href="#/busca">✦ Buscar</a><a href="#/perfil/${esc(S.me.id)}">Meu perfil</a><button data-acao="sair">Sair</button></div>`);
+        const m = abrirModal(`<h2>Mais</h2><div class="menu-mais"><a href="#/config">⚙ Configurações</a><a href="#/registros">♜ Personagens</a><a href="#/cronicas">✎ Crônicas</a><a href="#/mapa">⌖ Mapa</a><a href="#/contratos">⚔ Contratos</a><a href="#/loja">⚖ Loja</a><a href="#/ranking">♛ Ranking</a><a href="#/caderno">☰ Caderno</a><a href="#/conquistas">★ Conquistas</a><a href="#/galeria">✦ Galeria</a><a href="#/sistemas">⚙ Sistemas</a><a href="#/tomo">☾ Tomo</a><a href="#/membros">☉ Comunidade</a><a href="#/busca">✦ Buscar</a><a href="#/perfil/${esc(S.me.id)}">Meu perfil</a><button data-acao="sair">Sair</button></div>`);
         m.onclick = e => { if (e.target.closest('a,button') || e.target.id === 'modal') fecharModal(); };
     },
     'reiniciar-demo'() { confirmar('Reiniciar demonstração?', 'Os posts, fichas e comentários de teste voltam ao começo. Nada disso afeta a rede real.', 'Reiniciar', true).then(ok => { if (ok) { API.reiniciar(); location.hash = '#/'; location.reload(); } }); },
