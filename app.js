@@ -631,7 +631,7 @@ async function vFicha(id) {
                         <span>${quando(c.criado)}</span>${c.publico ? '' : '<span class="aviso-vis">🔒 Privada</span>'}</div></div></div>
             ${avisoAptidao(d)}
             ${subHtml}
-            ${typeof rankFicha === 'function' ? await rankFicha(dono) : ''}
+            ${typeof rankFicha === 'function' ? await rankFicha(c, dono) : ''}
             ${perHtml ? `<section class="secao-ficha"><h2><span class="gl">⚔</span>Perícias</h2>${perHtml}</section>` : ''}
             ${dadosFicha(d)}
             <div class="meta" style="margin-top:8px">Inquisidor responsável: <b>${esc(d.InquisidorAssinatura || '—')}</b></div>

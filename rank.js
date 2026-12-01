@@ -36,10 +36,10 @@ function rankProx(at) {
     const falta = Math.max(Math.max(0, soma - total), vals.reduce((s, v, n) => s + Math.max(0, (n < qtd ? Math.max(alto, base) : base) - v), 0));
     return { rank: nome, falta, texto: `${falta} ponto(s)${req ? ` (mínimos: ${req})` : ''}` };
 }
-const rankDe = reg => {
-    const r = reg && reg.publico && reg.publico.rank; if (!r || !r.atributos) return rankPadrao();
-    const at = Object.assign(rankPadrao().atributos, r.atributos);
-    return { atributos: at, iniciais: +r.iniciais || 0, livres: +r.livres || 0, total: rankSoma(at), rank: rankCalc(at).rank };
+/* v = { atributos, iniciais, livres } vindo de API.virtudesDe (virtudes do PERSONAGEM + pontos livres do JOGADOR) */
+const rankDe = v => {
+    const at = Object.assign(rankPadrao().atributos, (v && v.atributos) || {});
+    return { atributos: at, iniciais: v && v.iniciais != null ? +v.iniciais || 0 : RANK_PONTOS_INICIAIS, livres: +(v && v.livres) || 0, total: rankSoma(at), rank: rankCalc(at).rank };
 };
 /* Diferença de Rank: o lado MAIS FRACO sofre estas regras (livro) */
 function rankDiferenca(a, b) {
@@ -63,7 +63,7 @@ function rankRoda(at, tam = 260) {
         ${eixos}<polygon points="${dados}" class="rk-area"/>${RANK_ATRIBUTOS.map((a, i) => { const [x, y] = pt(i, +at[a.k] || 0); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="rk-pt"/>`; }).join('')}</svg>`;
 }
 
-const RK = { pend: {}, cache: {} };   /* pontos escolhidos mas ainda não confirmados, por jogador */
+const RK = { pend: {}, cache: {}, dono: {}, novo: {}, eu: {} };   /* pontos escolhidos mas ainda não confirmados, por jogador */
 /* Qual pool está valendo: enquanto sobrar ponto inicial, só ele (máx. 4 por virtude); depois os livres (máx. 9) */
 const rankPool = r => r.iniciais > 0 ? { nome: 'iniciais', saldo: r.iniciais, lim: RANK_MAX_INICIAL } : { nome: 'livres', saldo: r.livres, lim: RANK_MAX_JOGADOR };
 function rankLinhas(id, r, eu) {
@@ -85,8 +85,8 @@ function rankDifCard() {
         <div class="rk-dif-corpo"><label>Rank A<select id="rk-da">${op('F')}</select></label><label>Rank B<select id="rk-db">${op('F')}</select></label>
         <p id="rk-dif-res" class="dica">${esc(rankDiferenca('F', 'F').t)}</p></div></details>`;
 }
-function rankBloco(id, r, eu, mestre, emb) {
-    RK.cache[id] = r; if (emb) mestre = false;
+function rankBloco(id, r, eu, mestre, emb, donoId) {
+    RK.cache[id] = r; RK.eu[id] = eu; if (donoId) RK.dono[id] = donoId; if (emb) mestre = false; const novo = !!(emb && RK.novo[id]);
     const pend = RK.pend[id] || {}, gastos = Object.values(pend).reduce((s, v) => s + v, 0), pool = rankPool(r);
     const prevAt = Object.assign({}, r.atributos); for (const k in pend) prevAt[k] = (+prevAt[k] || 0) + pend[k];
     const rk = rankCalc(prevAt), prox = rankProx(prevAt), sobra = pool.saldo - gastos;
@@ -101,30 +101,40 @@ function rankBloco(id, r, eu, mestre, emb) {
         <div class="rk-corpo">${rankRoda(prevAt)}<div class="rk-lista">${rankLinhas(id, r, eu)}</div></div>
         <p class="dica rk-regra">Cada virtude vai de 0 a ${RANK_MAX_JOGADOR}; o 10 (transcendência) só o narrador libera. A soma não passa de ${RANK_SOMA_MAX}. Habilidades passivas não entram na soma. Você ganha +1 ponto por nível no Discord e outros pontos pela história. Com 5 ou mais em uma virtude exigida pela cena, o narrador pode dar vantagem (2d20, o maior); isso não vale em ataques, esquivas e bloqueios comuns.</p>
         <div class="barra-acoes">
-            ${eu ? `<button class="btn btn-primario" data-acao="rk-aplicar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Aplicar ${gastos || ''} ponto(s)</button><button class="btn" data-acao="rk-limpar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Desfazer escolha</button>` : ''}
+            ${novo ? '<p class="dica">Os pontos escolhidos são aplicados quando você salvar o registro.</p>' : ''}
+            ${eu && !novo ? `<button class="btn btn-primario" data-acao="rk-aplicar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Aplicar ${gastos || ''} ponto(s)</button><button class="btn" data-acao="rk-limpar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Desfazer escolha</button>` : ''}
+            ${novo ? `<button class="btn" data-acao="rk-limpar" data-id="${esc(id)}" ${gastos ? '' : 'disabled'}>Desfazer escolha</button>` : ''}
             ${mestre ? `<button class="btn" data-acao="rk-dar" data-id="${esc(id)}">🎁 Dar pontos</button><button class="btn" data-acao="rk-editar" data-id="${esc(id)}">✏️ Editar virtudes</button><button class="btn" data-acao="rk-resetar" data-id="${esc(id)}">♻️ Resetar</button>` : ''}</div>
         ${emb ? '' : rankDifCard()}</section>`;
 }
-function rankRender(id) { const el = document.getElementById('rk-bloco'); if (!el || el.dataset.id !== id) return; const eu = id === S.me.id; const emb = !!el.closest('#ff-raiz'); el.outerHTML = rankBloco(id, RK.cache[id], eu, ehMestre(), emb); }
-/* Seção dentro do formulário de Novo registro: o dono distribui os pontos sem sair da página */
-async function rankFormSecao(donoId) {
+function rankRender(id) { const el = document.getElementById('rk-bloco'); if (!el || el.dataset.id !== id) return; const eu = !!RK.eu[id]; const emb = !!el.closest('#ff-raiz'); el.outerHTML = rankBloco(id, RK.cache[id], eu, ehMestre(), emb); }
+/* Seção dentro do formulário de registro: o dono distribui os pontos deste personagem.
+   Personagem novo: a escolha fica guardada e é aplicada quando o registro for salvo. */
+async function rankFormSecao(donoId, pid, novo) {
     if (!S.me || donoId !== S.me.id) return '';
-    let reg = null; try { reg = await API.botJogador(S.me); } catch (e) { }
-    if (!reg || reg.semDiscord || reg.semTabelas) return `<section class="sec-form"><h2><span>✦</span>Virtudes</h2><p class="dica">O bot ainda não tem dados seus. Entre no Discord, use um comando do bot e volte aqui para distribuir seus pontos de virtude.</p></section>`;
-    const id = S.me.id; RK.pend[id] = {};
-    return `<section class="sec-form" id="rk-secao"><h2><span>✦</span>Virtudes</h2>${rankBloco(id, rankDe(reg), true, false, true)}
-        <p class="dica">Os pontos são aplicados aqui mesmo, no botão "Aplicar". As virtudes valem para o seu jogador, não só para este registro.</p></section>`;
+    let raw = { atributos: {}, iniciais: RANK_PONTOS_INICIAIS, livres: 0 };
+    if (!novo) { try { raw = await API.virtudesDe(pid, S.me); } catch (e) { } }
+    RK.novo[pid] = !!novo; RK.pend[pid] = {};
+    return `<section class="sec-form" id="rk-secao"><h2><span>✦</span>Virtudes</h2>${rankBloco(pid, rankDe(raw), true, false, true, donoId)}
+        <p class="dica">As virtudes são deste personagem. ${novo ? 'Escolha agora; os pontos entram quando você clicar em "Salvar registro".' : 'Os pontos são aplicados aqui mesmo, no botão "Aplicar".'}</p></section>`;
 }
 
-/* Parte da ficha do personagem (somente leitura; quem distribui é o jogador, na página dele) */
-async function rankFicha(dono) {
-    let reg = null; try { reg = await API.botJogador(dono); } catch (e) { return ''; }
-    if (!reg || reg.semDiscord || reg.semTabelas) return '';
-    const r = rankDe(reg), prox = rankProx(r.atributos), eu = S.me && S.me.id === dono.id, pts = r.iniciais + r.livres;
-    return `<section class="secao-ficha rk-ficha"><h2><span class="gl">✦</span>Virtudes <span class="rk-mini">Rank ${esc(r.rank)} · ${r.total}/${RANK_SOMA_MAX}</span></h2>
-        <div class="rk-corpo">${rankRoda(r.atributos, 220)}<div class="rk-lista rk-compacta">${RANK_ATRIBUTOS.map(a => `<div class="rk-linha"><div class="rk-nome"><span aria-hidden="true">${a.ic}</span><b>${esc(a.nome)}</b></div><div class="rk-pips">${Array.from({ length: 10 }, (_, i) => `<i class="${i < r.atributos[a.k] ? 'on' : ''} ${i === 8 ? 'lim' : ''}"></i>`).join('')}</div><b class="rk-val">${r.atributos[a.k]}</b></div>`).join('')}</div></div>
-        ${prox ? `<p class="dica">Próximo: Rank ${esc(prox.rank)} (faltam ${esc(prox.texto)}).</p>` : ''}
-        ${eu && pts > 0 ? `<p><a class="btn btn-primario" href="#/jogador/${esc(dono.id)}">Distribuir ${pts} ponto(s)</a></p>` : ''}</section>`;
+/* Bloco completo na ficha do personagem: o dono distribui os pontos; o Mestre dá, edita e reseta */
+async function rankFicha(c, dono) {
+    let raw = null; try { raw = await API.virtudesDe(c.id, dono); } catch (e) { return ''; }
+    RK.novo[c.id] = false;
+    return rankBloco(c.id, rankDe(raw), !!(S.me && S.me.id === dono.id), ehMestre(), false, dono.id);
+}
+
+/* Na página do jogador: resumo das virtudes de cada personagem dele */
+async function rankResumoJogador(p, eu) {
+    let chars = []; try { chars = (await API.personagens()).filter(c => c.dono_id === p.id); } catch (e) { return ''; }
+    if (!chars.length) return `<section class="jog-sec"><h2>Virtudes</h2><p class="dica">${eu ? 'Crie um personagem para distribuir virtudes.' : 'Sem personagens registrados.'}</p>${eu ? '<a class="btn btn-primario" href="#/registro-novo">Novo registro</a>' : ''}</section>`;
+    const lin = await Promise.all(chars.map(async c => { let raw = null; try { raw = await API.virtudesDe(c.id, p); } catch (e) { } return [c, rankDe(raw)]; }));
+    const livres = lin.length ? lin[0][1].livres : 0;
+    return `<section class="jog-sec rk-resumo-jog"><h2>Virtudes <small>${livres} ponto(s) livre(s) do jogador</small></h2>
+        <div class="grade-cards">${lin.map(([c, r]) => `<a class="cartao-ficha papel" href="#/registro/${esc(c.id)}"><h3>${esc(c.nome)}</h3><div class="sub">Rank ${esc(r.rank)} · ${r.total}/${RANK_SOMA_MAX}${r.iniciais > 0 ? ` · ${r.iniciais} inicial(is) a distribuir` : ''}</div></a>`).join('')}</div>
+        <p class="dica">Abra a ficha do personagem para ver e distribuir as virtudes. Os pontos livres valem para qualquer personagem do jogador.</p></section>`;
 }
 
 Object.assign(ACOES_EDITOR, {
@@ -138,20 +148,20 @@ Object.assign(ACOES_EDITOR, {
     async 'rk-aplicar'(el) {
         const id = el.dataset.id, lote = RK.pend[id] || {}; if (!Object.keys(lote).length) return;
         el.disabled = true; toast('Falando com o bot…');
-        try { const r = await API.aplicarRank(lote); RK.pend[id] = {}; toast(r.resultado || 'Pontos aplicados. Avise o narrador.'); }
+        try { const r = await API.aplicarRank(id, lote); RK.pend[id] = {}; toast(r.resultado || 'Pontos aplicados. Avise o narrador.'); }
         catch (e) { el.disabled = false; throw e; }
         if (document.getElementById('ff-raiz')) {   /* dentro do formulário: não recarrega, para não perder o que foi digitado */
-            const reg = await API.botJogador(S.me); RK.cache[id] = rankDe(reg); rankRender(id); return;
+            RK.cache[id] = rankDe(await API.virtudesDe(id, S.me)); rankRender(id); return;
         }
         await rotear(true);
     },
     'rk-dar'(el) {
-        abrirModal(`<h2>Dar pontos de virtude</h2><label>Quantos pontos?<input type="number" id="rk-qtd" min="1" max="200" value="1"></label>
+        abrirModal(`<h2>Dar pontos de virtude</h2><p class="dica">Os pontos vão para o jogador e ele os gasta em qualquer personagem.</p><label>Quantos pontos?<input type="number" id="rk-qtd" min="1" max="200" value="1"></label>
             <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-dar-ok" data-id="${esc(el.dataset.id)}">Dar pontos</button></div>`);
     },
     async 'rk-dar-ok'(el) {
         el.disabled = true; toast('Falando com o bot…');
-        try { const r = await API.darPontosRank(el.dataset.id, +$('#rk-qtd').value); fecharModal(); toast(r.resultado || 'Pontos dados'); }
+        try { const r = await API.darPontosRank(RK.dono[el.dataset.id], +$('#rk-qtd').value); fecharModal(); toast(r.resultado || 'Pontos dados'); }
         catch (e) { el.disabled = false; throw e; }
         await rotear(true);
     },
@@ -159,23 +169,23 @@ Object.assign(ACOES_EDITOR, {
         const id = el.dataset.id, r = RK.cache[id] || rankPadrao();
         abrirModal(`<h2>Editar virtudes</h2><p class="dica">Você pode liberar o 10 (transcendência). A soma não passa de ${RANK_SOMA_MAX}.</p>
             <div class="rk-edit">${RANK_ATRIBUTOS.map(a => `<label>${a.ic} ${esc(a.nome)}<input type="number" data-rk="${a.k}" min="0" max="10" value="${+r.atributos[a.k] || 0}"></label>`).join('')}
-            <label>Pontos livres (de nível/história)<input type="number" id="rk-livres" min="0" max="200" value="${r.livres}"></label></div>
+            <label>Pontos livres do jogador (de nível/história)<input type="number" id="rk-livres" min="0" max="200" value="${r.livres}"></label></div>
             <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-editar-ok" data-id="${esc(id)}">Salvar</button></div>`);
     },
     async 'rk-editar-ok'(el) {
         const at = {}; document.querySelectorAll('[data-rk]').forEach(i => { at[i.dataset.rk] = +i.value; });
         el.disabled = true; toast('Falando com o bot…');
-        try { const r = await API.editarRank(el.dataset.id, at, $('#rk-livres').value); fecharModal(); toast(r.resultado || 'Rank atualizado'); }
+        try { const r = await API.editarRank(el.dataset.id, RK.dono[el.dataset.id], at, $('#rk-livres').value); fecharModal(); toast(r.resultado || 'Rank atualizado'); }
         catch (e) { el.disabled = false; throw e; }
         await rotear(true);
     },
     'rk-resetar'(el) {
-        abrirModal(`<h2>Resetar virtudes</h2><p>Zera as 7 virtudes deste jogador. Ele volta a ter ${RANK_PONTOS_INICIAIS} pontos iniciais para distribuir, e os pontos de nível são devolvidos.</p>
+        abrirModal(`<h2>Resetar virtudes</h2><p>Zera as 7 virtudes deste personagem. Ele volta a ter ${RANK_PONTOS_INICIAIS} pontos iniciais para distribuir, e os pontos livres gastos nele voltam para o jogador.</p>
             <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-resetar-ok" data-id="${esc(el.dataset.id)}">Resetar</button></div>`);
     },
     async 'rk-resetar-ok'(el) {
         el.disabled = true; toast('Falando com o bot…');
-        try { const r = await API.resetarRank(el.dataset.id); fecharModal(); toast(r.resultado || 'Virtudes resetadas'); RK.pend[el.dataset.id] = {}; }
+        try { const r = await API.resetarRank(el.dataset.id, RK.dono[el.dataset.id]); fecharModal(); toast(r.resultado || 'Virtudes resetadas'); RK.pend[el.dataset.id] = {}; }
         catch (e) { el.disabled = false; throw e; }
         await rotear(true);
     }

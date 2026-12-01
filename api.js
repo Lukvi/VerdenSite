@@ -417,41 +417,49 @@
             const ped = { id: uid(), tipo: 'usar', solicitante: me.id, discord_id: me.id, dados: { nome }, status: 'ok', resultado: `Você usou ${nome} e recuperou ${ganho} de HP (${novo}/${pub.hp_total}).`, criado: agora(), processado: agora() };
             d.pedidos.push(ped); gravarDB(d); return ped;
         },
-        async aplicarRank(lote) {
-            const d = lerDB(), me = this._me(d), reg = (d.bot || {})[me.id]; if (!reg) throw new Error('O bot ainda não tem dados seus.');
-            const rk = reg.publico.rank = Object.assign(rankPadrao(), reg.publico.rank || {});
-            const novo = Object.assign({}, rk.atributos); let gasto = 0;
-            for (const [k, v] of Object.entries(lote || {})) { const n = Math.floor(+v || 0); if (!RANK_ATRIBUTOS.find(x => x.k === k)) throw new Error('Virtude inválida.'); if (n < 0) throw new Error('Depois do início, pontos não podem ser retirados. Só o narrador remove.'); novo[k] = (+novo[k] || 0) + n; gasto += n; }
+        _vd(d, pid) { d.virtudes = d.virtudes || {}; return d.virtudes[pid] = Object.assign({ atributos: {}, iniciais: RANK_PONTOS_INICIAIS, gastos_livres: 0 }, d.virtudes[pid] || {}); },
+        async virtudesDe(pid, dono) {
+            const d = lerDB(), v = this._vd(d, pid), reg = ((d.bot || {})[dono && dono.id] || {}).publico;
+            return { atributos: Object.assign({}, v.atributos), iniciais: v.iniciais, livres: +((reg && reg.rank && reg.rank.livres) || 0) };
+        },
+        async aplicarRank(pid, lote) {
+            const d = lerDB(), me = this._me(d), c = d.personagens.find(x => x.id === pid);
+            if (!c || c.dono_id !== me.id) throw new Error('Você só pode distribuir pontos nos seus personagens.');
+            const v = this._vd(d, pid), novo = Object.assign(rankPadrao().atributos, v.atributos); let gasto = 0;
+            for (const [k, q] of Object.entries(lote || {})) { const n = Math.floor(+q || 0); if (!RANK_ATRIBUTOS.find(x => x.k === k)) throw new Error('Virtude inválida.'); if (n < 0) throw new Error('Depois do início, pontos não podem ser retirados. Só o narrador remove.'); novo[k] += n; gasto += n; }
             if (gasto < 1) throw new Error('Escolha quantos pontos aplicar.');
-            const ini = rk.iniciais > 0, lim = ini ? RANK_MAX_INICIAL : RANK_MAX_JOGADOR, saldo = ini ? rk.iniciais : rk.livres;
-            if (gasto > saldo) throw new Error(ini ? `Gaste primeiro seus ${rk.iniciais} ponto(s) iniciais.` : `Você só tem ${rk.livres} ponto(s) livre(s).`);
+            const ini = v.iniciais > 0, lim = ini ? RANK_MAX_INICIAL : RANK_MAX_JOGADOR, reg = (d.bot || {})[me.id];
+            const rkp = reg ? (reg.publico.rank = Object.assign({ livres: 0 }, reg.publico.rank || {})) : null, saldo = ini ? v.iniciais : (rkp ? rkp.livres : 0);
+            if (gasto > saldo) throw new Error(ini ? `Gaste primeiro os ${v.iniciais} ponto(s) iniciais deste personagem.` : `Você só tem ${saldo} ponto(s) livre(s).`);
             for (const k in novo) if (novo[k] > lim) throw new Error(`${RANK_ATRIBUTOS.find(x => x.k === k).nome} passaria de ${lim}.${ini ? ' Na distribuição inicial o limite é 4.' : ' O 10 só o narrador libera.'}`);
             if (rankSoma(novo) > RANK_SOMA_MAX) throw new Error('A soma não pode passar de 70.');
-            if (ini) rk.iniciais -= gasto; else rk.livres -= gasto;
-            rk.atributos = novo; rk.total = rankSoma(novo); rk.rank = rankCalc(novo).rank; gravarDB(d);
-            return { resultado: `${gasto} ponto(s) aplicado(s). Rank ${rk.rank}. Avise o narrador.` };
+            if (ini) v.iniciais -= gasto; else { rkp.livres -= gasto; v.gastos_livres += gasto; }
+            v.atributos = novo; gravarDB(d);
+            return { resultado: `${c.nome}: ${gasto} ponto(s) aplicado(s). Rank ${rankCalc(novo).rank}. Avise o narrador.` };
         },
         async darPontosRank(userId, qtd) {
             const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
             const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
             qtd = Math.floor(+qtd || 0); if (qtd < 1 || qtd > 200) throw new Error('Quantidade inválida.');
-            const rk = reg.publico.rank = Object.assign(rankPadrao(), reg.publico.rank || {}); rk.livres += qtd; gravarDB(d);
+            const rk = reg.publico.rank = Object.assign({ livres: 0 }, reg.publico.rank || {}); rk.livres += qtd; gravarDB(d);
             return { resultado: `+${qtd} ponto(s) de virtude.` };
         },
-        async editarRank(userId, atributos, livres) {
+        async editarRank(pid, donoId, atributos, livres) {
             const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
-            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
-            const rk = reg.publico.rank = Object.assign(rankPadrao(), reg.publico.rank || {}); const novo = Object.assign({}, rk.atributos);
-            for (const [k, v] of Object.entries(atributos || {})) { const n = Math.floor(+v); if (!RANK_ATRIBUTOS.find(x => x.k === k) || !(n >= 0 && n <= RANK_MAX_MESTRE)) throw new Error('Valor inválido (0 a 10).'); novo[k] = n; }
+            const v = this._vd(d, pid), novo = Object.assign(rankPadrao().atributos, v.atributos);
+            for (const [k, q] of Object.entries(atributos || {})) { const n = Math.floor(+q); if (!RANK_ATRIBUTOS.find(x => x.k === k) || !(n >= 0 && n <= RANK_MAX_MESTRE)) throw new Error('Valor inválido (0 a 10).'); novo[k] = n; }
             if (rankSoma(novo) > RANK_SOMA_MAX) throw new Error('A soma não pode passar de 70.');
-            rk.atributos = novo; if (livres !== undefined && livres !== null && livres !== '') rk.livres = Math.max(0, Math.min(200, Math.floor(+livres) || 0));
-            rk.total = rankSoma(novo); rk.rank = rankCalc(novo).rank; gravarDB(d);
-            return { resultado: `Virtudes atualizadas: Rank ${rk.rank}.` };
+            v.atributos = novo;
+            const reg = (d.bot || {})[donoId];
+            if (reg && livres !== undefined && livres !== null && livres !== '') { const rk = reg.publico.rank = Object.assign({ livres: 0 }, reg.publico.rank || {}); rk.livres = Math.max(0, Math.min(200, Math.floor(+livres) || 0)); }
+            gravarDB(d);
+            return { resultado: `Virtudes atualizadas: Rank ${rankCalc(novo).rank}.` };
         },
-        async resetarRank(userId) {
+        async resetarRank(pid, donoId) {
             const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
-            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
-            reg.publico.rank = rankPadrao(); gravarDB(d);
+            const v = this._vd(d, pid), reg = (d.bot || {})[donoId];
+            if (reg && v.gastos_livres) { const rk = reg.publico.rank = Object.assign({ livres: 0 }, reg.publico.rank || {}); rk.livres += v.gastos_livres; }
+            d.virtudes[pid] = { atributos: {}, iniciais: RANK_PONTOS_INICIAIS, gastos_livres: 0 }; gravarDB(d);
             return { resultado: `Virtudes resetadas: ${RANK_PONTOS_INICIAIS} pontos iniciais devolvidos.` };
         },
         async descartar(nome, qtd) {
@@ -896,14 +904,21 @@
             const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'usar', discord_id: me.discord_id, dados: { nome: String(nome).slice(0, 80) } }).select().single());
             return this.esperarPedido(r);
         },
-        async aplicarRank(lote) {
+        async virtudesDe(pid, dono) {
+            const q = await this.sb.from('personagem_virtudes').select('atributos,iniciais').eq('personagem_id', pid).maybeSingle();
+            if (q.error && !/does not exist|schema cache|relation/i.test(q.error.message)) throw new Error(traduzir(q.error));
+            let livres = 0; try { const b = dono && dono.discord_id ? await this.botJogador(dono) : null; livres = +((b && b.publico && b.publico.rank && b.publico.rank.livres) || 0); } catch (e) { }
+            const row = q.data;
+            return { atributos: (row && row.atributos) || {}, iniciais: row ? row.iniciais : RANK_PONTOS_INICIAIS, livres };
+        },
+        async aplicarRank(pid, lote) {
             const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
-            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'aplicar_rank', discord_id: me.discord_id, dados: { lote } }).select().single());
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'aplicar_rank', discord_id: me.discord_id, dados: { personagem_id: pid, lote } }).select().single());
             return this.esperarPedido(r);
         },
         async darPontosRank(userId, qtd) { return this._pedidoMestre('dar_pontos_rank', { user_id: userId, qtd }); },
-        async editarRank(userId, atributos, livres) { return this._pedidoMestre('editar_rank', { user_id: userId, atributos, livres }); },
-        async resetarRank(userId) { return this._pedidoMestre('resetar_rank', { user_id: userId }); },
+        async editarRank(pid, donoId, atributos, livres) { return this._pedidoMestre('editar_rank', { personagem_id: pid, atributos, livres }); },
+        async resetarRank(pid, donoId) { return this._pedidoMestre('resetar_rank', { personagem_id: pid }); },
         async descartar(nome, qtd) {
             const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
             const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'descartar', discord_id: me.discord_id, dados: { nome: String(nome).slice(0, 80), qtd: Math.max(1, Math.min(999, Math.floor(+qtd || 1))) } }).select().single());

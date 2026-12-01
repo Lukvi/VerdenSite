@@ -78,7 +78,7 @@ async function vFormFicha(id) {
         FF = { id: API.uid(), novo: true, avatar: '', publico: true,
             dados: { StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: INQUISIDORES[Math.floor(Math.random() * INQUISIDORES.length)] } };
     }
-    const rkSec = typeof rankFormSecao === 'function' ? await rankFormSecao(FF.novo ? S.me.id : (await API.personagem(id)).dono_id) : '';
+    const rkSec = typeof rankFormSecao === 'function' ? await rankFormSecao(id ? ((await API.personagem(id)) || {}).dono_id : S.me.id, FF.id, FF.novo) : '';
     const secoes = SCHEMA_FICHA.map(s => `<section class="sec-form"><h2><span>${s.icone}</span>${esc(s.titulo)}</h2>
         <div class="grade">${s.campos.map(campoFicha).join('')}</div>
         ${s.id === 'estatuto' ? '<div id="ff-feedback"></div>' : ''}</section>`).join('');
@@ -393,7 +393,12 @@ const ACOES_EDITOR = {
         const botoes = $$('.barra-fixa .btn'); botoes.forEach(b => b.disabled = true);
         try {
             const c = await API.salvarPersonagem({ id: FF.id, nome, dados: d, avatar: FF.avatar, publico: FF.publico }, FF.novo);
-            selar(); toast('Registro salvo'); location.hash = '#/registro/' + c.id;
+            const lote = (typeof RK !== 'undefined' && FF.novo && RK.pend[c.id]) || {};
+            if (Object.keys(lote).length) {   /* virtudes escolhidas no formulário de personagem novo */
+                try { await API.aplicarRank(c.id, lote); RK.pend[c.id] = {}; selar(); toast('Registro salvo e virtudes aplicadas. Avise o narrador.'); }
+                catch (er) { selar(); toast('Registro salvo, mas as virtudes não foram aplicadas: ' + er.message + ' Tente de novo na ficha.', true); }
+            } else { selar(); toast('Registro salvo'); }
+            location.hash = '#/registro/' + c.id;
         } catch (e) { botoes.forEach(b => b.disabled = false); throw e; }
     }
 };

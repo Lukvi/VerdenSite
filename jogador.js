@@ -120,7 +120,7 @@ async function vJogador(id, aba) {
             <p class="dado-res" id="dado-res" aria-live="polite">Escolha um dado.</p><p class="dica">A rolagem é só sua, aqui na tela. Para valer na cena, role no Discord (/rolar).</p></section>
             <section class="jog-sec"><h2>Personagens</h2><p><a class="btn" href="#/registros">♜ Ver personagens da mesa</a></p></section>`;
     }
-    const html = cab + cabJog + (reg && reg.publico && typeof rankBloco === 'function' ? rankBloco(id, rankDe(reg), eu, ehMestre()) : '') + (typeof blocoCondicoes === 'function' ? await blocoCondicoes(id) : '') + navAbas + corpo;
+    const html = cab + cabJog + (typeof rankResumoJogador === 'function' ? await rankResumoJogador(p, eu) : '') + (typeof blocoCondicoes === 'function' ? await blocoCondicoes(id) : '') + navAbas + corpo;
     return { html, ativo: 'jogador' };
 }
 document.addEventListener('input', ev => {
