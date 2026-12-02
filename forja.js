@@ -77,7 +77,7 @@ function usoPrevia(f) {
 function forjaPrevia(f) {
     const desc = f.descricaoFinal || forjaDescricao(f);
     if (f.tipo === 'magia') return cartaoMagia({ nome: f.nome || 'Nome da magia', emoji: f.emoji || '✦', categoria: f.categoria, descricao: desc, preco: f.preco, nota: f.nota }, false, null, false);
-    return `<div class="item-loja papel">${urlSegura(f.imagem) ? `<div class="il-img" ${bg(f.imagem)}></div>` : ''}<h3>${esc(f.emoji ? f.emoji + ' ' : '')}${esc(f.nome || 'Nome do item')}</h3><p>${esc(desc) || '<span class="dica">A descrição aparece aqui.</span>'}</p>
+    return `<div class="item-loja papel rar-${raridadeDe(f)}"><span class="rar-tag">${RARIDADE_NOME[raridadeDe(f)]}</span>${urlSegura(f.imagem) ? `<div class="il-img" ${bg(f.imagem)}></div>` : ''}<h3>${esc(f.emoji ? f.emoji + ' ' : '')}${esc(f.nome || 'Nome do item')}</h3><p>${esc(desc) || '<span class="dica">A descrição aparece aqui.</span>'}</p>
         <div class="il-pe"><b>${numPt(f.preco)} Mønters</b><small>${esc((FORJA_TIPOS[f.tipo] || {}).nome || '')}</small></div></div>${usoPrevia(f)}`;
 }
 const forjaPadrao = () => ({ tipo: 'arma', nome: '', emoji: '', preco: 50, descricao: '', dano_modo: 'dado', dado_qtd: 1, dado_faces: 8, dado_bonus: 0, defesa: 0, valor: 0, nota: '', imagem: null, publicar: true, loja_discord: true, estoque: '', uso_ativo: false, uso_titulo: '', uso_texto: '', uso_imagem: null, uso_consome: true, uso_publico: true, dano_ativo: false });

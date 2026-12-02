@@ -92,7 +92,7 @@ function rankBloco(id, r, eu, mestre, emb, donoId) {
     const rk = rankCalc(prevAt), prox = rankProx(prevAt), sobra = pool.saldo - gastos;
     const mais = r.iniciais > 0 ? `${sobra} de ${RANK_PONTOS_INICIAIS} pontos iniciais` : `${sobra} ponto(s) livre(s)`;
     return `<section class="rk-bloco ${emb ? 'rk-emb' : 'papel'}" id="rk-bloco" data-id="${esc(id)}" aria-label="Virtudes e Rank">
-        <div class="rk-cab"><div class="rk-selo" title="Rank atual"><small>Rank</small><b>${esc(rk.rank)}</b></div>
+        <div class="rk-cab"><div class="rk-selo" data-rank="${esc(rk.rank)}" title="Rank atual"><small>Rank</small><b>${esc(rk.rank)}</b></div>
             <div class="rk-resumo"><h2>Virtudes <small>ficha de rank</small></h2>
                 <div class="rk-soma"><div class="rk-barra"><i style="width:${Math.min(100, rk.total / RANK_SOMA_MAX * 100)}%"></i></div><span>${rk.total} / ${RANK_SOMA_MAX} pontos</span></div>
                 <p class="dica">${prox ? `Para o <b>Rank ${esc(prox.rank)}</b> faltam ${esc(prox.texto)}.` : 'Rank máximo.'}</p></div>
@@ -133,7 +133,7 @@ async function rankResumoJogador(p, eu) {
     const lin = await Promise.all(chars.map(async c => { let raw = null; try { raw = await API.virtudesDe(c.id, p); } catch (e) { } return [c, rankDe(raw)]; }));
     const livres = lin.length ? lin[0][1].livres : 0;
     return `<section class="jog-sec rk-resumo-jog"><h2>Virtudes <small>${livres} ponto(s) livre(s) do jogador</small></h2>
-        <div class="grade-cards">${lin.map(([c, r]) => `<a class="cartao-ficha papel" href="#/registro/${esc(c.id)}"><h3>${esc(c.nome)}</h3><div class="sub">Rank ${esc(r.rank)} · ${r.total}/${RANK_SOMA_MAX}${r.iniciais > 0 ? ` · ${r.iniciais} inicial(is) a distribuir` : ''}</div></a>`).join('')}</div>
+        <div class="grade-cards">${lin.map(([c, r]) => `<a class="papel rk-pers" href="#/registro/${esc(c.id)}"><span class="rk-selo-mini" title="Rank ${esc(r.rank)}">${esc(r.rank)}</span><div style="flex:1;min-width:0"><h3>${esc(c.nome)}</h3><div class="sub">${r.total}/${RANK_SOMA_MAX} pontos${r.iniciais > 0 ? ` · <b>${r.iniciais} a distribuir</b>` : ''}</div><div class="rk-barra-mini"><i style="width:${Math.min(100, r.total / RANK_SOMA_MAX * 100)}%"></i></div></div></a>`).join('')}</div>
         <p class="dica">Abra a ficha do personagem para ver e distribuir as virtudes. Os pontos livres valem para qualquer personagem do jogador.</p></section>`;
 }
 
@@ -148,8 +148,10 @@ Object.assign(ACOES_EDITOR, {
     async 'rk-aplicar'(el) {
         const id = el.dataset.id, lote = RK.pend[id] || {}; if (!Object.keys(lote).length) return;
         el.disabled = true; toast('Falando com o bot…');
-        try { const r = await API.aplicarRank(id, lote); RK.pend[id] = {}; toast(r.resultado || 'Pontos aplicados. Avise o narrador.'); }
+        const antes = RK.cache[id] ? rankDe(RK.cache[id]).rank : null;
+        try { const r = await API.aplicarRank(id, lote); RK.pend[id] = {}; toast(r.resultado || 'Pontos aplicados. O narrador foi avisado.'); }
         catch (e) { el.disabled = false; throw e; }
+        try { const dep = rankDe(await API.virtudesDe(id, S.me)); RK.cache[id] = await API.virtudesDe(id, S.me); if (antes && dep.rank !== antes && RANK_ORDEM.indexOf(dep.rank) > RANK_ORDEM.indexOf(antes)) celebrarRank(dep.rank); } catch (e) { }
         if (document.getElementById('ff-raiz')) {   /* dentro do formulário: não recarrega, para não perder o que foi digitado */
             RK.cache[id] = rankDe(await API.virtudesDe(id, S.me)); rankRender(id); return;
         }
@@ -195,3 +197,11 @@ document.addEventListener('change', e => {
     const r = document.getElementById('rk-dif-res'); if (r) r.textContent = rankDiferenca($('#rk-da').value, $('#rk-db').value).t;
 });
 
+
+/* Animação de subida de Rank (respeita "Sem animações": aí só aparece o aviso, sem movimento) */
+function celebrarRank(rank) {
+    const o = document.createElement('div'); o.className = 'rank-up'; o.setAttribute('role', 'status');
+    o.innerHTML = `<div class="ru-selo"><small>Novo Rank</small><b>${esc(rank)}</b></div><p>Seu personagem subiu de Rank!</p>`;
+    document.body.appendChild(o); o.addEventListener('click', () => o.remove());
+    setTimeout(() => o.remove(), 2600);
+}

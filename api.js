@@ -68,7 +68,7 @@
     function semear() {
         const t = n => new Date(Date.now() - n * 3600e3).toISOString();
         const U = {
-            mestre: { id: 'u-mestre', nome: 'Valerius Voss', avatar: null, bio: 'Inquisidor-Chefe do Tribunal de Controle Arcano. Narra a campanha e guarda os segredos de Verden Af.', titulo: 'Mestre do Tribunal', papel: 'mestre', aprovado: true, criado: t(900) },
+            mestre: { id: 'u-mestre', nome: 'Valerius Voss', avatar: null, bio: 'Inquisidor-Chefe do Tribunal de Controle Arcano. Narra a campanha e guarda os segredos de Verden.', titulo: 'Mestre do Tribunal', papel: 'mestre', aprovado: true, criado: t(900) },
             cicero: { id: 'u-cicero', nome: 'Cícero', avatar: null, bio: 'Jogador. Acha que toda fechadura é um convite.', titulo: 'Registrando', papel: 'jogador', aprovado: true, criado: t(800) },
             liah: { id: 'u-liah', nome: 'Liah', avatar: null, bio: 'Jogadora. Anota tudo, inclusive o que não devia.', titulo: 'Registranda', papel: 'jogador', aprovado: true, criado: t(700) },
             novo: { id: 'u-novo', nome: 'Viajante Anônimo', avatar: null, bio: '', titulo: '', papel: 'jogador', aprovado: false, criado: t(2) }
@@ -81,7 +81,7 @@
         const posts = [
             { id: 'po-1', autor_id: U.mestre.id, tipo: 'decreto', titulo: 'Edito de Registro Obrigatório', capa: capaSVG('#5a1414', '#1a0808', '⚜'), tags: ['clave', 'regras'], visibilidade: 'todos', para: [], fixado: true, rascunho: false, meta: {}, criado: t(120), editado: null,
                 blocos: [
-                    txt('Por ordem do **Tribunal de Controle Arcano**, todo viajante que cruzar as fronteiras de Verden Af deve apresentar o seu *Registro Inquisitorial* antes da próxima lua cheia.\n\n- Registros incompletos serão devolvidos.\n- Registros falsos serão **expurgados**.\n- A Clave não pune a curiosidade, apenas a que se esconde.'),
+                    txt('Por ordem do **Tribunal de Controle Arcano**, todo viajante que cruzar as fronteiras de Verden deve apresentar o seu *Registro Inquisitorial* antes da próxima lua cheia.\n\n- Registros incompletos serão devolvidos.\n- Registros falsos serão **expurgados**.\n- A Clave não pune a curiosidade, apenas a que se esconde.'),
                     { id: uid(), tipo: 'citacao', texto: 'Não deve existir magia fora da Clave.', autor: 'Lema do Tribunal' },
                     { id: uid(), tipo: 'divisor' },
                     txt('Crie o seu personagem na aba **Registros** e poste a ficha no Mural. O Mestre dará o carimbo.')
@@ -134,7 +134,7 @@
                 'Fundada para guardar o saber arcano, a Academia tem a maior biblioteca de [[Montainézz]]. Mantém uma relação tensa com a [[Clave]].', U.liah.id, 45),
             ve('ve-3', 'Madre Ilvane', 'npc', 'Diretora da Academia, guardiã dos tomos de catalogação.', { 'Raça': 'Humana', 'Idade': '71', 'Afiliação': 'Academia do Norte', 'Ocupação': 'Diretora', 'Situação': 'Viva' }, null,
                 'Ilvane dirige a [[Academia do Norte]] há três décadas. Não gosta de inquisidores, mas respeita quem lê.', U.mestre.id, 40),
-            ve('ve-4', 'Clave', 'faccao', 'Organização que registra e controla toda magia em Verden Af.', { 'Líder': 'Valerius Voss', 'Sede': 'Tribunal de Controle Arcano', 'Objetivo': 'Nenhuma magia fora da Clave' }, capaSVG('#5a1414', '#1a0808', '⚜'),
+            ve('ve-4', 'Clave', 'faccao', 'Organização que registra e controla toda magia em Verden.', { 'Líder': 'Valerius Voss', 'Sede': 'Tribunal de Controle Arcano', 'Objetivo': 'Nenhuma magia fora da Clave' }, capaSVG('#5a1414', '#1a0808', '⚜'),
                 'A Clave exige o Registro Inquisitorial de todo viajante. Vê a [[Academia do Norte]] como aliada e como risco.', U.mestre.id, 38),
             ve('ve-5', 'Sino de Cera', 'item', 'Sino sem badalo que, dizem, toca sozinho perto de magia proibida.', { 'Tipo': 'Artefato', 'Raridade': 'Único', 'Origem': 'Desconhecida', 'Portador atual': 'Ninguém sabe' }, null,
                 'Há pegadas de cera onde ele aparece. A [[Madre Ilvane]] nega que exista.', U.liah.id, 12)
@@ -434,8 +434,11 @@
             for (const k in novo) if (novo[k] > lim) throw new Error(`${RANK_ATRIBUTOS.find(x => x.k === k).nome} passaria de ${lim}.${ini ? ' Na distribuição inicial o limite é 4.' : ' O 10 só o narrador libera.'}`);
             if (rankSoma(novo) > RANK_SOMA_MAX) throw new Error('A soma não pode passar de 70.');
             if (ini) v.iniciais -= gasto; else { rkp.livres -= gasto; v.gastos_livres += gasto; }
-            v.atributos = novo; gravarDB(d);
-            return { resultado: `${c.nome}: ${gasto} ponto(s) aplicado(s). Rank ${rankCalc(novo).rank}. Avise o narrador.` };
+            v.atributos = novo;
+            const txt = `${c.nome}: ${gasto} ponto(s) aplicado(s). Rank ${rankCalc(novo).rank}.`;
+            Object.values(d.users || {}).filter(p => p.papel === 'mestre' && p.id !== me.id).forEach(m => d.notificacoes.push({ id: uid(), user_id: m.id, de_id: me.id, tipo: 'virtudes:' + pid, post_id: null, texto: 'distribuiu virtudes. ' + txt, lida: false, criado: agora() }));
+            gravarDB(d);
+            return { resultado: txt + ' O narrador foi avisado.' };
         },
         async darPontosRank(userId, qtd) {
             const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
@@ -656,6 +659,12 @@
             if (i >= 0) { d.favoritos.splice(i, 1); gravarDB(d); return false; }
             d.favoritos.push({ user_id: me.id, tipo: f.tipo, ref: f.ref, titulo: String(f.titulo).slice(0, 120), link: f.link, criado: agora() }); gravarDB(d); return true;
         },
+        async faixas() { const d = lerDB(); return d.faixas || {}; },
+        async salvarFaixa(area, f) {
+            const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre muda as faixas.');
+            d.faixas = d.faixas || {}; d.faixas[area] = { imagem: f.imagem || '', titulo: String(f.titulo || '').slice(0, 80), texto: String(f.texto || '').slice(0, 400), ate: f.ate || null }; gravarDB(d); return d.faixas;
+        },
+        async limparFaixa(area) { const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre muda as faixas.'); d.faixas = d.faixas || {}; delete d.faixas[area]; gravarDB(d); return d.faixas; },
         async anunciar(a) {
             const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre anuncia no Discord.');
             d.avisosfila.push({ id: uid(), tipo: a.tipo || 'aviso', titulo: String(a.titulo).slice(0, 120), texto: String(a.texto || '').slice(0, 600), link: a.link || null, criado: agora(), enviado: false }); gravarDB(d);
@@ -1020,6 +1029,12 @@
             if (data && data.length) { this._jog(await this.sb.from('favoritos').delete().match(q)); return false; }
             this._jog(await this.sb.from('favoritos').insert(Object.assign({ titulo: String(f.titulo).slice(0, 120), link: f.link }, q))); return true;
         },
+        async faixas() { const r = await this.sb.from('site_faixas').select('area,imagem,titulo,texto,ate'); const o = {}; if (!r.error) (r.data || []).forEach(x => { o[x.area] = x; }); return o; },
+        async salvarFaixa(area, f) {
+            this._ok(await this.sb.from('site_faixas').upsert({ area, imagem: f.imagem || '', titulo: String(f.titulo || '').slice(0, 80), texto: String(f.texto || '').slice(0, 400), ate: f.ate || null, atualizado: new Date().toISOString() }));
+            return this.faixas();
+        },
+        async limparFaixa(area) { this._ok(await this.sb.from('site_faixas').delete().eq('area', area)); return this.faixas(); },
         async anunciar(a) { this._jog(await this.sb.from('site_avisos').insert({ tipo: a.tipo || 'aviso', titulo: String(a.titulo).slice(0, 120), texto: String(a.texto || '').slice(0, 600), link: a.link || null })); },
         async guilda(nome) { const r = await this.sb.from('bot_guildas').select('dados,atualizado').eq('nome', nome).maybeSingle(); if (r.error || !r.data) return null; return Object.assign({}, r.data.dados, { atualizado: r.data.atualizado }); },
         async historico(did) { const r = await this.sb.from('bot_historico').select('tipo,texto,criado').eq('discord_id', did).order('criado', { ascending: false }).limit(80); return r.error ? [] : r.data; },

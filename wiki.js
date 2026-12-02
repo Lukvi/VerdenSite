@@ -117,7 +117,7 @@ async function vWiki(cat) {
     const n = id => todos.filter(p => meta(p).categoria === id).length;
     const chips = `<a class="filtro ${!CATEGORIAS[cat] ? 'on' : ''}" href="#/wiki">Tudo · ${todos.length}</a>` +
         Object.entries(CATEGORIAS).map(([id, c]) => `<a class="filtro ${cat === id ? 'on' : ''}" href="#/wiki/${id}"><span class="gl">${c.gl}</span>${esc(c.nome)} · ${n(id)}</a>`).join('');
-    const html = `<div class="cab-vista"><div><h1>Enciclopédia</h1><p>Tudo o que a mesa sabe sobre Verden Af. Qualquer membro pode criar um verbete.</p></div>
+    const html = `<div class="cab-vista"><div><h1>Enciclopédia</h1><p>Tudo o que a mesa sabe sobre Verden. Qualquer membro pode criar um verbete.</p></div>
         <a class="btn btn-primario" href="#/novo/verbete">Novo verbete</a></div>
         <div class="wiki-busca"><input type="search" id="wiki-q" placeholder="Filtrar verbetes…" aria-label="Filtrar verbetes"></div>
         <div class="filtros">${chips}</div>
@@ -253,42 +253,33 @@ function metaInputBase(t) {
 /* Mapa oficial de Verden (imagem do RPG). Posições em % da imagem 1024x768; ajuste aqui se algum ponto sair do lugar. */
 const MAPA_OFICIAL = { id: 'oficial', autor_id: null, tipo: 'mapa', titulo: 'Mapa de Verden', capa: 'mapa-verden.jpg', oficial: true, blocos: [], criado: '2000-01-01',
   meta: { pinos: [
-    { id: 'o0', x: 64.5, y: 9.4, nome: 'Koold', verbete: 'Koold' },
-    { id: 'o1', x: 63.0, y: 5.5, nome: 'Cambehy', verbete: 'Cambehy' },
-    { id: 'o2', x: 69.8, y: 14.6, nome: 'Lago Ois', verbete: 'Lago Ois' },
-    { id: 'o3', x: 75.0, y: 22.9, nome: 'Oerr', verbete: 'Oerr' },
-    { id: 'o4', x: 30.5, y: 15.4, nome: 'Montainézz', verbete: 'Montainézz' },
-    { id: 'o5', x: 48.8, y: 14.3, nome: 'Torre de Merlim', verbete: 'Torre de Merlim' },
-    { id: 'o6', x: 42.0, y: 26.0, nome: 'Veroogh', verbete: 'Veroogh', capital: true },
-    { id: 'o7', x: 36.9, y: 26.7, nome: 'Geerd', verbete: 'Geerd' },
-    { id: 'o8', x: 55.7, y: 31.2, nome: 'Suttbarth', verbete: 'Suttbarth' },
-    { id: 'o9', x: 24.4, y: 34.1, nome: 'Husnottir', verbete: 'Husnottir' },
-    { id: 'o10', x: 20.5, y: 42.7, nome: 'Nagdaar', verbete: 'Nagdaar', capital: true },
-    { id: 'o11', x: 28.3, y: 54.0, nome: 'Dejury', verbete: 'Dejury' },
-    { id: 'o12', x: 25.6, y: 71.0, nome: 'Orse', verbete: 'Orse' },
-    { id: 'o13', x: 32.7, y: 69.7, nome: 'Lago Ged', verbete: 'Lago Ged' },
-    { id: 'o14', x: 42.0, y: 66.1, nome: 'Jord', verbete: 'Jord', capital: true },
-    { id: 'o15', x: 56.2, y: 60.9, nome: 'Rodi', verbete: 'Rodi' },
-    { id: 'o16', x: 57.1, y: 69.7, nome: 'Hjam', verbete: 'Hjam' },
-    { id: 'o17', x: 58.1, y: 48.8, nome: 'Verfaeg', verbete: 'Verfaeg' },
-    { id: 'o18', x: 67.4, y: 37.1, nome: 'Juttok', verbete: 'Juttok' },
-    { id: 'o19', x: 68.4, y: 47.5, nome: 'Vilaes Praianas', verbete: 'Vilaes Praianas' },
-    { id: 'o20', x: 67.4, y: 57.3, nome: 'Flerin', verbete: 'Flerin', capital: true },
-    { id: 'o21', x: 68.4, y: 66.7, nome: 'Yettus', verbete: 'Yettus' },
-    { id: 'o22', x: 87.4, y: 45.6, nome: 'Maariz', verbete: 'Maariz' },
-    { id: 'o23', x: 43.9, y: 95.7, nome: 'Karamarraw', verbete: 'Karamarraw' },
-    { id: 'o24', x: 5.4, y: 13.7, nome: 'Lolity', verbete: 'Lolity' },
-    { id: 'o25', x: 18.6, y: 15.6, nome: 'Aslogy', verbete: 'Aslogy' },
-    { id: 'o26', x: 10.7, y: 24.7, nome: 'Vesten Hayvmand', verbete: 'Vesten Hayvmand' },
-    { id: 'o27', x: 6.3, y: 38.5, nome: 'Xasof', verbete: 'Xasof' },
-    { id: 'o28', x: 4.4, y: 50.1, nome: 'Barvyl', verbete: 'Barvyl' },
-    { id: 'o30', x: 7.3, y: 88.5, nome: 'Motry Life', verbete: 'Motry Life' },
-    { id: 'o31', x: 81.1, y: 5.9, nome: 'Enseadas', verbete: 'Enseadas' },
-    { id: 'o32', x: 85.9, y: 12.0, nome: 'Ost Sirener', verbete: 'Ost Sirener' },
-    { id: 'o33', x: 95.2, y: 21.1, nome: 'Landy Greu', verbete: 'Landy Greu' },
-    { id: 'o34', x: 83.0, y: 28.4, nome: 'Cornoy', verbete: 'Cornoy' },
-    { id: 'o35', x: 96.2, y: 57.6, nome: 'Runes', verbete: 'Runes' },
-    { id: 'o36', x: 93.3, y: 74.0, nome: 'Bellus', verbete: 'Bellus' }
+    { id: 'o0', x: 62, y: 7.5, nome: 'Kóold', verbete: 'Koold' },
+    { id: 'o1', x: 33, y: 13.5, nome: 'Montainezz', verbete: 'Montainézz' },
+    { id: 'o2', x: 53, y: 18, nome: 'Veroogh', verbete: 'Veroogh', capital: true },
+    { id: 'o3', x: 44.5, y: 16, nome: 'Geerd', verbete: 'Geerd' },
+    { id: 'o4', x: 27, y: 28, nome: 'Nagdaar', verbete: 'Nagdaar', capital: true },
+    { id: 'o5', x: 57.5, y: 28, nome: 'Suttbahr', verbete: 'Suttbarth' },
+    { id: 'o6', x: 79, y: 30.5, nome: 'Juttok', verbete: 'Juttok' },
+    { id: 'o7', x: 74, y: 35, nome: 'Vilaes', verbete: 'Vilaes Praianas' },
+    { id: 'o8', x: 93, y: 34.5, nome: 'Maariz', verbete: 'Maariz' },
+    { id: 'o9', x: 30, y: 43.5, nome: 'Hejury', verbete: 'Dejury' },
+    { id: 'o10', x: 84, y: 51, nome: 'Flerin', verbete: 'Flerin', capital: true },
+    { id: 'o11', x: 63, y: 50, nome: 'Rødi', verbete: 'Rodi' },
+    { id: 'o12', x: 75, y: 58, nome: 'Vettus', verbete: 'Yettus' },
+    { id: 'o13', x: 48.5, y: 61, nome: 'Jord', verbete: 'Jord', capital: true },
+    { id: 'o14', x: 63, y: 60, nome: 'Hjam', verbete: 'Hjam' },
+    { id: 'o15', x: 19, y: 57.5, nome: 'Økse', verbete: 'Orse' },
+    { id: 'o16', x: 50, y: 86, nome: 'Kamararraw', verbete: 'Karamarraw' },
+    { id: 'o17', x: 27.5, y: 57.5, nome: 'Lago Ged', verbete: 'Lago Ged' },
+    { id: 'n0', x: 39.5, y: 21, nome: 'Floresta Brottus', verbete: '' },
+    { id: 'n1', x: 28, y: 22, nome: 'Pântano Palusfor', verbete: '' },
+    { id: 'n2', x: 42.5, y: 29.5, nome: 'Pântano Verlaaf', verbete: '' },
+    { id: 'n3', x: 70, y: 29, nome: 'Floresta Kartoffel', verbete: '' },
+    { id: 'n4', x: 50, y: 36.5, nome: 'Interseção dos rios', verbete: '' },
+    { id: 'n5', x: 22.5, y: 45.5, nome: 'Floresta Gron', verbete: '' },
+    { id: 'n6', x: 48, y: 43, nome: 'Floresta Mørke', verbete: '' },
+    { id: 'n7', x: 53.5, y: 52, nome: 'Pântano Kapenge', verbete: '' },
+    { id: 'n8', x: 36, y: 58, nome: 'Pântano Nadder', verbete: '' }
   ] } };
 function mapaHtml(post) {
     S.mapaAtual = post;

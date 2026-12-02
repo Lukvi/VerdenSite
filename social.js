@@ -148,7 +148,7 @@ async function blocoAventureiro(p, st) {
 async function vConquistas(id) {
     id = id || S.me.id;
     const p = S.perfis.get(id); if (!p) return { html: vazio('Jogador não encontrado', '', ''), ativo: 'conquistas' };
-    const cab = cabVista('Conquistas', id === S.me.id ? 'O que você já conquistou em Verden Af.' : `Conquistas de ${esc(p.nome)}.`, `<a class="btn" href="#/perfil/${esc(id)}">Ver perfil</a>`);
+    const cab = cabVista('Conquistas', id === S.me.id ? 'O que você já conquistou em Verden.' : `Conquistas de ${esc(p.nome)}.`, `<a class="btn" href="#/perfil/${esc(id)}">Ver perfil</a>`);
     try {
         const dados = await dadosSociais(), st = calcStats(id, dados), dc = await dadosConquistas(p, st);
         const ok = dc.lista.filter(x => x.ok).length;
@@ -276,7 +276,7 @@ async function vLoja(aba) {
             corpo = `${saldo != null ? `<p class="saldo">Seu saldo: <b>${monters(saldo)}</b></p>` : '<p class="dica">Seu saldo aparece aqui depois que o bot sincronizar você.</p>'}
                 ${vis.length ? porCategoria(vis).map(([cat, itens]) => `${cat || porCategoria(vis).length > 1 ? `<h2 class="loja-cat">${esc(cat || 'Outros')}</h2>` : ''}<div class="grade-cards">${itens.map(i => {
                     const esg = i.estoque != null && i.estoque <= 0;
-                    return `<div class="item-loja papel ${i.ativo ? '' : 'oculto'}">${urlSegura(i.imagem) ? `<div class="il-img" ${bg(i.imagem)}></div>` : ''}
+                    const rar = raridadeDe(i); return `<div class="item-loja papel rar-${rar} ${i.ativo ? '' : 'oculto'}"><span class="rar-tag">${RARIDADE_NOME[rar]}</span>${urlSegura(i.imagem) ? `<div class="il-img" ${bg(i.imagem)}></div>` : ''}
                     <h3>${esc(i.nome)} ${estrelaHtml('loja', i.id, i.nome, '#/loja')}</h3><p>${esc(i.descricao)}</p>
                     <div class="il-pe"><b>${monters(i.preco)}</b>${i.estoque != null ? `<small>${esg ? 'esgotado' : i.estoque + ' em estoque'}</small>` : ''}</div>
                     <div class="barra-acoes"><button class="btn btn-primario" data-acao="loja-comprar" data-id="${esc(i.id)}" ${esg || !i.ativo ? 'disabled' : ''}>Comprar</button>

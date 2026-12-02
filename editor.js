@@ -395,7 +395,7 @@ const ACOES_EDITOR = {
             const c = await API.salvarPersonagem({ id: FF.id, nome, dados: d, avatar: FF.avatar, publico: FF.publico }, FF.novo);
             const lote = (typeof RK !== 'undefined' && FF.novo && RK.pend[c.id]) || {};
             if (Object.keys(lote).length) {   /* virtudes escolhidas no formulário de personagem novo */
-                try { await API.aplicarRank(c.id, lote); RK.pend[c.id] = {}; selar(); toast('Registro salvo e virtudes aplicadas. Avise o narrador.'); }
+                try { await API.aplicarRank(c.id, lote); RK.pend[c.id] = {}; selar(); toast('Registro salvo e virtudes aplicadas. O narrador foi avisado.'); }
                 catch (er) { selar(); toast('Registro salvo, mas as virtudes não foram aplicadas: ' + er.message + ' Tente de novo na ficha.', true); }
             } else { selar(); toast('Registro salvo'); }
             location.hash = '#/registro/' + c.id;

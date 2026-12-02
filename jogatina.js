@@ -73,10 +73,19 @@ function rolarPericia(nome, chave, vantagem, sem) {
     if (vantagem) { const a = d20(20), b = d20(20), m = Math.max(a, b); return { titulo: nome, detalhe: `2d20 [${a}, ${b}] pega ${m} + 2`, total: m + 2, nota: 'bônus de habilidade-chave' }; }
     const a = d20(20); return { titulo: nome, detalhe: `1d20 [${a}]`, total: a, nota: '' };
 }
+function animarDado(el, final) {
+    if (!el) return;
+    if (document.documentElement.dataset.mov === 'reduzido') return;
+    el.classList.remove('rolando'); void el.offsetWidth; el.classList.add('rolando');
+    const n = +final; if (!isFinite(n) || String(final).trim() === '') return;
+    const max = Math.max(20, Math.abs(n)); let i = 0;
+    const t = setInterval(() => { i++; if (i > 9) { clearInterval(t); el.textContent = final; return; } el.textContent = 1 + Math.floor(Math.random() * max); }, 55);
+}
 function mostrarRolagem(r) {
     _rolagens.unshift(Object.assign({ hora: new Date() }, r)); _rolagens = _rolagens.slice(0, 8);
     const box = $('#rol-res'); if (!box) return;
     box.innerHTML = `<b class="rol-total ${r.sucesso === true ? 'ok' : r.sucesso === false ? 'falha' : ''}">${esc(r.total)}</b><span><b>${esc(r.titulo)}</b><small>${esc(r.detalhe)}${r.nota ? ' · ' + esc(r.nota) : ''}${r.sucesso === true ? ' · passou' : r.sucesso === false ? ' · falhou' : ''}</small></span>`;
+    animarDado(box.querySelector('.rol-total'), r.total);
     const h = $('#rol-hist'); if (h) h.innerHTML = _rolagens.map(x => `<li><b>${esc(x.total)}</b> ${esc(x.titulo)} <small>${esc(x.detalhe)}</small></li>`).join('');
 }
 async function vBatalha(alvoId) {
@@ -341,7 +350,7 @@ async function vGuilda(nome) {
         todos.forEach(x => { const g = x.dados.guilda; if (g) { const o = m.get(g.nome) || { nome: g.nome, tag: g.tag, n: 0 }; o.n++; m.set(g.nome, o); } });
         const minha = (todos.find(x => x.discord_id === meuDid()) || { dados: {} }).dados.guilda;
         if (minha) { location.replace('#/guilda/' + encodeURIComponent(minha.nome)); return { ativo: 'guilda', html: carregando() }; }
-        return { ativo: 'guilda', estreita: true, html: `<div class="cab-vista"><div><h1>Guildas</h1><p>As guildas de Verden Af.</p></div></div>${m.size ? Array.from(m.values()).map(g => `<a class="res-item" href="#/guilda/${encodeURIComponent(g.nome)}"><span>${esc(g.nome)}${g.tag ? ` [${esc(g.tag)}]` : ''}</span><small>${g.n} jogador${g.n > 1 ? 'es' : ''} no site</small></a>`).join('') : vazio('Nenhuma guilda ainda', 'Crie uma no Discord com /guilda.')}` };
+        return { ativo: 'guilda', estreita: true, html: `<div class="cab-vista"><div><h1>Guildas</h1><p>As guildas de Verden.</p></div></div>${m.size ? Array.from(m.values()).map(g => `<a class="res-item" href="#/guilda/${encodeURIComponent(g.nome)}"><span>${esc(g.nome)}${g.tag ? ` [${esc(g.tag)}]` : ''}</span><small>${g.n} jogador${g.n > 1 ? 'es' : ''} no site</small></a>`).join('') : vazio('Nenhuma guilda ainda', 'Crie uma no Discord com /guilda.')}` };
     }
     const g = await API.guilda(nome);
     const voltar = '<a class="btn" href="#/ranking/guildas">Ranking de guildas</a>';

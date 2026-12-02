@@ -141,7 +141,7 @@ create policy "perfis: editar o meu" on public.profiles for update to authentica
 select nome, papel, aprovado, discord_id from public.profiles order by criado;
 
 -- PERMISSÕES (projetos novos do Supabase não liberam sozinhos)
--- Verden Af: libera o acesso às tabelas (resolve "permission denied for table ...")
+-- Verden: libera o acesso às tabelas (resolve "permission denied for table ...")
 grant usage on schema public to authenticated, service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;

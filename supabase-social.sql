@@ -172,7 +172,7 @@ begin
 end $$;
 
 -- PERMISSÕES (projetos novos do Supabase não liberam sozinhos)
--- Verden Af: libera o acesso às tabelas (resolve "permission denied for table ...")
+-- Verden: libera o acesso às tabelas (resolve "permission denied for table ...")
 grant usage on schema public to authenticated, service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;

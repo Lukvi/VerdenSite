@@ -14,7 +14,8 @@ function vConfig() {
         <section class="cfg-sec"><h2>Tamanho da letra</h2><div class="barra-acoes">${tams}</div></section>
         <section class="cfg-sec"><h2>Fonte de leitura</h2><div class="cfg-fontes">${fontes}</div></section>
         <section class="cfg-sec"><h2>Movimento</h2><p class="dica">Desligue se animações incomodam.</p><div class="barra-acoes">${movs}</div></section>
-        <section class="cfg-sec cfg-previa"><h2>Prévia</h2><div class="papel cfg-previa-caixa"><h3>Edito de Registro Obrigatório</h3><p>Todo viajante que cruzar os portões de Verden Af deve registrar nome, raça e propósito nos arquivos da Clave. Quem se recusar será vigiado.</p><div class="barra-acoes"><button class="btn btn-primario">Botão principal</button><button class="btn">Botão comum</button></div></div></section>
+        <section class="cfg-sec"><h2>Página Início</h2><p class="dica">Escolha o que aparece no seu Início.</p><div class="cfg-blocos">${INICIO_BLOCOS.map(([k, n]) => `<label class="cfg-bloco"><input type="checkbox" data-acao="ini-bloco" data-k="${k}" ${inicioOn(k) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></section>
+        <section class="cfg-sec cfg-previa"><h2>Prévia</h2><div class="papel cfg-previa-caixa"><h3>Edito de Registro Obrigatório</h3><p>Todo viajante que cruzar os portões de Verden deve registrar nome, raça e propósito nos arquivos da Clave. Quem se recusar será vigiado.</p><div class="barra-acoes"><button class="btn btn-primario">Botão principal</button><button class="btn">Botão comum</button></div></div></section>
         <div class="barra-acoes"><button class="btn" data-acao="vis-padrao">Voltar ao padrão</button></div>`;
     return { html, ativo: 'config', estreita: true };
 }
@@ -23,5 +24,6 @@ Object.assign(ACOES_EDITOR, {
         visSalvar({ [el.dataset.k]: el.dataset.v });
         const raiz = document.querySelector('.cfg-sec') && document.getElementById('vista'); if (raiz) raiz.innerHTML = vConfig().html;
     },
-    'vis-padrao'() { visSalvar(VIS_PADRAO); const raiz = document.getElementById('vista'); if (raiz) raiz.innerHTML = vConfig().html; toast('Aparência padrão restaurada'); }
+    'ini-bloco'(el) { const v = inicioLer(); v[el.dataset.k] = el.checked; try { localStorage.setItem('verden_inicio_v1', JSON.stringify(v)); } catch (e) { } },
+    'vis-padrao'() { try { localStorage.removeItem('verden_inicio_v1'); } catch (e) { } visSalvar(VIS_PADRAO); const raiz = document.getElementById('vista'); if (raiz) raiz.innerHTML = vConfig().html; toast('Aparência padrão restaurada'); }
 });

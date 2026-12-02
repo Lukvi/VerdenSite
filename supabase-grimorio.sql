@@ -1,4 +1,4 @@
--- Verden Af: Grimório, vender, pagar, usar item e ficar OFF pelo site. Pode rodar mais de uma vez.
+-- Verden: Grimório, vender, pagar, usar item e ficar OFF pelo site. Pode rodar mais de uma vez.
 create table if not exists public.bot_grimorio (
     nome text primary key,
     categoria text not null default '',
@@ -21,7 +21,7 @@ create policy "pedidos: criar" on public.bot_pedidos for insert to authenticated
         and ((tipo in ('comprar','comprar_magia','vender','pagar_jogador','usar','presenca','descartar','aplicar_rank') and discord_id = public.meu_discord_id())
              or (tipo in ('pagar_contrato','forjar','forjar_apagar','dar_item','editar_item','ajustar_hp','dar_moneters','dar_xp','dar_pontos_rank','editar_rank','resetar_rank') and public.eh_mestre())));
 
--- Verden Af: libera o acesso às tabelas (resolve "permission denied for table ...")
+-- Verden: libera o acesso às tabelas (resolve "permission denied for table ...")
 grant usage on schema public to authenticated, service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;

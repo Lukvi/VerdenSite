@@ -35,6 +35,15 @@ function urlSegura(u) {
     u = String(u || '').trim();
     return /^(https?:\/\/|data:image\/)/i.test(u) || u === 'mapa-verden.jpg' ? u : '';
 }
+const MOLDURAS = { simples: 'Simples', dourada: 'Dourada', laurel: 'Louros', chamas: 'Chamas', gelo: 'Gelo' };
+const BRASOES = ['', '⚜', '♜', '⚔', '☾', '✦', '⚖', '❖', '☠', '♞'];
+const DESTAQUES = { ouro: ['#c9a24e', '#e6c677', 'Ouro'], sangue: ['#b3453c', '#d9695f', 'Sangue'], mar: ['#3f8fb0', '#6bb4d1', 'Mar'], musgo: ['#4f9a78', '#7cc2a0', 'Musgo'], ametista: ['#8d6bc4', '#b093e0', 'Ametista'] };
+const CAPAS = { brasa: ['#5a1414', '#1a0808', 'Brasa'], noite: ['#1b3a4b', '#0b141a', 'Noite'], floresta: ['#1f4a38', '#0a1812', 'Floresta'], arcano: ['#3a2a5a', '#120c1c', 'Arcano'], areia: ['#5a4320', '#1a1208', 'Areia'] };
+function capaPerfil(k) {
+    const [a, b] = CAPAS[k] || CAPAS.noite;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1200" height="300" fill="url(#g)"/><g fill="none" stroke="#e9dcbf" stroke-opacity=".14" stroke-width="2"><circle cx="900" cy="150" r="120"/><circle cx="900" cy="150" r="90"/><circle cx="900" cy="150" r="150" stroke-dasharray="4 10"/></g></svg>`;
+    return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27');
+}
 function bg(u) {
     const s = urlSegura(u); if (!s) return '';
     return `style="${esc(`background-image:url('${s.replace(/'/g, '%27').replace(/\\/g, '%5C')}')`)}"`;
@@ -138,29 +147,48 @@ function seloHtml(tipo, cls) {
 }
 function carregando() { return `<div class="carregando"><div class="selo"><span>⚜</span></div>Abrindo os arquivos…</div>`; }
 function vazio(titulo, texto, acao) {
-    return `<div class="vazio"><b>${esc(titulo)}</b>${esc(texto)}${acao ? `<div style="margin-top:14px">${acao}</div>` : ''}</div>`;
+    return `<div class="vazio"><img class="vazio-logo" src="icone-64.png" alt="" width="56" height="56"><b>${esc(titulo)}</b>${esc(texto)}${acao ? `<div style="margin-top:14px">${acao}</div>` : ''}</div>`;
 }
 
 /* ---------- Moldura (menu lateral) ---------- */
+/* Grupos do menu: o menu lateral mostra só os grupos; os itens de cada grupo viram abas no topo da página. */
+const GRUPOS = [
+    { id: 'inicio', gl: '⌂', nome: 'Início', itens: [['inicio', 'Início', '#/'], ['avisos', 'Avisos', '#/avisos'], ['favoritos', 'Favoritos', '#/favoritos'], ['comunidade', 'Comunidade', '#/membros'], ['ranking', 'Ranking', '#/ranking'], ['conquistas', 'Conquistas', '#/conquistas'], ['busca', 'Buscar', '#/busca']] },
+    { id: 'meu', gl: '♜', nome: 'Meu personagem', itens: [['jogador', 'Meu jogador', '#/jogador'], ['personagens', 'Personagens', '#/registros'], ['caderno', 'Caderno', '#/caderno']] },
+    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['galeria', 'Galeria', '#/galeria']] },
+    { id: 'jogo', gl: '⚔️', nome: 'Jogo', itens: [['batalha', 'Batalha', '#/batalha'], ['mesa-combate', 'Combate', '#/mesa'], ['agenda', 'Agenda', '#/agenda'], ['contratos', 'Contratos', '#/contratos'], ['guilda', 'Guilda', '#/guilda']] },
+    { id: 'loja', gl: '⚖', nome: 'Loja', itens: [['loja', 'Loja', '#/loja']], desk: true },
+    { id: 'mestre', gl: '👑', nome: 'Mestre', mestre: true, desk: true, itens: [['forja', 'Forja', '#/forja'], ['concessoes', 'Concessões', '#/concessoes'], ['bestiario', 'Bestiário', '#/bestiario']] }
+];
+const grupoDe = ativo => GRUPOS.find(g => g.itens.some(x => x[0] === ativo));
+function contadorDe(id) {
+    if (id === 'avisos') return S.naoLidas + (S.avisosJogoN || 0);
+    if (id === 'comunidade' && ehMestre()) return S.pendentes || 0;
+    return 0;
+}
 function moldura(conteudo, ativo, estreita) {
     const alias = { mural: 'inicio', registros: 'personagens', mesa: 'comunidade' };
     ativo = alias[ativo] || ativo;
-    const itens = [['inicio', '⌂', 'Início', '#/', ''], ['wiki', '❖', 'Enciclopédia', '#/wiki', ''], ['criar', '＋', 'Criar', '#/novo', 'so-mobile'], ['jogador', '🎲', 'Meu jogador', '#/jogador', ''], ['batalha', '⚔️', 'Batalha', '#/batalha', ''], ['mesa-combate', '🛡️', 'Combate', '#/mesa', ''], ['agenda', '📅', 'Agenda', '#/agenda', ''], ['guilda', '⛨', 'Guilda', '#/guilda', 'so-desk'], ['favoritos', '☆', 'Favoritos', '#/favoritos', 'so-desk'], ['personagens', '♜', 'Personagens', '#/registros', 'so-desk'],
-        ['avisos', '🔔', 'Avisos', '#/avisos', ''], ['cronicas', '✎', 'Crônicas', '#/cronicas', 'so-desk'], ['mapa', '⌖', 'Mapa', '#/mapa', 'so-desk'], ['contratos', '⚔', 'Contratos', '#/contratos', 'so-desk'], ['loja', '⚖', 'Loja', '#/loja', 'so-desk'], ['ranking', '♛', 'Ranking', '#/ranking', 'so-desk'], ['caderno', '☰', 'Caderno', '#/caderno', 'so-desk'], ['conquistas', '★', 'Conquistas', '#/conquistas', 'so-desk'], ['galeria', '✦', 'Galeria', '#/galeria', 'so-desk'], ['sistemas', '⚙', 'Sistemas', '#/sistemas', 'so-desk'], ['tomo', '☾', 'Tomo', '#/tomo', 'so-desk'], ['comunidade', '☉', 'Comunidade', '#/membros', 'so-desk'], ['busca', '✦', 'Buscar', '#/busca', 'so-desk']];
-    if (ehMestre()) itens.splice(5, 0, ['forja', '⚒️', 'Forja', '#/forja', ''], ['concessoes', '🎁', 'Concessões', '#/concessoes', ''], ['bestiario', '👹', 'Bestiário', '#/bestiario', '']);
-    const m = S.me;
-    const nav = itens.map(([id, gl, nome, href, cls]) => {
-        let n = 0; if (id === 'avisos') n = S.naoLidas + (S.avisosJogoN || 0); if (id === 'comunidade' && ehMestre()) n = S.pendentes;
-        const cont = n ? `<span class="contador" title="${id === 'avisos' ? 'Avisos novos' : 'Aguardando aprovação'}">${n}</span>` : '';
-        return `<a href="${href}" class="${cls} ${id === 'criar' ? 'nav-criar' : ''} ${ativo === id ? 'on' : ''}"><span class="gl">${gl}</span>${nome}${cont}</a>`;
+    const grupos = GRUPOS.filter(g => !g.mestre || ehMestre()), atual = grupoDe(ativo);
+    if (atual) { try { localStorage.setItem('verden_ultimo_' + atual.id, ativo); } catch (e) { } }
+    const destino = g => { let u = ''; try { u = localStorage.getItem('verden_ultimo_' + g.id) || ''; } catch (e) { } const it = g.itens.find(x => x[0] === u) || g.itens[0]; return it[2]; };
+    const nav = grupos.map(g => {
+        const n = g.itens.reduce((s, x) => s + contadorDe(x[0]), 0), cont = n ? `<span class="contador" title="Novidades neste grupo">${n}</span>` : '';
+        return `<a href="${destino(g)}" class="${g.desk ? 'so-desk' : ''} ${atual === g ? 'on' : ''}" ${atual === g ? 'aria-current="page"' : ''}><span class="gl">${g.gl}</span>${g.nome}${cont}</a>`;
     }).join('');
+    const criar = '<a href="#/novo" class="so-mobile nav-criar" aria-label="Criar post"><span class="gl">＋</span>Criar</a>';
+    const navMobile = nav.split('</a>').filter(Boolean).map(x => x + '</a>');
+    const navHtml = navMobile.slice(0, 2).join('') + criar + navMobile.slice(2).join('');
+    const sub = atual && atual.itens.length > 1 ? `<nav class="subabas" aria-label="${esc(atual.nome)}">${atual.itens.map(([id, nome, href]) => { const n = contadorDe(id); return `<a href="${href}" class="${id === ativo ? 'on' : ''}">${esc(nome)}${n ? `<span class="contador">${n}</span>` : ''}</a>`; }).join('')}</nav>` : '';
+    conteudo = sub + conteudo;
+    const m = S.me;
     const demo = S.modo === 'demo' ? `<div class="banner-demo">Modo demonstração: tudo fica só neste navegador.
         <button class="btn btn-peq" data-acao="reiniciar-demo">Reiniciar demonstração</button></div>` : '';
-    const marca = `<a class="marca" href="#/"><img class="marca-logo" src="icone-192.png" alt="" width="48" height="48"><span><b>${esc(CFG.NOME_REDE || 'Verden Af')}</b><small>${esc(CFG.SUBTITULO || '')}</small></span></a>`;
+    const marca = `<a class="marca" href="#/"><img class="marca-logo" src="icone-192.png" alt="" width="48" height="48"><span><b>${esc(CFG.NOME_REDE || 'Verden')}</b><small>${esc(CFG.SUBTITULO || '')}</small></span></a>`;
     return `<div class="app">
         <aside class="rail">
             ${marca}
-            <nav class="nav" aria-label="Seções">${nav}</nav>
+            <nav class="nav" aria-label="Seções">${navHtml}</nav>
             <a class="btn btn-primario novo" href="#/novo">Criar post</a>
             <div class="rail-fim">
                 <a class="eu" href="#/perfil/${esc(m.id)}">${avatarHtml(m, 'av-p')}<span class="quem"><b>${esc(m.nome)}</b><small>${m.papel === 'mestre' ? 'Mestre' : 'Jogador'}</small></span></a>
@@ -241,8 +269,8 @@ function telaEntrada() {
         ${S.usuariosDemo.map(u => `<button data-acao="entrar-demo" data-id="${esc(u.id)}">${avatarHtml(u, 'av-p')}<span><b>${esc(u.nome)}</b><small>${u.papel === 'mestre' ? 'Mestre' : (u.aprovado ? 'Jogador' : 'Novo visitante, ainda sem aprovação')}</small></span></button>`).join('')}</div>`
         : `<button class="btn btn-discord btn-largo" data-acao="entrar">Entrar com Discord</button>`;
     pintar(`<div class="entrada"><div class="entrada-caixa">
-        <img class="entrada-logo" src="logo.png" alt="Logo do Verden Af" width="170" height="170">
-        <h1>${esc(CFG.NOME_REDE || 'Verden Af')}</h1>
+        <img class="entrada-logo" src="logo.png" alt="Logo do Verden" width="170" height="170">
+        <h1>${esc(CFG.NOME_REDE || 'Verden')}</h1>
         <p class="sub">${esc(CFG.SUBTITULO || '')}</p>
         <p class="lema">“${esc(CFG.LEMA || '')}”</p>
         ${lista}
@@ -321,6 +349,7 @@ async function rotear(silencioso) {
         if (seq !== _rotaSeq) return;
         pintar(moldura(r.html, r.ativo, r.estreita));
         if (r.depois) r.depois();
+        if (typeof faixaAplicar === 'function') faixaAplicar();
     } catch (e) {
         if (seq !== _rotaSeq) return;
         console.error(e);
@@ -359,6 +388,9 @@ function cartaoPost(p, ctx) {
             ${(p.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join(' ')}
         </div></a>`;
 }
+const INICIO_BLOCOS = [['carrossel', 'Posts em destaque (carrossel)'], ['semana', 'Destaque da semana'], ['filtros', 'Filtros por tipo'], ['checkin', 'Presença e nível'], ['missoes', 'Missões em aberto'], ['personagens', 'Personagens recentes'], ['rascunhos', 'Seus rascunhos'], ['tags', 'Tags']];
+function inicioLer() { let v = {}; try { v = JSON.parse(localStorage.getItem('verden_inicio_v1') || '{}') || {}; } catch (e) { } return v; }
+const inicioOn = k => inicioLer()[k] !== false;
 async function vMural() {
     const [dados, salvos] = await Promise.all([dadosSociais(), API.salvos()]);
     const { posts, coms, reac, pers } = dados;
@@ -391,19 +423,19 @@ async function vMural() {
         seguindo: ['Você ainda não segue ninguém', 'Siga membros da comunidade para ver os posts deles aqui.', '<a class="btn btn-primario" href="#/membros">Ver a comunidade</a>'],
         salvos: ['Nenhum post salvo', 'Use o botão Salvar dentro de um post para guardar aqui.', '']
     }[S.aba];
-    const html = `<div class="cab-vista"><div><h1>Início</h1><p>O que acontece em Verden Af, num lugar só.</p></div>
+    const html = `<div class="cab-vista"><div><h1>Início</h1><p>O que acontece em Verden, num lugar só.</p></div>
         <a class="btn btn-primario" href="#/novo">Criar post</a></div>
         <div class="mural"><div>
-            ${abasHtml}${carrossel}${S.aba === 'destaques' ? destaqueSemana(publicados, reac, coms) : ''}
-            <div class="filtros" id="filtros">${filtros}</div>
+            ${abasHtml}${inicioOn('carrossel') ? carrossel : ''}${S.aba === 'destaques' && inicioOn('semana') ? destaqueSemana(publicados, reac, coms) : ''}
+            ${inicioOn('filtros') ? `<div class="filtros" id="filtros">${filtros}</div>` : ''}
             ${S.tag ? `<p style="margin:-8px 0 16px">Filtrando pela tag <span class="tag tag-claro">${esc(S.tag)}</span> <button class="link-suave" data-acao="tag" data-t="">limpar</button></p>` : ''}
             <div class="lista-posts" id="lista-posts">${lista.length ? lista.map(p => cartaoPost(p, ctx)).join('') : vazio(...(base.length ? ['Nada com esse filtro', 'Tire o filtro para ver os outros posts.', ''] : vazioMsg))}</div></div>
         <aside class="quadro">
-            ${cardCheckin(st)}
-            ${missoes.length ? `<div class="quadro-bloco"><h3>Missões em aberto</h3><ul>${missoes.map(p => `<li><a href="#/post/${esc(p.id)}"><span class="gl">⚔</span><span>${esc(p.titulo)}<small>${esc(ESTADOS_MISSAO[p.meta.status] || '')}</small></span></a></li>`).join('')}</ul></div>` : ''}
-            ${pers.length ? `<div class="quadro-bloco"><h3>Personagens recentes</h3><ul>${pers.slice(0, 4).map(c => `<li><a href="#/registro/${esc(c.id)}"><span class="gl">♜</span><span>${esc(c.nome)}<small>${esc([c.dados.Raca, c.dados.Classe].filter(Boolean).join(' · '))}</small></span></a></li>`).join('')}</ul></div>` : ''}
-            ${meus.length ? `<div class="quadro-bloco"><h3>Seus rascunhos</h3><ul>${meus.map(p => `<li><a href="#/editar/${esc(p.id)}"><span class="gl">✎</span><span>${esc(p.titulo || 'Sem título')}<small>continuar editando</small></span></a></li>`).join('')}</ul></div>` : ''}
-            ${todasTags.length ? `<div class="quadro-bloco"><h3>Tags</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${todasTags.map(t => `<button class="filtro ${S.tag === t ? 'on' : ''}" data-acao="tag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
+            ${inicioOn('checkin') ? cardCheckin(st) : ''}
+            ${inicioOn('missoes') && missoes.length ? `<div class="quadro-bloco"><h3>Missões em aberto</h3><ul>${missoes.map(p => `<li><a href="#/post/${esc(p.id)}"><span class="gl">⚔</span><span>${esc(p.titulo)}<small>${esc(ESTADOS_MISSAO[p.meta.status] || '')}</small></span></a></li>`).join('')}</ul></div>` : ''}
+            ${inicioOn('personagens') && pers.length ? `<div class="quadro-bloco"><h3>Personagens recentes</h3><ul>${pers.slice(0, 4).map(c => `<li><a href="#/registro/${esc(c.id)}"><span class="gl">♜</span><span>${esc(c.nome)}<small>${esc([c.dados.Raca, c.dados.Classe].filter(Boolean).join(' · '))}</small></span></a></li>`).join('')}</ul></div>` : ''}
+            ${inicioOn('rascunhos') && meus.length ? `<div class="quadro-bloco"><h3>Seus rascunhos</h3><ul>${meus.map(p => `<li><a href="#/editar/${esc(p.id)}"><span class="gl">✎</span><span>${esc(p.titulo || 'Sem título')}<small>continuar editando</small></span></a></li>`).join('')}</ul></div>` : ''}
+            ${inicioOn('tags') && todasTags.length ? `<div class="quadro-bloco"><h3>Tags</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${todasTags.map(t => `<button class="filtro ${S.tag === t ? 'on' : ''}" data-acao="tag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
         </aside></div>`;
     return { html, ativo: 'mural' };
 }
@@ -566,7 +598,7 @@ async function vRegistros() {
             <div style="margin-top:12px">${carimboStatus(d)}</div>
             <div class="sub" style="margin-top:8px">por ${esc(perfil(c.dono_id).nome)}${c.publico ? '' : ' · privada'}</div></a>`;
     };
-    const html = `<div class="cab-vista"><div><h1>Registros</h1><p>Os dossiês dos personagens de Verden Af.</p></div>
+    const html = `<div class="cab-vista"><div><h1>Registros</h1><p>Os dossiês dos personagens de Verden.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="importar-ficha">Importar dossiê (.json)</button>
         <a class="btn btn-primario" href="#/registro-novo">Novo registro</a></div></div>
         <input type="file" id="arq-ficha" accept=".json,application/json" hidden>
@@ -686,7 +718,7 @@ async function vAvisos() {
     const jogo = await blocoAvisosJogo().catch(() => '');
     const item = n => {
         const de = n.de_id ? perfil(n.de_id) : { nome: 'Alguém', avatar: null };
-        const href = n.post_id ? `#/post/${n.post_id}` : (n.tipo === 'recado' ? `#/perfil/${S.me.id}/recados` : (n.de_id ? `#/perfil/${n.de_id}` : '#/'));
+        const href = String(n.tipo || '').startsWith('virtudes:') ? `#/registro/${n.tipo.split(':')[1]}` : n.tipo === 'virtudes' ? `#/jogador/${S.me.id}` : n.post_id ? `#/post/${n.post_id}` : (n.tipo === 'recado' ? `#/perfil/${S.me.id}/recados` : (n.de_id ? `#/perfil/${n.de_id}` : '#/'));
         return `<a class="aviso ${n.lida ? '' : 'nova'}" href="${esc(href)}">${avatarHtml(de, 'av-m')}<span class="aviso-txt"><b>${esc(de.nome)}</b> ${esc(n.texto)}<small>${quando(n.criado)}</small></span></a>`;
     };
     const html = `<div class="cab-vista"><div><h1>Avisos</h1><p>Respostas, reações, pagamentos recebidos e sessões para confirmar.</p></div></div>
@@ -719,11 +751,12 @@ async function vPerfil(id, aba) {
             ${(r.autor_id === S.me.id || id === S.me.id || ehMestre()) ? `<div class="acoes"><button class="link-suave" data-acao="apagar-recado" data-id="${esc(r.id)}">Apagar</button></div>` : ''}</div></div>`; }).join('') : vazio('O mural está vazio', 'Seja o primeiro a deixar um recado.')}</div>`;
     else corpo = seguidoresLista.length ? seguidoresLista.map(a => `<a class="membro" href="#/perfil/${esc(a.id)}">${avatarHtml(a, 'av-m')}<div class="info"><b>${esc(a.nome)}</b><div style="color:var(--claro-2);font-size:.95rem">${esc(a.titulo || '')}</div></div></a>`).join('') : vazio('Ninguém segue ainda', eu ? 'Publique e participe para ganhar seguidores.' : 'Seja o primeiro a seguir.');
     const aventura = await blocoAventureiro(p, st).catch(() => '');
-    const html = `<article class="perfil-amino">
+    const html = `<article class="perfil-amino" ${p.destaque ? `data-dest="${esc(p.destaque)}"` : ''}>
             <div class="perfil-banner" ${bg(p.banner)}></div>
-            <div class="perfil-cab">${avatarHtml(p, 'av-g')}
-                <div class="perfil-id"><h1>${esc(p.nome)}<span class="papel-etiqueta">${p.papel === 'mestre' ? 'Mestre' : 'Jogador'}</span></h1>
-                    <div class="titulo">${esc(p.titulo || (p.papel === 'mestre' ? 'Mestre de Verden Af' : 'Viajante de Verden'))}</div></div>
+            <div class="perfil-cab"><span class="av-moldura m-${esc(p.moldura || 'simples')}">${avatarHtml(p, 'av-g')}</span>
+                <div class="perfil-id"><h1>${p.brasao ? `<span class="brasao" aria-hidden="true">${esc(String(p.brasao).slice(0, 4))}</span>` : ''}${esc(p.nome)}<span class="papel-etiqueta">${p.papel === 'mestre' ? 'Mestre' : 'Jogador'}</span></h1>
+                    <div class="titulo">${esc(p.titulo || (p.papel === 'mestre' ? 'Mestre de Verden' : 'Viajante de Verden'))}</div>
+                    ${p.frase ? `<q class="perfil-frase">${esc(p.frase)}</q>` : ''}</div>
                 <div class="perfil-acoes"><a class="btn" href="#/jogador/${esc(id)}">🎲 Dados de jogo</a>${eu ? '<button class="btn" data-acao="editar-perfil">Editar perfil</button>'
                     : `<button class="btn btn-seguir ${segue ? 'seguindo' : 'btn-primario'}" data-acao="seguir" data-id="${esc(id)}">${segue ? 'Seguindo' : 'Seguir'}</button>`}</div></div>
             <div class="perfil-stats"><div><b>${st.posts}</b><span>posts</span></div><div><b>${st.seguidores}</b><span>seguidores</span></div><div><b>${st.seguindo}</b><span>seguindo</span></div><div><b>${st.pontos}</b><span>pontos</span></div></div>
@@ -735,7 +768,7 @@ async function vPerfil(id, aba) {
         </article>
         <div class="abas-inicio" style="margin-top:22px">${tab('posts', 'Posts', meus.length)}${tab('personagens', 'Personagens', fichas.length)}${tab('recados', 'Recados', recados.length)}${tab('seguidores', 'Seguidores', seguidoresLista.length)}</div>
         ${corpo}`;
-    return { html, ativo: eu ? '' : 'mesa', estreita: true };
+    return { html, ativo: eu ? '' : 'mesa', estreita: true, depois() { if (eu) conquistaNivel(id, st.nivel.n); } };
 }
 async function vMembros() {
     const dados = await dadosSociais();
@@ -750,7 +783,7 @@ async function vMembros() {
         <div class="mc-stats"><span><b>${st.seguidores}</b> seguidores</span><span><b>${st.pontos}</b> pontos</span></div>
         <div class="mc-acoes">${p.id !== S.me.id ? `<button class="btn btn-peq btn-seguir ${segs.has(p.id) ? 'seguindo' : 'btn-primario'}" data-acao="seguir" data-id="${esc(p.id)}">${segs.has(p.id) ? 'Seguindo' : 'Seguir'}</button>` : '<a class="btn btn-peq" href="#/perfil/' + esc(p.id) + '">Meu perfil</a>'}
             ${ehMestre() && p.id !== S.me.id ? `<button class="btn btn-peq" data-acao="papel" data-id="${esc(p.id)}" data-v="${p.papel === 'mestre' ? 'jogador' : 'mestre'}">${p.papel === 'mestre' ? 'Tornar jogador' : 'Tornar Mestre'}</button><button class="btn btn-peq btn-perigo" data-acao="suspender" data-id="${esc(p.id)}">Suspender</button>` : ''}</div></div>`;
-    return { ativo: 'mesa', html: `<div class="cab-vista"><div><h1>Comunidade</h1><p>Quem faz parte de Verden Af, dos mais ativos aos recém-chegados.</p></div></div>
+    return { ativo: 'mesa', html: `<div class="cab-vista"><div><h1>Comunidade</h1><p>Quem faz parte de Verden, dos mais ativos aos recém-chegados.</p></div></div>
         ${pend.length && ehMestre() ? `<h2 class="sec-titulo" style="margin-top:0">Aguardando aprovação</h2>${pend.map(linhaPend).join('')}<h2 class="sec-titulo">Membros</h2>` : ''}
         <div class="grade-membros">${ok.map(card).join('')}</div>` };
 }
@@ -824,7 +857,7 @@ const ACOES = {
         await API.apagarRecado(el.dataset.id); rotear();
     },
     'menu-mais'() {
-        const m = abrirModal(`<h2>Mais</h2><div class="menu-mais"><a href="#/config">⚙ Configurações</a><a href="#/registros">♜ Personagens</a><a href="#/cronicas">✎ Crônicas</a><a href="#/mapa">⌖ Mapa</a><a href="#/contratos">⚔ Contratos</a><a href="#/loja">⚖ Loja</a><a href="#/ranking">♛ Ranking</a><a href="#/caderno">☰ Caderno</a><a href="#/conquistas">★ Conquistas</a><a href="#/galeria">✦ Galeria</a><a href="#/sistemas">⚙ Sistemas</a><a href="#/tomo">☾ Tomo</a><a href="#/membros">☉ Comunidade</a><a href="#/busca">✦ Buscar</a><a href="#/perfil/${esc(S.me.id)}">Meu perfil</a><button data-acao="sair">Sair</button></div>`);
+        const m = abrirModal(`<h2>Mais</h2><div class="menu-mais"><a href="#/config">⚙ Configurações</a>${ehMestre() ? '<a href="#/forja">⚒️ Forja</a><a href="#/concessoes">🎁 Concessões</a><a href="#/bestiario">👹 Bestiário</a>' : ''}<a href="#/registros">♜ Personagens</a><a href="#/cronicas">✎ Crônicas</a><a href="#/mapa">⌖ Mapa</a><a href="#/contratos">⚔ Contratos</a><a href="#/loja">⚖ Loja</a><a href="#/ranking">♛ Ranking</a><a href="#/batalha">⚔️ Batalha</a><a href="#/mesa">🛡️ Combate</a><a href="#/agenda">📅 Agenda</a><a href="#/guilda">⛨ Guilda</a><a href="#/favoritos">☆ Favoritos</a><a href="#/caderno">☰ Caderno</a><a href="#/conquistas">★ Conquistas</a><a href="#/galeria">✦ Galeria</a><a href="#/sistemas">⚙ Sistemas</a><a href="#/tomo">☾ Tomo</a><a href="#/membros">☉ Comunidade</a><a href="#/busca">✦ Buscar</a><a href="#/perfil/${esc(S.me.id)}">Meu perfil</a><button data-acao="sair">Sair</button></div>`);
         m.onclick = e => { if (e.target.closest('a,button') || e.target.id === 'modal') fecharModal(); };
     },
     'reiniciar-demo'() { confirmar('Reiniciar demonstração?', 'Os posts, fichas e comentários de teste voltam ao começo. Nada disso afeta a rede real.', 'Reiniciar', true).then(ok => { if (ok) { API.reiniciar(); location.hash = '#/'; location.reload(); } }); },
@@ -877,18 +910,32 @@ const ACOES = {
     async suspender(el) { if (await confirmar('Suspender este membro?', 'Ele volta para a sala de espera e deixa de ver a mesa.', 'Suspender', true)) { await API.gerenciarMembro(el.dataset.id, { aprovado: false }); rotear(); } },
     async papel(el) { await API.gerenciarMembro(el.dataset.id, { papel: el.dataset.v }); toast('Papel alterado'); rotear(); },
     'editar-perfil'() {
-        const m = S.me;
+        const m = S.me, sug = ['Sobrevivente da Sessão 12', 'Aprendiz de Controle Arcano', 'Caçador de Rumores', 'Lâmina de Aluguel', 'Guardião da Clave'];
+        const dest = Object.keys(DESTAQUES).map(k => `<button type="button" class="pf-cor ${(m.destaque || 'ouro') === k ? 'sel' : ''}" data-acao="pf-cor" data-v="${k}" style="--c:${DESTAQUES[k][0]}" title="${DESTAQUES[k][2]}" aria-label="${DESTAQUES[k][2]}"></button>`).join('');
+        const caps = Object.keys(CAPAS).map(k => `<button type="button" class="pf-capa" data-acao="pf-capa" data-v="${k}" style="background-image:url('${capaPerfil(k)}')" title="${CAPAS[k][2]}" aria-label="Capa ${CAPAS[k][2]}"></button>`).join('');
         abrirModal(`<h2>Editar perfil</h2>
             <div class="campo"><label for="pf-nome">Nome</label><input type="text" id="pf-nome" value="${esc(m.nome)}" maxlength="40"></div>
-            <div class="campo"><label for="pf-titulo">Título</label><input type="text" id="pf-titulo" value="${esc(m.titulo || '')}" maxlength="40" placeholder="Ex: Sobrevivente da Sessão 12"></div>
+            <div class="campo"><label for="pf-titulo">Título</label><input type="text" id="pf-titulo" value="${esc(m.titulo || '')}" maxlength="40" placeholder="Ex: Sobrevivente da Sessão 12">
+                <div class="pf-sug">${sug.map(t => `<button type="button" class="chip" data-acao="pf-sug" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+            <div class="campo"><label for="pf-frase">Frase do personagem</label><input type="text" id="pf-frase" value="${esc(m.frase || '')}" maxlength="90" placeholder="Uma frase que aparece no seu perfil"></div>
             <div class="campo"><label for="pf-bio">Biografia</label><textarea id="pf-bio" maxlength="400">${esc(m.bio || '')}</textarea></div>
-            <div class="campo"><label for="pf-banner">Banner do perfil</label><input type="file" id="pf-banner" accept="image/*"></div>
+            <div class="campo"><label>Moldura da foto</label><div class="pf-molduras" id="pf-molduras" data-v="${esc(m.moldura || 'simples')}">${Object.entries(MOLDURAS).map(([k, n]) => `<button type="button" class="chip pf-mold ${(m.moldura || 'simples') === k ? 'sel' : ''}" data-acao="pf-mold" data-v="${k}">${n}</button>`).join('')}</div></div>
+            <div class="campo"><label>Brasão ao lado do nome</label><div class="pf-brasoes" id="pf-brasoes" data-v="${esc(m.brasao || '')}">${BRASOES.map(b => `<button type="button" class="chip pf-bras ${(m.brasao || '') === b ? 'sel' : ''}" data-acao="pf-bras" data-v="${b}">${b || 'Nenhum'}</button>`).join('')}</div></div>
+            <div class="campo"><label>Cor de destaque</label><div class="pf-cores" id="pf-cores" data-v="${esc(m.destaque || 'ouro')}">${dest}</div></div>
+            <div class="campo"><label>Capa pronta</label><div class="pf-capas" id="pf-capas" data-v="">${caps}</div><p class="dica">Ou envie sua própria imagem abaixo.</p></div>
+            <div class="campo"><label for="pf-banner">Banner do perfil (imagem)</label><input type="file" id="pf-banner" accept="image/*"></div>
             <div class="campo"><label for="pf-av">Foto</label><input type="file" id="pf-av" accept="image/*"><p class="dica">A foto é reduzida automaticamente.</p></div>
             <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="salvar-perfil">Salvar</button></div>`);
     },
+    'pf-mold'(el) { const c = $('#pf-molduras'); c.dataset.v = el.dataset.v; c.querySelectorAll('.pf-mold').forEach(b => b.classList.toggle('sel', b === el)); },
+    'pf-bras'(el) { const c = $('#pf-brasoes'); c.dataset.v = el.dataset.v; c.querySelectorAll('.pf-bras').forEach(b => b.classList.toggle('sel', b === el)); },
+    'pf-sug'(el) { $('#pf-titulo').value = el.dataset.v; },
+    'pf-cor'(el) { const c = $('#pf-cores'); c.dataset.v = el.dataset.v; c.querySelectorAll('.pf-cor').forEach(b => b.classList.toggle('sel', b === el)); },
+    'pf-capa'(el) { const c = $('#pf-capas'); c.dataset.v = el.dataset.v; c.querySelectorAll('.pf-capa').forEach(b => b.classList.toggle('sel', b === el)); },
     'fechar-modal'() { fecharModal(); },
     async 'salvar-perfil'() {
-        const patch = { nome: $('#pf-nome').value.trim() || S.me.nome, titulo: $('#pf-titulo').value.trim(), bio: $('#pf-bio').value.trim() };
+        const patch = { nome: $('#pf-nome').value.trim() || S.me.nome, titulo: $('#pf-titulo').value.trim(), frase: $('#pf-frase').value.trim(), bio: $('#pf-bio').value.trim(), destaque: $('#pf-cores').dataset.v || 'ouro', moldura: $('#pf-molduras').dataset.v || 'simples', brasao: $('#pf-brasoes').dataset.v || '' };
+        const capa = $('#pf-capas').dataset.v; if (capa) patch.banner = capaPerfil(capa);
         const f = $('#pf-av').files[0];
         try {
             if (f) { toast('Enviando foto…'); patch.avatar = await API.enviarImagem(f, 400); }
