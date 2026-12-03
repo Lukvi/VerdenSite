@@ -155,7 +155,7 @@ function vazio(titulo, texto, acao) {
 const GRUPOS = [
     { id: 'inicio', gl: '⌂', nome: 'Início', itens: [['inicio', 'Início', '#/'], ['avisos', 'Avisos', '#/avisos'], ['favoritos', 'Favoritos', '#/favoritos'], ['comunidade', 'Comunidade', '#/membros'], ['ranking', 'Ranking', '#/ranking'], ['conquistas', 'Conquistas', '#/conquistas'], ['busca', 'Buscar', '#/busca']] },
     { id: 'meu', gl: '♜', nome: 'Meu personagem', itens: [['jogador', 'Meu jogador', '#/jogador'], ['personagens', 'Personagens', '#/registros'], ['caderno', 'Caderno', '#/caderno']] },
-    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['galeria', 'Galeria', '#/galeria']] },
+    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['linha-do-tempo', 'Linha do tempo', '#/linha-do-tempo'], ['galeria', 'Galeria', '#/galeria']] },
     { id: 'jogo', gl: '⚔️', nome: 'Jogo', itens: [['batalha', 'Batalha', '#/batalha'], ['mesa-combate', 'Combate', '#/mesa'], ['agenda', 'Agenda', '#/agenda'], ['contratos', 'Contratos', '#/contratos'], ['guilda', 'Guilda', '#/guilda']] },
     { id: 'loja', gl: '⚖', nome: 'Loja', itens: [['loja', 'Loja', '#/loja']], desk: true },
     { id: 'mestre', gl: '👑', nome: 'Mestre', mestre: true, desk: true, itens: [['forja', 'Forja', '#/forja'], ['concessoes', 'Concessões', '#/concessoes'], ['bestiario', 'Bestiário', '#/bestiario']] }
@@ -341,6 +341,7 @@ async function rotear(silencioso) {
         else if (a === 'ranking') r = await vRanking(b);
         else if (a === 'caderno') r = await vCaderno(b);
         else if (a === 'conquistas') r = await vConquistas(b);
+        else if (a === 'linha-do-tempo') r = await vLinhaTempo();
         else if (a === 'galeria') r = await vGaleria();
         else if (a === 'wiki') r = await vWiki(b);
         else if (a === 'cronicas') r = await vCronicas();
@@ -592,7 +593,7 @@ async function vRegistros() {
     const minhas = todas.filter(c => c.dono_id === S.me.id), outras = todas.filter(c => c.dono_id !== S.me.id);
     const card = c => {
         const d = c.dados || {};
-        return `<a class="cartao-ficha papel" href="#/registro/${esc(c.id)}">${avatarFicha(c)}
+        return `<a class="cartao-ficha carta papel" href="#/registro/${esc(c.id)}">${avatarFicha(c)}
             <h3>${esc(c.nome)}</h3><div class="sub">${esc(d.Apelido ? `“${d.Apelido}”` : (d.Titulo || ''))}</div>
             <div class="linha-chips">${[d.Raca, d.Classe].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
             <div style="margin-top:12px">${carimboStatus(d)}</div>
@@ -744,7 +745,7 @@ async function vPerfil(id, aba) {
     const tab = (k, nome, n) => `<a class="aba-i ${aba === k ? 'on' : ''}" href="#/perfil/${esc(id)}/${k}">${nome} <small>${n}</small></a>`;
     let corpo;
     if (aba === 'posts') corpo = meus.length ? `<div class="lista-posts">${meus.map(x => cartaoPost(x, { reac, coms })).join('')}</div>` : vazio('Nenhum post ainda', eu ? 'Publique o primeiro para ele aparecer aqui.' : 'Quando publicar, os posts aparecem aqui.', eu ? '<a class="btn btn-primario" href="#/novo">Criar post</a>' : '');
-    else if (aba === 'personagens') corpo = fichas.length ? `<div class="grade-cards">${fichas.map(c => `<a class="cartao-ficha papel" href="#/registro/${esc(c.id)}">${avatarFicha(c)}<h3>${esc(c.nome)}</h3><div class="sub">${esc([(c.dados || {}).Raca, (c.dados || {}).Classe].filter(Boolean).join(' · '))}</div></a>`).join('')}</div>` : vazio('Nenhum personagem', eu ? 'Registre o seu primeiro personagem.' : 'Ainda não registrou personagens.', eu ? '<a class="btn btn-primario" href="#/registro-novo">Novo registro</a>' : '');
+    else if (aba === 'personagens') corpo = fichas.length ? `<div class="grade-cards">${fichas.map(c => `<a class="cartao-ficha carta papel" href="#/registro/${esc(c.id)}">${avatarFicha(c)}<h3>${esc(c.nome)}</h3><div class="sub">${esc([(c.dados || {}).Raca, (c.dados || {}).Classe].filter(Boolean).join(' · '))}</div></a>`).join('')}</div>` : vazio('Nenhum personagem', eu ? 'Registre o seu primeiro personagem.' : 'Ainda não registrou personagens.', eu ? '<a class="btn btn-primario" href="#/registro-novo">Novo registro</a>' : '');
     else if (aba === 'recados') corpo = `<div class="form-coment"><textarea id="novo-recado" maxlength="400" placeholder="${eu ? 'Deixe um recado no seu próprio mural…' : 'Deixe um recado para ' + esc(p.nome) + '…'}" aria-label="Novo recado"></textarea>
         <div><button class="btn btn-primario" data-acao="enviar-recado" data-id="${esc(id)}">Deixar recado</button></div></div>
         <div style="margin-top:14px">${recados.length ? recados.map(r => { const a = perfil(r.autor_id); return `<div class="coment">${avatarHtml(a, 'av-p')}<div class="conteudo"><div class="quem"><a href="#/perfil/${esc(a.id)}"><b>${esc(a.nome)}</b></a><small>${quando(r.criado)}</small></div><div class="txt">${mdInline(r.texto)}</div>

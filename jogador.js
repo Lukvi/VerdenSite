@@ -91,7 +91,7 @@ async function vJogador(id, aba) {
 
     const extrato = await extratoHtml(p).catch(() => '');
     aba = ['perfil', 'economia', 'magia', 'atividades', 'historico', 'social'].includes(aba) ? aba : 'perfil';
-    const abas = [['perfil', '🧬', 'Perfil'], ['economia', '💰', 'Economia'], ['magia', '📖', 'Magia'], ['atividades', '⚒️', 'Atividades'], ['historico', '📜', 'Histórico'], ['social', '🎭', 'Social']];
+    const abas = [['perfil', '🧬', 'Perfil'], ['economia', '💰', 'Economia'], ['magia', '📖', 'Magia'], ['atividades', '⚒️', 'Profissões'], ['historico', '📜', 'Histórico'], ['social', '🎭', 'Social']];
     const navAbas = `<nav class="abas-inicio painel-abas" aria-label="Seções do painel">${abas.map(a => `<a class="aba-i ${aba === a[0] ? 'on' : ''}" href="#/jogador/${esc(id)}/${a[0]}">${a[1]} ${a[2]}</a>`).join('')}</nav>`;
     const cabJog = `<article class="jog-cab papel">${avatarHtml(p, 'av-g')}
             <div><h2>${esc(p.nome)}</h2><div class="meta">${d.id_jogador ? `<span>ID ${esc(d.id_jogador)}</span>` : ''}${d.status ? `<span class="${on ? 'on-linha' : 'off-linha'}">${on ? '🟢 Online' : '🔴 Offline (protegido)'}</span>` : ''}
@@ -108,7 +108,7 @@ async function vJogador(id, aba) {
             ${eu ? `<div class="barra-acoes"><a class="btn btn-primario" href="#/loja">🛍️ Comprar na loja</a><button class="btn" data-acao="pagar-jogador">💸 Pagar jogador</button><a class="btn" href="#/ranking">🏆 Rankings</a></div>` : ''}</section>` : ''}${inv}${extrato}`;
     else if (aba === 'magia') corpo = `${grim}${eu ? '<p><a class="btn btn-primario" href="#/loja/grimorio">🔮 Aprender habilidades</a></p>' : ''}`;
     else if (aba === 'historico') corpo = await historicoHtml(p, eu);
-    else if (aba === 'atividades') corpo = `${prof}<section class="jog-sec"><h2>Procurar, pescar, minerar, criar</h2><p class="dica">Essas atividades dependem de canal, cooldown e da cena em andamento, então continuam no Discord (/painel → Atividades). O que você ganha nelas aparece aqui sozinho: itens no inventário, XP e nível no perfil.</p></section>`;
+    else if (aba === 'atividades') corpo = await profissoesHtml(pv, eu, id);
     else {
         let todos = []; try { todos = await API.botTodos(); } catch (e) { }
         const on2 = todos.filter(x => x.dados.status === 'ONLINE'), off2 = todos.filter(x => x.dados.status === 'OFFLINE');
@@ -134,10 +134,11 @@ document.addEventListener('input', ev => {
 function dono(did) { return Array.from(S.perfis.values()).find(x => (x.discord_id || x.id) === did); }
 function cartaoPJ(c) {
     const o = dono(c.discord_id);
-    return `<a class="cartao-ficha papel" href="#/pj/${encodeURIComponent(c.id)}">${avatarHtml({ avatar: c.avatar, nome: c.nome }, 'av-p')}
+    const tier = (+c.msgs || 0) >= 1000 ? 'ouro' : (+c.msgs || 0) >= 300 ? 'prata' : (+c.msgs || 0) >= 50 ? 'bronze' : 'comum';
+    return `<a class="cartao-ficha carta papel" data-tier="${tier}" href="#/pj/${encodeURIComponent(c.id)}"><span class="carta-selo" title="Experiência de interpretação">${tier === 'comum' ? 'Novo' : tier}</span>${avatarHtml({ avatar: c.avatar, nome: c.nome }, 'av-p')}
         <h3>${esc(c.nome)}</h3>
         <div class="sub">${numPt(c.msgs)} mensagens${c.ultimo ? ' · ativo ' + quando(c.ultimo) : ''}</div>
-        <div class="sub" style="margin-top:8px">por ${esc(o ? o.nome : 'alguém')}</div></a>`;
+        <div class="carta-por">por ${esc(o ? o.nome : 'alguém')}</div></a>`;
 }
 async function secaoPJ() {
     let r;
@@ -160,10 +161,10 @@ async function vPJ(id) {
     const sec = [['aparencia', 'Aparência'], ['personalidade', 'Personalidade'], ['historia', 'História'], ['objetivo', 'Objetivo']]
         .filter(([k]) => (f[k] || '').trim()).map(([k, t]) => `<section class="jog-sec"><h2>${t}</h2><p style="white-space:pre-wrap">${esc(f[k])}</p></section>`).join('');
     const html = `<div class="migalhas"><a href="#/registros">Personagens</a> / ${esc(c.nome)}</div>
-        <article class="jog-cab papel">${avatarHtml({ avatar: c.avatar, nome: c.nome }, 'av-g')}
+        <article class="jog-cab papel carta-cab">${avatarHtml({ avatar: c.avatar, nome: c.nome }, 'av-g')}
             <div><h2>${esc(c.nome)}</h2><div class="meta"><span>por ${o ? `<a href="#/perfil/${esc(o.id)}">${esc(o.nome)}</a>` : 'alguém'}</span>
-            <span>${numPt(c.msgs)} mensagens</span>${c.ultimo ? `<span>ativo ${quando(c.ultimo)}</span>` : ''}</div></div></article>
-        ${priv ? (sec || `<p class="dica">${meu ? 'A ficha está vazia. Edite pelo painel do bot, na aba Personagens.' : 'Ficha vazia.'}</p>`)
+            <span>${numPt(c.msgs)} mensagens</span>${c.ultimo ? `<span>ativo ${quando(c.ultimo)}</span>` : ''}</div>${priv && (meu || ehMestre()) ? `<div class="barra-acoes"><button class="btn btn-peq" data-acao="pj-editar" data-id="${esc(c.id)}">✏️ Editar ficha e diário</button></div>` : ''}</div></article>
+        ${priv ? (sec || `<p class="dica">${meu || ehMestre() ? 'A ficha está vazia. Use “Editar ficha” acima.' : 'Ficha vazia.'}</p>`)
             + (priv.diario ? `<section class="jog-sec"><h2>Diário <small>${priv.diario_em ? 'escrito ' + quando(priv.diario_em) : ''}</small></h2><div class="diario-pj papel"><p style="white-space:pre-wrap">${esc(priv.diario)}</p></div></section>` : '')
             : '<p class="dica">🔒 A ficha e o diário aparecem só para o dono do personagem e para o Mestre.</p>'}`;
     return { html, ativo: 'personagens', estreita: true };
@@ -187,3 +188,20 @@ async function painelDiagnostico() {
         `<li class="${m.tem_dados ? 'ok' : 'falha'}"><span class="diag-i">${m.tem_dados ? '✓' : '✗'}</span><span><b>${esc(m.nome)}</b><small>${m.discord_id ? 'Discord ID ' + esc(m.discord_id) : 'sem Discord ID no perfil'}${m.tem_dados ? '' : ' · sem dados do bot'}</small></span></li>`).join('')}</ul></details>` : '';
     return `<section class="diag papel"><h2>Estado da ligação com o bot</h2><ul class="diag-lista">${itens.join('')}</ul>${membros}</section>`;
 }
+
+Object.assign(ACOES_EDITOR, {
+    async 'pj-editar'(el) {
+        const id = el.dataset.id, priv = await API.botPersonagemPriv(id) || {}, f = priv.ficha || {};
+        const campo = (k, t, n, l) => `<label>${t}<textarea id="pj-${k}" maxlength="${n}" rows="${l}">${esc(f[k] || '')}</textarea></label>`;
+        abrirModal(`<h2>Editar ficha</h2>${campo('aparencia', 'Aparência', 500, 3)}${campo('personalidade', 'Personalidade', 400, 3)}${campo('historia', 'História', 1000, 5)}${campo('objetivo', 'Objetivo', 300, 2)}
+            <label>Diário<textarea id="pj-diario" maxlength="3000" rows="5">${esc(priv.diario || '')}</textarea></label>
+            <p class="dica">Vale no Discord também. No Discord pode levar até um minuto para refletir.</p>
+            <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="pj-salvar" data-id="${esc(id)}">Salvar</button></div>`);
+    },
+    async 'pj-salvar'(el) {
+        const v = {}; ['aparencia', 'personalidade', 'historia', 'objetivo', 'diario'].forEach(k => v[k] = $('#pj-' + k).value);
+        el.disabled = true; toast('Falando com o bot…');
+        try { const r = await API.editarPersonagem(el.dataset.id, v); fecharModal(); toast(r.resultado || 'Salvo'); } catch (e) { el.disabled = false; throw e; }
+        await rotear(true);
+    },
+});

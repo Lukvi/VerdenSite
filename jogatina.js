@@ -344,38 +344,6 @@ async function proximaSessaoHtml() {
 /* =====================================================
    GUILDA  (#/guilda/<nome>)
    ===================================================== */
-async function vGuilda(nome) {
-    if (!nome) {
-        const todos = await API.botTodos(), m = new Map();
-        todos.forEach(x => { const g = x.dados.guilda; if (g) { const o = m.get(g.nome) || { nome: g.nome, tag: g.tag, n: 0 }; o.n++; m.set(g.nome, o); } });
-        const minha = (todos.find(x => x.discord_id === meuDid()) || { dados: {} }).dados.guilda;
-        if (minha) { location.replace('#/guilda/' + encodeURIComponent(minha.nome)); return { ativo: 'guilda', html: carregando() }; }
-        return { ativo: 'guilda', estreita: true, html: `<div class="cab-vista"><div><h1>Guildas</h1><p>As guildas de Verden.</p></div></div>${m.size ? Array.from(m.values()).map(g => `<a class="res-item" href="#/guilda/${encodeURIComponent(g.nome)}"><span>${esc(g.nome)}${g.tag ? ` [${esc(g.tag)}]` : ''}</span><small>${g.n} jogador${g.n > 1 ? 'es' : ''} no site</small></a>`).join('') : vazio('Nenhuma guilda ainda', 'Crie uma no Discord com /guilda.')}` };
-    }
-    const g = await API.guilda(nome);
-    const voltar = '<a class="btn" href="#/ranking/guildas">Ranking de guildas</a>';
-    if (!g) return { ativo: 'guilda', estreita: true, html: `<div class="cab-vista"><div><h1>${esc(nome)}</h1></div>${voltar}</div>${vazio('Dados da guilda ainda não chegaram', 'O bot envia a guilda a cada minuto. Se continuar vazio, confira se o bot foi reiniciado com os arquivos novos.')}` };
-    const pessoaPorDid = new Map(Array.from(S.perfis.values()).filter(p => p.discord_id).map(p => [String(p.discord_id), p]));
-    const jog = (g.membros || []).filter(m => m.tipo === 'jogador'), pers = (g.membros || []).filter(m => m.tipo !== 'jogador');
-    const ic = { 'Líder': '👑', 'Oficial': '🛡️', 'Membro': '🔹' };
-    const nivPct = g.xp_prox ? Math.min(100, g.xp / g.xp_prox * 100) : 100;
-    const linhaM = m => { const p = pessoaPorDid.get(String(m.id)) || (API.modo !== 'real' ? S.perfis.get(String(m.id)) : null);
-        const nm = esc(m.nome || (p && p.nome) || 'Jogador'); return `<li class="gl-membro">${p ? avatarHtml(p, 'av-pp') : '<span class="av-pp av-vazio"></span>'}${p ? `<a href="#/jogador/${esc(p.id)}">${nm}</a>` : nm}<span class="etq">${ic[m.cargo] || ''} ${esc(m.cargo || 'Membro')}</span></li>`; };
-    const mis = ((g.missoes && g.missoes.itens) || g.missoes || []);
-    const html = `<div class="cab-vista"><div><h1>${esc(g.nome)}${g.tag ? ` <span class="etq">${esc(g.tag)}</span>` : ''} ${estrelaHtml('guilda', g.nome, g.nome, '#/guilda/' + encodeURIComponent(g.nome))}</h1><p>${esc(g.lema || '')}</p></div>${voltar}</div>
-        <section class="jog-tiles">
-            <div class="jog-tile"><small>Nível da guilda</small><b>${g.nivel || 1}</b>${barraJ(nivPct, 'xp')}<small>${g.xp_prox ? `${numPt(g.xp)} / ${numPt(g.xp_prox)} XP` : 'nível máximo'}</small></div>
-            <div class="jog-tile"><small>Cofre</small><b>💰 ${numPt(g.cofre)}</b><small>Mønters</small></div>
-            <div class="jog-tile"><small>Membros</small><b>${(g.membros || []).length} / ${g.limite || '—'}</b>${barraJ(g.limite ? (g.membros || []).length / g.limite * 100 : 0, 'xp')}<small>vagas da guilda</small></div></section>
-        ${g.descricao ? `<section class="jog-sec"><h2>Sobre</h2><p>${esc(g.descricao)}</p></section>` : ''}
-        <section class="jog-sec"><h2>Missões da semana</h2>${mis.length ? mis.map(m => `<div class="gl-missao ${m.concluida ? 'feita' : ''}"><div><b>${m.concluida ? '✅ ' : ''}${esc(m.texto)}</b><small>${numPt(m.atual)} / ${numPt(m.meta)} · ✨ ${numPt(m.xp)} XP${m.cofre ? ` · 💰 ${numPt(m.cofre)} no cofre` : ''}</small></div>${barraJ(m.meta ? m.atual / m.meta * 100 : 0, 'xp')}</div>`).join('') : '<p class="dica">Sem missões no momento.</p>'}</section>
-        <section class="jog-sec"><h2>Jogadores <small>${jog.length}</small></h2><ul class="gl-membros">${jog.map(linhaM).join('') || '<li class="dica">Ninguém.</li>'}</ul>
-            ${pers.length ? `<h2>Personagens <small>${pers.length}</small></h2><ul class="gl-membros">${pers.map(m => `<li class="gl-membro"><span class="av-pp av-vazio"></span>${esc(m.nome || 'Personagem')}<span class="etq">${esc(m.cargo || 'Membro')}</span></li>`).join('')}</ul>` : ''}</section>
-        ${(g.historico || []).length ? `<section class="jog-sec"><h2>Movimentos do cofre</h2><ul class="rol-hist">${g.historico.slice().reverse().slice(0, 8).map(h => `<li>${esc(h.quem_nome || h.quem || 'Alguém')} · ${esc(h.tipo)}${h.valor ? ` · 💰 ${numPt(h.valor)}` : ''} <small>${quando(h.ts)}</small></li>`).join('')}</ul></section>` : ''}
-        ${g.atualizado ? `<p class="dica">Atualizado ${quando(g.atualizado)}</p>` : ''}`;
-    return { ativo: 'guilda', estreita: true, html };
-}
-
 /* =====================================================
    HISTÓRICO  (aba do painel do jogador)
    ===================================================== */

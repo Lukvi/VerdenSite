@@ -9,6 +9,16 @@ const RANK_ATRIBUTOS = [
     { k: 'elemento', nome: 'Manipulação de Elemento', ic: '🔥', desc: 'Domínio sobre Vento, Magma, Gelo e outras forças.' },
     { k: 'mental', nome: 'Resistência Mental', ic: '🧠', desc: 'Fortitude contra medo, ilusões e o Distortion.' }
 ];
+const RANK_VIS = {
+    energia: { cor: '#3b82c4', curto: 'Energia', d: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1' },
+    forca: { cor: '#c97a1e', curto: 'Força', d: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10' },
+    tecnica: { cor: '#8a8f9c', curto: 'Técnica', d: 'M5 19L17 7M14 5h5v5M19 19L7 7M10 5H5v5' },
+    estamina: { cor: '#c0392b', curto: 'Estamina', d: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z' },
+    destreza: { cor: '#3a9a6a', curto: 'Destreza', d: 'M13 3L5 14h6l-1 7 8-11h-6z' },
+    elemento: { cor: '#d9531e', curto: 'Elemento', d: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z' },
+    mental: { cor: '#8d6bc4', curto: 'Mente', d: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z' }
+};
+const rankIcone = (k, tam = 22) => `<svg class="rk-ic" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${RANK_VIS[k].d}"/></svg>`;
 const RANK_PONTOS_INICIAIS = 7, RANK_MAX_INICIAL = 4, RANK_MAX_JOGADOR = 9, RANK_MAX_MESTRE = 10, RANK_SOMA_MAX = 70;
 /* do mais alto ao mais baixo: [rank, soma mínima, mínimo em todas, mínimo alto, quantas no mínimo alto, texto das exigências] */
 const RANK_TABELA = [
@@ -52,13 +62,14 @@ function rankDiferenca(a, b) {
 }
 
 /* Roda de 7 pontas (radar). Anel pontilhado = limite humano (9). */
-function rankRoda(at, tam = 260) {
-    const c = tam / 2, R = tam / 2 - 34, n = RANK_ATRIBUTOS.length;
+function rankRoda(at, tam = 320) {
+    const c = tam / 2, R = tam / 2 - 62, n = RANK_ATRIBUTOS.length;
     const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * v / 10; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
     const poli = v => RANK_ATRIBUTOS.map((_, i) => pt(i, v).map(x => x.toFixed(1)).join(',')).join(' ');
     const dados = RANK_ATRIBUTOS.map((a, i) => pt(i, +at[a.k] || 0).map(x => x.toFixed(1)).join(',')).join(' ');
-    const eixos = RANK_ATRIBUTOS.map((a, i) => { const [x, y] = pt(i, 10), [lx, ly] = pt(i, 11.8); return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rk-eixo"/><text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" class="rk-emoji">${a.ic}</text>`; }).join('');
-    return `<svg class="rk-roda" viewBox="0 0 ${tam} ${tam}" role="img" aria-label="Roda das 7 virtudes">
+    const eixos = RANK_ATRIBUTOS.map((a, i) => { const [x, y] = pt(i, 10), [lx, ly] = pt(i, 12.4); const cos = Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n); const anc = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
+        return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rk-eixo"/><text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anc}" class="rk-rotulo" style="fill:${RANK_VIS[a.k].cor}">${RANK_VIS[a.k].curto}</text>`; }).join('');
+    return `<svg class="rk-roda" viewBox="0 ${tam * 0.06} ${tam} ${tam * 0.88}" role="img" aria-label="Roda das 7 virtudes">
         <polygon points="${poli(10)}" class="rk-anel"/><polygon points="${poli(5)}" class="rk-anel"/><polygon points="${poli(9)}" class="rk-anel rk-lim"/>
         ${eixos}<polygon points="${dados}" class="rk-area"/>${RANK_ATRIBUTOS.map((a, i) => { const [x, y] = pt(i, +at[a.k] || 0); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="rk-pt"/>`; }).join('')}</svg>`;
 }
@@ -74,8 +85,9 @@ function rankLinhas(id, r, eu) {
         const pips = Array.from({ length: 10 }, (_, i) => `<i class="${i < base ? 'on' : i < v ? 'novo' : ''} ${i === 8 ? 'lim' : ''}"></i>`).join('');
         const mais = eu && sobra > 0 && v < pool.lim && soma < RANK_SOMA_MAX;
         const vant = v >= 5 && !p ? `<button class="btn btn-peq rk-vant" data-acao="rk-vant" data-k="${a.k}" title="Vantagem de virtude: 2d20, o maior. Só se o narrador confirmar. Não vale em ataques, esquivas e bloqueios comuns.">🎲 Vantagem</button>` : '';
-        return `<div class="rk-linha"><div class="rk-nome"><span aria-hidden="true">${a.ic}</span><div><b>${esc(a.nome)}</b><small>${esc(a.desc)}</small></div></div>
-            <div class="rk-pips" aria-label="${v} de 10">${pips}</div><b class="rk-val">${v}${base === 10 ? ' ✦' : ''}</b>
+        return `<div class="rk-linha" style="--vc:${RANK_VIS[a.k].cor}"><div class="rk-topo"><span class="rk-icone">${rankIcone(a.k)}</span><b class="rk-nm">${esc(a.nome)}</b><b class="rk-val">${v}${base === 10 ? ' ✦' : ''}</b></div>
+            <small class="rk-desc">${esc(a.desc)}</small>
+            <div class="rk-pips" aria-label="${v} de 10">${pips}</div>
             ${eu || vant ? `<div class="rk-mm">${vant}${eu ? `<button class="btn btn-peq" data-acao="rk-menos" data-id="${esc(id)}" data-k="${a.k}" ${p > 0 ? '' : 'disabled'} aria-label="Tirar ponto de ${esc(a.nome)}">−</button><button class="btn btn-peq" data-acao="rk-mais" data-id="${esc(id)}" data-k="${a.k}" ${mais ? '' : 'disabled'} aria-label="Pôr ponto em ${esc(a.nome)}">+</button>` : ''}</div>` : ''}</div>`;
     }).join('');
 }
@@ -170,7 +182,7 @@ Object.assign(ACOES_EDITOR, {
     'rk-editar'(el) {
         const id = el.dataset.id, r = RK.cache[id] || rankPadrao();
         abrirModal(`<h2>Editar virtudes</h2><p class="dica">Você pode liberar o 10 (transcendência). A soma não passa de ${RANK_SOMA_MAX}.</p>
-            <div class="rk-edit">${RANK_ATRIBUTOS.map(a => `<label>${a.ic} ${esc(a.nome)}<input type="number" data-rk="${a.k}" min="0" max="10" value="${+r.atributos[a.k] || 0}"></label>`).join('')}
+            <div class="rk-edit">${RANK_ATRIBUTOS.map(a => `<label>${esc(a.nome)}<input type="number" data-rk="${a.k}" min="0" max="10" value="${+r.atributos[a.k] || 0}"></label>`).join('')}
             <label>Pontos livres do jogador (de nível/história)<input type="number" id="rk-livres" min="0" max="200" value="${r.livres}"></label></div>
             <div class="modal-acoes"><button class="btn" data-acao="fechar-modal">Cancelar</button><button class="btn btn-primario" data-acao="rk-editar-ok" data-id="${esc(id)}">Salvar</button></div>`);
     },

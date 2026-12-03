@@ -669,15 +669,69 @@
             const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre anuncia no Discord.');
             d.avisosfila.push({ id: uid(), tipo: a.tipo || 'aviso', titulo: String(a.titulo).slice(0, 120), texto: String(a.texto || '').slice(0, 600), link: a.link || null, criado: agora(), enviado: false }); gravarDB(d);
         },
+        /* ---- Guildas e profissões (Demo: espelha as regras do bot) ---- */
+        _gx(d) {
+            if (!d.guildasx) {
+                d.guildasx = {};
+                Object.entries(d.bot || {}).forEach(([id, r]) => {
+                    const g = r.publico.guilda; if (!g) return;
+                    const G = d.guildasx[g.nome] = d.guildasx[g.nome] || { nome: g.nome, tag: g.tag || '', descricao: 'Guilda de demonstração, com dados de exemplo.', lema: 'Juntos, mais longe.', cor: '#8E44AD', lider: '', cofre: 640, membros: [], historico: [{ ts: agora(), quem: 'Alguém da guilda', tipo: 'deposito', valor: 100 }] };
+                    G.membros.push({ tipo: 'jogador', id, nome: (d.users.find(u => u.id === id) || {}).nome || 'Jogador', cargo: g.cargo || 'Membro' });
+                    if (g.cargo === 'Líder') G.lider = id;
+                });
+                Object.values(d.guildasx).forEach(G => { if (!G.lider && G.membros[0]) { G.lider = G.membros[0].id; G.membros[0].cargo = 'Líder'; } });
+            }
+            d.convitesx = d.convitesx || [];
+            return d.guildasx;
+        },
+        _gsync(d) {
+            Object.values(d.bot || {}).forEach(r => { delete r.publico.guilda; });
+            Object.values(d.guildasx).forEach(G => G.membros.filter(m => m.tipo === 'jogador').forEach(m => { const r = d.bot[m.id]; if (r) r.publico.guilda = { nome: G.nome, tag: G.tag, cargo: m.cargo, membros: G.membros.length }; }));
+            Object.entries(d.bot || {}).forEach(([id, r]) => { r.publico.convites = d.convitesx.filter(c => c.alvo === id).map(c => ({ id: c.id, guilda: c.guilda, expira: c.expira })); });
+        },
         async guilda(nome) {
-            const d = lerDB(), mem = Object.entries(d.bot || {}).filter(([, r]) => r.publico.guilda && r.publico.guilda.nome === nome);
-            if (!mem.length) return null;
-            const g0 = mem[0][1].publico.guilda, xp = 420 + mem.length * 35;
-            return { nome, tag: g0.tag || '', descricao: 'Guilda de demonstração, com dados de exemplo.', lema: 'Juntos, mais longe.', nivel: 2, xp: xp - 300, xp_prox: 600, cofre: 640, limite: 30,
-                membros: mem.map(([id, r], i) => ({ tipo: 'jogador', id, nome: (d.users.find(u => u.id === id) || {}).nome || 'Jogador', cargo: r.publico.guilda.cargo || (i ? 'Membro' : 'Líder') })),
-                missoes: [{ id: 'dep', tipo: 'diaria', texto: 'Depositar Mønters no cofre', meta: 200, atual: 120, xp: 50, cofre: 0, concluida: false },
-                    { id: 'enc', tipo: 'semanal', texto: 'Entregar encomendas da semana', meta: 3, atual: 3, xp: 80, cofre: 120, concluida: true }],
-                historico: [{ ts: agora(), quem: 'Alguém da guilda', tipo: 'deposito', valor: 100 }], atualizado: agora() };
+            const d = lerDB(), G = this._gx(d)[nome]; if (!G) return null;
+            return Object.assign({}, G, { nivel: 2, xp: 120 + G.membros.length * 35, xp_prox: 600, limite: 30,
+                missoes: [{ id: 'dep', tipo: 'diaria', texto: 'Depositar Mønters no cofre', meta: 200, atual: 120, xp: 50, cofre: 0, concluida: false }, { id: 'enc', tipo: 'semanal', texto: 'Entregar encomendas da semana', meta: 3, atual: 3, xp: 80, cofre: 120, concluida: true }], atualizado: agora() });
+        },
+        async guildasTodas() { const d = lerDB(); return Object.values(this._gx(d)).map(G => ({ nome: G.nome, tag: G.tag, n: G.membros.length })); },
+        async guildaPriv(nome) {
+            const d = lerDB(), me = this._me(d), G = this._gx(d)[nome]; if (!G) return null;
+            if (me.papel !== 'mestre' && !G.membros.some(m => m.id === me.id)) return null;
+            return { membros: G.membros.filter(m => m.tipo === 'jogador').map(m => { const r = d.bot[m.id] || { publico: {}, privado: {} }, p = r.publico; return { id: m.id, hp: p.hp_atual, hp_max: p.hp_total, monters: (r.privado || {}).monters, nivel: p.nivel, profissao: p.profissao, status: p.status, reputacao: (p.reputacao || {}).titulo, honra: (p.honra || {}).titulo }; }) };
+        },
+        async meusConvites() { const d = lerDB(), me = this._me(d); this._gx(d); return d.convitesx.filter(c => c.alvo === me.id); },
+        async pedidoGuilda(tipo, x) {
+            const d = lerDB(), me = this._me(d), gx = this._gx(d), E = m => { throw new Error(m); };
+            const minha = Object.values(gx).find(G => G.membros.some(m => m.id === me.id));
+            const staff = me.papel === 'mestre' && x.guilda, G = staff ? gx[x.guilda] : minha;
+            const cargo = G && ((G.membros.find(m => m.id === me.id) || {}).cargo), lider = staff || cargo === 'Líder', gerente = lider || cargo === 'Oficial';
+            const reg = d.bot[me.id], aviso = (alvo, texto) => d.notificacoes.push({ id: uid(), user_id: alvo, de_id: me.id, tipo: 'guilda', post_id: null, texto, lida: false, criado: agora() });
+            let msg = 'Feito.';
+            if (tipo === 'profissao_trocar') { const nomes = { ferreiro: '⚒️ Ferreiro', minerador: '⛏️ Minerador', lenhador: '🪓 Lenhador', alquimista: '⚗️ Alquimista', cacador: '🏹 Caçador', pescador: '🎣 Pescador', cozinheiro: '🍲 Cozinheiro', joalheiro: '💍 Joalheiro', herborista: '🌿 Herborista', escriba: '✒️ Escriba' }; if (!nomes[x.profissao]) E('Profissão desconhecida.'); const L = reg.privado.profissoes = reg.privado.profissoes || []; L.forEach(q => q.ativa = false); let q = L.find(z => z.chave === x.profissao); if (!q) { q = { chave: x.profissao, nome: nomes[x.profissao], nivel: 1, xp: 0, xp_prox: 12, max: 15 }; L.push(q); } q.ativa = true; reg.publico.profissao = { nome: nomes[x.profissao], nivel: q.nivel }; msg = `Agora você é ${nomes[x.profissao]}.`; }
+            else if (tipo === 'profissao_sair') { delete reg.publico.profissao; (reg.privado.profissoes || []).forEach(q => q.ativa = false); msg = 'Você saiu da profissão. Seus níveis ficam guardados.'; }
+            else if (tipo === 'guilda_criar') {
+                if (minha) E('Você já está em uma guilda.'); const nome = String(x.nome || '').trim(); if (nome.length < 3) E('O nome deve ter de 3 a 30 caracteres.'); if (!/^[A-Za-z0-9]{2,5}$/.test(String(x.tag || ''))) E('A tag deve ter de 2 a 5 letras ou números.'); if (gx[nome]) E('Já existe uma guilda com esse nome ou essa tag.');
+                gx[nome] = { nome, tag: String(x.tag).toUpperCase(), descricao: String(x.descricao || '').slice(0, 300) || 'Sem descrição ainda.', lema: String(x.lema || '').slice(0, 80), cor: '#8E44AD', lider: me.id, cofre: 0, membros: [{ tipo: 'jogador', id: me.id, nome: me.nome, cargo: 'Líder' }], historico: [] }; msg = `Guilda ${nome} criada. Você é o Líder.`;
+            } else if (tipo === 'guilda_aceitar') {
+                const c = d.convitesx.find(k => k.id === x.convite_id && k.alvo === me.id); if (!c) E('Esse convite não existe mais.'); if (minha) E('Você já está em uma guilda.');
+                gx[c.guilda].membros.push({ tipo: 'jogador', id: me.id, nome: me.nome, cargo: 'Membro' }); d.convitesx = d.convitesx.filter(k => k.alvo !== me.id); msg = `Você entrou na guilda ${c.guilda}.`;
+            } else if (tipo === 'guilda_recusar') { d.convitesx = d.convitesx.filter(k => k.id !== x.convite_id); msg = 'Convite recusado.'; }
+            else {
+                if (!G) E('Você não está em uma guilda.');
+                const alvoC = x.alvo && (G.membros.find(m => m.id === x.alvo) || {}).cargo;
+                if (tipo === 'guilda_editar') { if (!lider) E('Só o Líder edita a guilda.'); const nome = String(x.nome || G.nome).trim(); if (nome.length < 3) E('O nome deve ter de 3 a 30 caracteres.'); if (nome !== G.nome && gx[nome]) E('Já existe outra guilda com esse nome ou tag.'); delete gx[G.nome]; Object.assign(G, { nome, tag: String(x.tag || G.tag).toUpperCase(), descricao: String(x.descricao || '').slice(0, 300) || 'Sem descrição ainda.', lema: String(x.lema || '').slice(0, 80), cor: x.cor || G.cor }); gx[nome] = G; msg = 'Guilda atualizada.'; }
+                else if (tipo === 'guilda_dissolver') { if (!lider) E('Só o Líder dissolve a guilda.'); delete gx[G.nome]; msg = `A guilda ${G.nome} foi dissolvida.`; }
+                else if (tipo === 'guilda_convidar') { if (!gerente) E('Só o Líder e os Oficiais convidam.'); if (Object.values(gx).some(k => k.membros.some(m => m.id === x.alvo))) E('Essa pessoa já está em uma guilda.'); if (d.convitesx.some(c => c.alvo === x.alvo && c.guilda === G.nome)) E('Essa pessoa já tem um convite pendente da sua guilda.'); d.convitesx.push({ id: uid(), guilda: G.nome, alvo: x.alvo, expira: new Date(Date.now() + 864e5).toISOString() }); aviso(x.alvo, `${me.nome} convidou você para a guilda ${G.nome}.`); msg = 'Convite enviado.'; }
+                else if (tipo === 'guilda_sair') { if (cargo === 'Líder') E('O Líder não pode sair: passe a liderança ou dissolva a guilda.'); G.membros = G.membros.filter(m => m.id !== me.id); msg = `Você saiu da guilda ${G.nome}.`; }
+                else if (tipo === 'guilda_expulsar') { if (!alvoC) E('Essa pessoa não está na guilda.'); if (x.alvo === G.lider) E('O Líder não pode ser expulso.'); if (!(lider || (cargo === 'Oficial' && alvoC === 'Membro'))) E('Oficiais só expulsam Membros.'); G.membros = G.membros.filter(m => m.id !== x.alvo); aviso(x.alvo, `Você foi removido da guilda ${G.nome}.`); msg = 'Membro removido da guilda.'; }
+                else if (tipo === 'guilda_cargo') { if (!lider) E('Só o Líder faz isso.'); if (!alvoC || x.alvo === G.lider || !['Oficial', 'Membro'].includes(x.cargo)) E('Cargo inválido.'); G.membros.find(m => m.id === x.alvo).cargo = x.cargo; msg = `Cargo alterado para ${x.cargo}.`; }
+                else if (tipo === 'guilda_lider') { if (!lider) E('Só o Líder faz isso.'); if (!alvoC) E('Essa pessoa não está na guilda.'); G.membros.forEach(m => { if (m.id === G.lider) m.cargo = 'Oficial'; if (m.id === x.alvo) m.cargo = 'Líder'; }); G.lider = x.alvo; msg = 'Liderança transferida.'; }
+                else if (tipo === 'guilda_depositar') { const v = Math.floor(+x.valor); if (!(v > 0)) E('Valor inválido.'); if ((reg.privado.monters || 0) < v) E('Saldo insuficiente.'); reg.privado.monters -= v; G.cofre += v; G.historico.push({ ts: agora(), quem: me.nome, tipo: 'deposito', valor: v }); msg = `${v} Mønters depositados no cofre.`; }
+                else if (tipo === 'guilda_sacar') { if (!gerente) E('Só o Líder e os Oficiais sacam do cofre.'); const v = Math.floor(+x.valor); if (!(v > 0)) E('Valor inválido.'); if (!lider && v > 500) E('Oficiais podem sacar no máximo 500 Mønters por vez.'); if (G.cofre < v) E('O cofre não tem esse valor.'); G.cofre -= v; reg.privado.monters = (reg.privado.monters || 0) + v; G.historico.push({ ts: agora(), quem: me.nome, tipo: 'saque', valor: v }); msg = `${v} Mønters sacados do cofre.`; }
+                else E('Tipo de pedido desconhecido.');
+            }
+            this._gsync(d); gravarDB(d); return { resultado: msg };
         },
         async historico(did) {
             const d = lerDB(), me = this._me(d); if (did !== me.id && me.papel !== 'mestre') return [];
@@ -698,6 +752,13 @@
                 membros: me.papel === 'mestre' ? d.users.filter(u => u.aprovado).map(u => ({ nome: u.nome, discord_id: u.id, tem_dados: !!(d.bot || {})[u.id] })) : null };
         },
         async botPersonagens() { return { lista: (lerDB().bot_pjs || []).map(x => ({ id: x.id, discord_id: x.discord_id, nome: x.nome, avatar: x.avatar, msgs: x.msgs, ultimo: x.ultimo })) }; },
+        async editarPersonagem(id, v) {
+            const d = lerDB(), me = this._me(d), x = (d.bot_pjs || []).find(y => y.id === id);
+            if (!x) throw new Error('Personagem não encontrado.'); if (x.discord_id !== me.id && me.papel !== 'mestre') throw new Error('Só o dono do personagem (ou o Mestre) edita a ficha.');
+            x.ficha = { aparencia: v.aparencia || '', personalidade: v.personalidade || '', historia: v.historia || '', objetivo: v.objetivo || '' };
+            if ('diario' in v) { x.diario = v.diario || null; x.diario_em = v.diario ? agora() : null; }
+            gravarDB(d); return { resultado: 'Ficha atualizada.' };
+        },
         async botPersonagemPriv(id) {
             const d = lerDB(), me = this._me(d), x = (d.bot_pjs || []).find(y => y.id === id);
             if (!x || (x.discord_id !== me.id && me.papel !== 'mestre')) return null;
@@ -1037,6 +1098,14 @@
         async limparFaixa(area) { this._ok(await this.sb.from('site_faixas').delete().eq('area', area)); return this.faixas(); },
         async anunciar(a) { this._jog(await this.sb.from('site_avisos').insert({ tipo: a.tipo || 'aviso', titulo: String(a.titulo).slice(0, 120), texto: String(a.texto || '').slice(0, 600), link: a.link || null })); },
         async guilda(nome) { const r = await this.sb.from('bot_guildas').select('dados,atualizado').eq('nome', nome).maybeSingle(); if (r.error || !r.data) return null; return Object.assign({}, r.data.dados, { atualizado: r.data.atualizado }); },
+        async guildasTodas() { const r = await this.sb.from('bot_guildas').select('nome,dados'); return r.error ? [] : r.data.map(x => ({ nome: x.nome, tag: x.dados.tag, n: (x.dados.membros || []).length })); },
+        async guildaPriv(nome) { const r = await this.sb.from('bot_guildas_priv').select('dados').eq('nome', nome).maybeSingle(); return r.error || !r.data ? null : r.data.dados; },
+        async meusConvites() { const me = this._me; if (!me.discord_id) return []; const r = await this.botJogador(me); return ((r && r.publico && r.publico.convites) || []).map(c => Object.assign({ alvo: me.discord_id }, c)); },
+        async pedidoGuilda(tipo, dados) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo, discord_id: me.discord_id, dados }).select().single());
+            return this.esperarPedido(r);
+        },
         async historico(did) { const r = await this.sb.from('bot_historico').select('tipo,texto,criado').eq('discord_id', did).order('criado', { ascending: false }).limit(80); return r.error ? [] : r.data; },
         async botTodos() {
             const [a, b] = await Promise.all([this.sb.from('bot_publico').select('discord_id,dados'), this.sb.from('profiles').select('id,discord_id')]);
@@ -1066,6 +1135,11 @@
             const r = await this.sb.from('bot_personagens').select('*').order('ultimo', { ascending: false, nullsFirst: false });
             if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) return { semTabelas: true, lista: [] }; throw new Error(traduzir(r.error)); }
             return { lista: r.data || [] };
+        },
+        async editarPersonagem(id, v) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo: 'personagem_editar', discord_id: me.discord_id, dados: Object.assign({ personagem_id: id }, v) }).select().single());
+            return this.esperarPedido(r);
         },
         async botPersonagemPriv(id) {
             const r = await this.sb.from('bot_personagens_priv').select('ficha,diario,diario_em').eq('id', id).maybeSingle();
