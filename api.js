@@ -624,6 +624,18 @@
             const p = reg.publico; p.xp += valor; while (p.xp >= p.xp_prox) { p.xp -= p.xp_prox; p.nivel += 1; } p.pct = Math.round(p.xp / p.xp_prox * 1000) / 10; gravarDB(d);
             return { resultado: `+${valor} XP (nível ${p.nivel}).` };
         },
+        async darReputacao(userId, valor, motivo) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
+            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
+            valor = Math.trunc(+valor || 0); if (!valor || Math.abs(valor) > 1000) throw new Error('O valor precisa estar entre 1 e 1000.');
+            const r = reg.publico.reputacao = reg.publico.reputacao || { total: 0, titulo: 'Desconhecido' }; r.total = Math.max(0, r.total + valor); gravarDB(d); return { resultado: `${valor > 0 ? '+' : ''}${valor} de reputação (total ${r.total}).` };
+        },
+        async darHonra(userId, valor, motivo) {
+            const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre faz isso.');
+            const reg = (d.bot || {})[userId]; if (!reg) throw new Error('Este jogador ainda não tem dados no bot.');
+            valor = Math.trunc(+valor || 0); if (!valor || Math.abs(valor) > 500) throw new Error('O valor precisa estar entre 1 e 500.');
+            const h = reg.publico.honra = reg.publico.honra || { total: 0, titulo: 'Anônimo' }, antes = h.total; h.total = Math.max(0, h.total + valor); gravarDB(d); return { resultado: `${h.total - antes > 0 ? '+' : ''}${h.total - antes} de honra (total ${h.total}).` };
+        },
         async bestiario() { const d = lerDB(); if (this._me(d).papel !== 'mestre') return []; return (d.bestiario || []).slice().sort((a, b) => a.nome.localeCompare(b.nome)); },
         async salvarCriatura(c) {
             const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe no bestiário.');
@@ -659,6 +671,8 @@
             if (i >= 0) { d.favoritos.splice(i, 1); gravarDB(d); return false; }
             d.favoritos.push({ user_id: me.id, tipo: f.tipo, ref: f.ref, titulo: String(f.titulo).slice(0, 120), link: f.link, criado: agora() }); gravarDB(d); return true;
         },
+        async relacoes() { const d = lerDB(); return d.relacoes || { nos: [], arestas: [] }; },
+        async salvarRelacoes(v) { const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre edita as relações.'); d.relacoes = v; gravarDB(d); return v; },
         async faixas() { const d = lerDB(); return d.faixas || {}; },
         async salvarFaixa(area, f) {
             const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre muda as faixas.');
@@ -720,7 +734,7 @@
             else {
                 if (!G) E('Você não está em uma guilda.');
                 const alvoC = x.alvo && (G.membros.find(m => m.id === x.alvo) || {}).cargo;
-                if (tipo === 'guilda_editar') { if (!lider) E('Só o Líder edita a guilda.'); const nome = String(x.nome || G.nome).trim(); if (nome.length < 3) E('O nome deve ter de 3 a 30 caracteres.'); if (nome !== G.nome && gx[nome]) E('Já existe outra guilda com esse nome ou tag.'); delete gx[G.nome]; Object.assign(G, { nome, tag: String(x.tag || G.tag).toUpperCase(), descricao: String(x.descricao || '').slice(0, 300) || 'Sem descrição ainda.', lema: String(x.lema || '').slice(0, 80), cor: x.cor || G.cor }); gx[nome] = G; msg = 'Guilda atualizada.'; }
+                if (tipo === 'guilda_editar') { if (!lider) E('Só o Líder edita a guilda.'); const nome = String(x.nome || G.nome).trim(); if (nome.length < 3) E('O nome deve ter de 3 a 30 caracteres.'); if (nome !== G.nome && gx[nome]) E('Já existe outra guilda com esse nome ou tag.'); delete gx[G.nome]; Object.assign(G, { nome, tag: String(x.tag || G.tag).toUpperCase(), descricao: String(x.descricao || '').slice(0, 300) || 'Sem descrição ainda.', lema: String(x.lema || '').slice(0, 80), cor: x.cor || G.cor }); ['icone_url', 'banner_url'].forEach(c => { if (c in x) { const v = String(x[c] || '').trim(); if (v && !/^https:\/\/\S{1,490}$/.test(v)) E('O link da imagem precisa começar com https:// e não ter espaços.'); G[c] = v; } }); gx[nome] = G; msg = 'Guilda atualizada.'; }
                 else if (tipo === 'guilda_dissolver') { if (!lider) E('Só o Líder dissolve a guilda.'); delete gx[G.nome]; msg = `A guilda ${G.nome} foi dissolvida.`; }
                 else if (tipo === 'guilda_convidar') { if (!gerente) E('Só o Líder e os Oficiais convidam.'); if (Object.values(gx).some(k => k.membros.some(m => m.id === x.alvo))) E('Essa pessoa já está em uma guilda.'); if (d.convitesx.some(c => c.alvo === x.alvo && c.guilda === G.nome)) E('Essa pessoa já tem um convite pendente da sua guilda.'); d.convitesx.push({ id: uid(), guilda: G.nome, alvo: x.alvo, expira: new Date(Date.now() + 864e5).toISOString() }); aviso(x.alvo, `${me.nome} convidou você para a guilda ${G.nome}.`); msg = 'Convite enviado.'; }
                 else if (tipo === 'guilda_sair') { if (cargo === 'Líder') E('O Líder não pode sair: passe a liderança ou dissolva a guilda.'); G.membros = G.membros.filter(m => m.id !== me.id); msg = `Você saiu da guilda ${G.nome}.`; }
@@ -752,6 +766,34 @@
                 membros: me.papel === 'mestre' ? d.users.filter(u => u.aprovado).map(u => ({ nome: u.nome, discord_id: u.id, tem_dados: !!(d.bot || {})[u.id] })) : null };
         },
         async botPersonagens() { return { lista: (lerDB().bot_pjs || []).map(x => ({ id: x.id, discord_id: x.discord_id, nome: x.nome, avatar: x.avatar, msgs: x.msgs, ultimo: x.ultimo })) }; },
+        /* ---- Leilão (Demo) ---- */
+        async leiloes() {
+            const d = lerDB(); d.leiloes = d.leiloes || [];
+            d.leiloes.forEach(a => { if (a.estado === 'aberto' && new Date(a.termina) <= new Date()) { a.estado = a.lance_atual ? 'vendido' : 'sem_lance'; } });
+            gravarDB(d); return d.leiloes.slice().sort((x, y) => new Date(y.criado) - new Date(x.criado));
+        },
+        async pedidoLeilao(tipo, x) {
+            const d = lerDB(), me = this._me(d), E = m => { throw new Error(m); }; d.leiloes = d.leiloes || []; const reg = d.bot[me.id]; if (!reg) E('Seu personagem do bot não existe na demonstração.');
+            let msg = 'Feito.';
+            if (tipo === 'leilao_criar') {
+                const q = Math.floor(+x.qtd || 1), p = Math.floor(+x.preco), h = +x.horas || 24; if (!x.item || !(p >= 1) || ![1, 6, 12, 24, 48].includes(h)) E('Confira os dados do leilão.');
+                const it = (reg.privado.itens || []).find(i => i.nome === x.item); if (!it || it.qtd < q) E(`Você não tem ${q}× ${x.item} no inventário.`);
+                it.qtd -= q; reg.privado.itens = reg.privado.itens.filter(i => i.qtd > 0);
+                d.leiloes.push({ id: uid(), vendedor_id: me.id, vendedor_did: me.id, vendedor_nome: me.nome, item: x.item, qtd: q, preco_inicial: p, lance_atual: 0, lance_id: null, lance_did: null, lance_nome: null, termina: new Date(Date.now() + h * 36e5).toISOString(), estado: 'aberto', criado: agora() });
+                msg = `Leilão aberto: ${q}× ${x.item}, lance inicial ${p} Mønters, por ${h}h.`;
+            } else {
+                const a = d.leiloes.find(z => z.id === x.id); if (!a || a.estado !== 'aberto') E('Esse leilão já acabou.');
+                if (tipo === 'leilao_cancelar') { if (a.vendedor_id !== me.id && me.papel !== 'mestre') E('Só quem criou (ou o Mestre) cancela.'); if (a.lance_atual && me.papel !== 'mestre') E('Já existe lance: não dá mais para cancelar.'); a.estado = 'cancelado'; const dono = d.bot[a.vendedor_id]; const it = dono.privado.itens.find(i => i.nome === a.item); if (it) it.qtd += a.qtd; else dono.privado.itens.push({ nome: a.item, qtd: a.qtd }); msg = 'Leilão cancelado. O item voltou para o inventário.'; }
+                else {
+                    if (a.vendedor_id === me.id) E('Você não pode dar lance no seu próprio leilão.'); if (a.lance_id === me.id) E('O maior lance já é seu.');
+                    const v = Math.floor(+x.valor), min = a.lance_atual ? a.lance_atual + Math.max(1, Math.floor(a.lance_atual / 20)) : a.preco_inicial;
+                    if (!(v >= min)) E(`O lance mínimo agora é ${min} Mønters.`); if ((reg.privado.monters || 0) < v) E('Saldo insuficiente.');
+                    reg.privado.monters -= v; if (a.lance_id && d.bot[a.lance_id]) d.bot[a.lance_id].privado.monters += a.lance_atual;
+                    a.lance_atual = v; a.lance_id = me.id; a.lance_did = me.id; a.lance_nome = me.nome; msg = `Lance de ${v} Mønters aceito em ${a.qtd}× ${a.item}.`;
+                }
+            }
+            gravarDB(d); return { resultado: msg };
+        },
         async editarPersonagem(id, v) {
             const d = lerDB(), me = this._me(d), x = (d.bot_pjs || []).find(y => y.id === id);
             if (!x) throw new Error('Personagem não encontrado.'); if (x.discord_id !== me.id && me.papel !== 'mestre') throw new Error('Só o dono do personagem (ou o Mestre) edita a ficha.');
@@ -1062,6 +1104,8 @@
         async darItem(userId, nome, qtd) { return this._pedidoMestre('dar_item', { user_id: userId, nome, qtd }); },
         async darMonters(userId, valor) { return this._pedidoMestre('dar_moneters', { user_id: userId, valor }); },
         async darXp(userId, valor) { return this._pedidoMestre('dar_xp', { user_id: userId, valor }); },
+        async darReputacao(userId, valor, motivo) { return this._pedidoMestre('dar_reputacao', { user_id: userId, valor, motivo }); },
+        async darHonra(userId, valor, motivo) { return this._pedidoMestre('dar_honra', { user_id: userId, valor, motivo }); },
         async bestiario() { const r = await this.sb.from('bestiario').select('*').order('nome'); return r.error ? [] : r.data; },
         async salvarCriatura(c) {
             const row = { nome: c.nome, dados: c.dados };
@@ -1090,6 +1134,8 @@
             if (data && data.length) { this._jog(await this.sb.from('favoritos').delete().match(q)); return false; }
             this._jog(await this.sb.from('favoritos').insert(Object.assign({ titulo: String(f.titulo).slice(0, 120), link: f.link }, q))); return true;
         },
+        async relacoes() { const r = await this.sb.from('site_relacoes').select('dados').eq('id', 'mesa').maybeSingle(); return (!r.error && r.data && r.data.dados) || { nos: [], arestas: [] }; },
+        async salvarRelacoes(v) { this._ok(await this.sb.from('site_relacoes').upsert({ id: 'mesa', dados: v, atualizado: new Date().toISOString() })); return v; },
         async faixas() { const r = await this.sb.from('site_faixas').select('area,imagem,titulo,texto,ate'); const o = {}; if (!r.error) (r.data || []).forEach(x => { o[x.area] = x; }); return o; },
         async salvarFaixa(area, f) {
             this._ok(await this.sb.from('site_faixas').upsert({ area, imagem: f.imagem || '', titulo: String(f.titulo || '').slice(0, 80), texto: String(f.texto || '').slice(0, 400), ate: f.ate || null, atualizado: new Date().toISOString() }));
@@ -1135,6 +1181,12 @@
             const r = await this.sb.from('bot_personagens').select('*').order('ultimo', { ascending: false, nullsFirst: false });
             if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) return { semTabelas: true, lista: [] }; throw new Error(traduzir(r.error)); }
             return { lista: r.data || [] };
+        },
+        async leiloes() { const r = await this.sb.from('leilao').select('*').order('criado', { ascending: false }).limit(200); return r.error ? [] : r.data; },
+        async pedidoLeilao(tipo, dados) {
+            const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');
+            const r = this._ped(await this.sb.from('bot_pedidos').insert({ tipo, discord_id: me.discord_id, dados }).select().single());
+            return this.esperarPedido(r);
         },
         async editarPersonagem(id, v) {
             const me = this._me; if (!me.discord_id) throw new Error('Seu perfil não tem Discord ligado.');

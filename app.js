@@ -155,10 +155,10 @@ function vazio(titulo, texto, acao) {
 const GRUPOS = [
     { id: 'inicio', gl: '⌂', nome: 'Início', itens: [['inicio', 'Início', '#/'], ['avisos', 'Avisos', '#/avisos'], ['favoritos', 'Favoritos', '#/favoritos'], ['comunidade', 'Comunidade', '#/membros'], ['ranking', 'Ranking', '#/ranking'], ['conquistas', 'Conquistas', '#/conquistas'], ['busca', 'Buscar', '#/busca']] },
     { id: 'meu', gl: '♜', nome: 'Meu personagem', itens: [['jogador', 'Meu jogador', '#/jogador'], ['personagens', 'Personagens', '#/registros'], ['caderno', 'Caderno', '#/caderno']] },
-    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['linha-do-tempo', 'Linha do tempo', '#/linha-do-tempo'], ['galeria', 'Galeria', '#/galeria']] },
+    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['linha-do-tempo', 'Linha do tempo', '#/linha-do-tempo'], ['relacoes', 'Relações', '#/relacoes'], ['galeria', 'Galeria', '#/galeria']] },
     { id: 'jogo', gl: '⚔️', nome: 'Jogo', itens: [['batalha', 'Batalha', '#/batalha'], ['mesa-combate', 'Combate', '#/mesa'], ['agenda', 'Agenda', '#/agenda'], ['contratos', 'Contratos', '#/contratos'], ['guilda', 'Guilda', '#/guilda']] },
-    { id: 'loja', gl: '⚖', nome: 'Loja', itens: [['loja', 'Loja', '#/loja']], desk: true },
-    { id: 'mestre', gl: '👑', nome: 'Mestre', mestre: true, desk: true, itens: [['forja', 'Forja', '#/forja'], ['concessoes', 'Concessões', '#/concessoes'], ['bestiario', 'Bestiário', '#/bestiario']] }
+    { id: 'loja', gl: '⚖', nome: 'Loja', itens: [['loja', 'Loja', '#/loja'], ['leilao', 'Leilão', '#/leilao']], desk: true },
+    { id: 'mestre', gl: '👑', nome: 'Mestre', mestre: true, desk: true, itens: [['painel-mestre', 'Painel', '#/painel-mestre'], ['forja', 'Forja', '#/forja'], ['concessoes', 'Concessões', '#/concessoes'], ['bestiario', 'Bestiário', '#/bestiario']] }
 ];
 const grupoDe = ativo => GRUPOS.find(g => g.itens.some(x => x[0] === ativo));
 function contadorDe(id) {
@@ -338,9 +338,12 @@ async function rotear(silencioso) {
         else if (a === 'mapa') r = await vMapa(b);
         else if (a === 'contratos') r = await vContratos(b);
         else if (a === 'loja') r = await vLoja(b);
+        else if (a === 'leilao') r = await vLeilao(b);
         else if (a === 'ranking') r = await vRanking(b);
         else if (a === 'caderno') r = await vCaderno(b);
         else if (a === 'conquistas') r = await vConquistas(b);
+        else if (a === 'relacoes') r = await vRelacoes();
+        else if (a === 'painel-mestre') r = await vPainelMestre();
         else if (a === 'linha-do-tempo') r = await vLinhaTempo();
         else if (a === 'galeria') r = await vGaleria();
         else if (a === 'wiki') r = await vWiki(b);

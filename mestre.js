@@ -57,7 +57,9 @@ async function vConcessoes() {
     <section class="jog-sec"><div class="campo"><label for="cc-quem">Jogador</label><select id="cc-quem">${ps.map(x => `<option value="${esc(x.id)}" ${x.id === _ccQuem ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div>
         <div class="jog-tiles cc-tiles"><div class="jog-tile"><small>Vida</small><b>${numPt(d.hp_atual || 0)} / ${numPt(d.hp_total || 0)}</b>${barraJ(hpPct, 'hp ' + (hpPct <= 25 ? 'perigo' : hpPct <= 50 ? 'aviso' : ''))}</div>
             <div class="jog-tile"><small>Nível ${d.nivel || 1}</small><b>${numPt(d.xp || 0)} XP</b></div>
-            <div class="jog-tile"><small>Mønters</small><b>💰 ${pv ? numPt(pv.monters) : '—'}</b></div></div></section>
+            <div class="jog-tile"><small>Mønters</small><b>💰 ${pv ? numPt(pv.monters) : '—'}</b></div>
+            <div class="jog-tile"><small>Reputação</small><b>🎖️ ${d.reputacao ? numPt(d.reputacao.total) : '—'}</b><small>${esc((d.reputacao || {}).titulo || '')}</small></div>
+            <div class="jog-tile"><small>Honra</small><b>⚔️ ${d.honra ? numPt(d.honra.total) : '—'}</b><small>${esc((d.honra || {}).titulo || '')}</small></div></div></section>
     <div class="cc-grade">
         <section class="papel cc-card"><h2>💰 Mønters</h2><div class="campo"><label for="cc-mon">Quantia</label><input type="number" id="cc-mon" min="1" max="1000000" value="50"></div>
             <div class="barra-acoes"><button class="btn btn-primario" data-acao="cc-mon" data-s="1">Dar</button><button class="btn btn-perigo" data-acao="cc-mon" data-s="-1">Tirar</button></div></section>
@@ -66,6 +68,12 @@ async function vConcessoes() {
         <section class="papel cc-card"><h2>🎒 Item</h2><div class="campo"><label for="cc-item">Item</label><input id="cc-item" list="cc-itens" placeholder="Comece a digitar…" autocomplete="off"><datalist id="cc-itens">${cat.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist></div>
             <div class="campo"><label for="cc-qtd">Quantidade</label><input type="number" id="cc-qtd" min="1" max="99" value="1"></div>
             <div class="barra-acoes"><button class="btn btn-primario" data-acao="cc-item">Entregar</button></div></section>
+        <section class="papel cc-card"><h2>🎖️ Reputação</h2><div class="campo"><label for="cc-rep">Pontos</label><input type="number" id="cc-rep" min="1" max="1000" value="10"></div>
+            <div class="campo"><label for="cc-rep-m">Motivo <small>(opcional)</small></label><input id="cc-rep-m" maxlength="150"></div>
+            <div class="barra-acoes"><button class="btn btn-primario" data-acao="cc-rep" data-s="1">Dar</button><button class="btn btn-perigo" data-acao="cc-rep" data-s="-1">Tirar</button></div></section>
+        <section class="papel cc-card"><h2>⚔️ Honra</h2><div class="campo"><label for="cc-hon">Pontos <small>(máx. 500)</small></label><input type="number" id="cc-hon" min="1" max="500" value="10"></div>
+            <div class="campo"><label for="cc-hon-m">Motivo <small>(opcional)</small></label><input id="cc-hon-m" maxlength="150"></div>
+            <div class="barra-acoes"><button class="btn btn-primario" data-acao="cc-hon" data-s="1">Conceder</button><button class="btn btn-perigo" data-acao="cc-hon" data-s="-1">Remover</button></div></section>
         <section class="papel cc-card"><h2>❤️ Vida</h2><div class="campo"><label for="cc-hp">Pontos</label><input type="number" id="cc-hp" min="1" max="999" value="10"></div>
             <div class="barra-acoes"><button class="btn btn-primario" data-acao="cc-hp" data-s="1">Curar</button><button class="btn btn-perigo" data-acao="cc-hp" data-s="-1">Dano</button><button class="btn" data-acao="cc-hp" data-s="1" data-tudo="1">Curar tudo</button></div></section>
     </div>`;
@@ -80,6 +88,8 @@ Object.assign(ACOES_EDITOR, {
     async 'cc-mon'(el) { const v = Math.floor(+$('#cc-mon').value || 0) * (+el.dataset.s); if (!v) return toast('Digite uma quantia.', true); await _conceder(el, () => API.darMonters(_ccQuem, v)); },
     async 'cc-xp'(el) { const v = Math.floor(+$('#cc-xp').value || 0); if (v < 1) return toast('Digite uma quantidade.', true); await _conceder(el, () => API.darXp(_ccQuem, v)); },
     async 'cc-item'(el) { const n = $('#cc-item').value.trim(), q = Math.max(1, Math.min(99, Math.floor(+$('#cc-qtd').value || 1))); if (!n) return toast('Escolha um item.', true); await _conceder(el, () => API.darItem(_ccQuem, n, q)); },
+    async 'cc-rep'(el) { const v = Math.floor(+$('#cc-rep').value || 0) * (+el.dataset.s); if (!v) return toast('Digite os pontos.', true); await _conceder(el, () => API.darReputacao(_ccQuem, v, $('#cc-rep-m').value.trim())); },
+    async 'cc-hon'(el) { const v = Math.floor(+$('#cc-hon').value || 0) * (+el.dataset.s); if (!v) return toast('Digite os pontos.', true); await _conceder(el, () => API.darHonra(_ccQuem, v, $('#cc-hon-m').value.trim())); },
     async 'cc-hp'(el) { const v = el.dataset.tudo ? 999 : Math.max(1, Math.min(999, Math.floor(+$('#cc-hp').value || 0))); await _conceder(el, () => API.ajustarHp(_ccQuem, v * (+el.dataset.s))); }
 });
 

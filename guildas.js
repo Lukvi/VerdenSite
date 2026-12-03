@@ -49,7 +49,8 @@ async function vGuilda(nome) {
     if (lider || mestre) botoes.push('<button class="btn btn-peq" data-acao="gl-editar">✏️ Editar guilda</button>', '<button class="btn btn-peq btn-perigo" data-acao="gl-dissolver">Dissolver</button>');
     if (membro && !lider) botoes.push('<button class="btn btn-peq btn-perigo" data-acao="gl-sair">Sair da guilda</button>');
     const cofreAc = (membro || mestre) ? `<div class="barra-acoes"><button class="btn btn-peq" data-acao="gl-depositar">Depositar</button>${gerente || mestre ? '<button class="btn btn-peq" data-acao="gl-sacar">Sacar</button>' : ''}</div>` : '';
-    const html = `<div class="cab-vista" ${cor ? `style="border-bottom:3px solid ${cor}"` : ''}><div><h1>${esc(g.nome)}${g.tag ? ` <span class="etq">${esc(g.tag)}</span>` : ''} ${estrelaHtml('guilda', g.nome, g.nome, '#/guilda/' + encodeURIComponent(g.nome))}</h1><p>${esc(g.lema || '')}</p></div>${voltar}</div>
+    const icU = urlSegura(g.icone_url), bnU = urlSegura(g.banner_url);
+    const html = `<div class="cab-vista ${bnU ? 'gl-com-banner' : ''}" style="${cor ? `border-bottom:3px solid ${cor};` : ''}${bnU ? `background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.6)),url('${esc(bnU)}');background-size:cover;background-position:center;` : ''}">${icU ? `<img class="gl-icone" src="${esc(icU)}" alt="" width="72" height="72">` : ''}<div><h1>${esc(g.nome)}${g.tag ? ` <span class="etq">${esc(g.tag)}</span>` : ''} ${estrelaHtml('guilda', g.nome, g.nome, '#/guilda/' + encodeURIComponent(g.nome))}</h1><p>${esc(g.lema || '')}</p></div>${voltar}</div>
         ${botoes.length ? `<div class="barra-acoes gl-gestao">${botoes.join('')}</div>` : ''}
         <section class="jog-tiles">
             <div class="jog-tile"><small>Nível da guilda</small><b>${g.nivel || 1}</b>${barraJ(nivPct, 'xp')}<small>${g.xp_prox ? `${numPt(g.xp)} / ${numPt(g.xp_prox)} XP` : 'nível máximo'}</small></div>
@@ -72,9 +73,10 @@ function glFormHtml(g) {
         <label>Tag<input id="gl-tag" maxlength="5" value="${esc(g.tag || '')}" placeholder="2 a 5 letras ou números"></label>
         <label>Lema<input id="gl-lema" maxlength="80" value="${esc(g.lema || '')}"></label>
         <label>Descrição<textarea id="gl-desc" maxlength="300" rows="3">${esc(g.descricao || '')}</textarea></label>
+        ${g.nome ? `<label>Link do ícone (https)<input id="gl-ic" value="${esc(g.icone_url || '')}" placeholder="https://… (imagem quadrada)"></label><label>Link do banner (https)<input id="gl-bn" value="${esc(g.banner_url || '')}" placeholder="https://… (imagem larga)"></label>` : ''}
         ${g.nome ? `<label>Cor da guilda<input type="color" id="gl-cor" value="${/^#[0-9a-fA-F]{6}$/.test(g.cor || '') ? g.cor : '#8E44AD'}"></label>` : ''}`;
 }
-function glLer() { return { nome: $('#gl-nome').value.trim(), tag: $('#gl-tag').value.trim(), lema: $('#gl-lema').value.trim(), descricao: $('#gl-desc').value.trim(), cor: $('#gl-cor') ? $('#gl-cor').value : undefined }; }
+function glLer() { return { nome: $('#gl-nome').value.trim(), tag: $('#gl-tag').value.trim(), lema: $('#gl-lema').value.trim(), descricao: $('#gl-desc').value.trim(), cor: $('#gl-cor') ? $('#gl-cor').value : undefined, icone_url: $('#gl-ic') ? $('#gl-ic').value.trim() : undefined, banner_url: $('#gl-bn') ? $('#gl-bn').value.trim() : undefined }; }
 const glAlvo = () => (ehMestre() && GL_NOME ? { guilda: GL_NOME } : {});
 
 Object.assign(ACOES_EDITOR, {

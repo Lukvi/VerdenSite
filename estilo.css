@@ -1294,3 +1294,27 @@ html[data-mov="reduzido"] .lt-i.prox .lt-pino { animation: none; }
 .lt-card { padding: 12px 14px; display: inline-block; text-align: left; max-width: 100%; } .lt-i.passou .lt-card { opacity: .85; }
 .lt-card time { font-size: .85rem; opacity: .75; display: block; } .lt-card h3 { margin: 2px 0; } .lt-card p { margin: 6px 0 0; }
 @media (max-width: 640px) { .lt::before { left: 12px; } .lt-i, .lt-i.e, .lt-i.d { width: 100%; left: 0; text-align: left; padding: 8px 8px 8px 38px; } .lt-i.e .lt-pino, .lt-i.d .lt-pino { left: 4px; right: auto; } .lt-mes { text-align: left; padding-left: 30px; } }
+
+/* ===== Extras: paleta, apresentação, painel do Mestre ===== */
+.paleta input { width: 100%; font-size: 1.15rem; padding: 12px 14px; box-sizing: border-box; }
+.paleta ul { list-style: none; margin: 10px 0; padding: 0; max-height: 52vh; overflow-y: auto; }
+.paleta li a { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 8px; color: inherit; text-decoration: none; }
+.paleta li a.on, .paleta li a:hover { background: rgba(201,162,74,.22); } .paleta li small { opacity: .7; }
+.btn-flutua { position: fixed; right: 14px; bottom: 14px; z-index: 40; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--latao, #c9a24a); background: rgba(16,14,12,.85); color: #f1e6c8; cursor: pointer; }
+body.apresentando .btn-flutua { opacity: .35; } body.apresentando .btn-flutua:hover { opacity: 1; }
+body.apresentando .rail, body.apresentando .topo-mobile, body.apresentando .banner-demo, body.apresentando .rail-fim, body.apresentando #fx, body.apresentando .faixa-edit, body.apresentando .barra-acoes .btn-peq { display: none !important; }
+body.apresentando .app, body.apresentando main { margin-left: 0 !important; max-width: none !important; }
+body.apresentando #vista { max-width: 1100px; margin: 0 auto; font-size: 1.18em; }
+.pm-lista { display: grid; gap: 8px; } .pm-linha { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; color: inherit; text-decoration: none; background: rgba(255,255,255,.04); }
+.pm-linha:hover { background: rgba(201,162,74,.14); } .pm-nome { flex: 1; display: flex; flex-direction: column; min-width: 0; } .pm-nome small { opacity: .75; } .pm-hp { min-width: 130px; font-size: .9rem; }
+.pm-atalhos { justify-content: flex-start; }
+.rel-quadro { padding: 6px; overflow: hidden; } #rel-svg { width: 100%; height: auto; display: block; touch-action: none; }
+.rel-aresta line { stroke: var(--latao, #c9a24a); stroke-width: 2; opacity: .7; } .rel-aresta text { fill: var(--letra, #2a1d0e); font-size: 15px; font-style: italic; paint-order: stroke; stroke: rgba(255,255,255,.6); stroke-width: 4px; cursor: pointer; } .rel-aresta circle { fill: var(--latao, #c9a24a); opacity: .6; cursor: pointer; }
+.rel-no { cursor: grab; } .rel-no circle { stroke: rgba(0,0,0,.5); stroke-width: 3; } .rel-no.sel circle { stroke: #fff; stroke-width: 5; } .rel-letra { fill: #fff; font-size: 22px; font-weight: 700; pointer-events: none; } .rel-nome { fill: var(--letra, #2a1d0e); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: rgba(255,255,255,.7); stroke-width: 4px; pointer-events: none; }
+.rel-leg-box { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; } .rel-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+#rel-svg { user-select: none; -webkit-user-select: none; }
+.gl-icone { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; border: 2px solid var(--latao, #c9a24a); margin-right: 14px; } .cab-vista.gl-com-banner { min-height: 150px; color: #fff; }
+.lei-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; margin-top: 12px; }
+.lei-card { padding: 14px; display: flex; flex-direction: column; gap: 6px; } .lei-card.fim { opacity: .7; } .lei-card header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .lei-card h3 { margin: 0; }
+.lei-preco { font-size: 1.25rem; font-weight: 700; margin: 4px 0; }
+.perfil-cab { position: relative; z-index: 1; } .perfil-id h1 { color: var(--letra-forte, inherit); }
