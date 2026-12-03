@@ -441,7 +441,7 @@ a.chip:hover { background: rgba(43, 33, 24, .18); text-decoration: none; }
     .nav .contador { position: absolute; top: 0; right: 0; }
     .topo-mobile { display: flex !important; }
     .vista { padding-top: 18px; }
-    .cab-vista > .btn, .cab-vista > div > .btn { display: none; }
+    .cab-vista > a.btn[href="#/novo"], .cab-vista > div > a.btn[href="#/novo"] { display: none; }
     .banner-demo { padding: 6px 12px; font-size: .88rem; }
     .cartao .corpo, .rodape-cartao { padding-left: 22px; }
     .cartao .corpo { padding-top: 70px; }
@@ -1318,3 +1318,25 @@ body.apresentando #vista { max-width: 1100px; margin: 0 auto; font-size: 1.18em;
 .lei-card { padding: 14px; display: flex; flex-direction: column; gap: 6px; } .lei-card.fim { opacity: .7; } .lei-card header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .lei-card h3 { margin: 0; }
 .lei-preco { font-size: 1.25rem; font-weight: 700; margin: 4px 0; }
 .perfil-cab { position: relative; z-index: 1; } .perfil-id h1 { color: var(--letra-forte, inherit); }
+
+/* ===== Campos de formulário: todos os tipos com o mesmo visual legível ===== */
+input[type=number], input[type=email], input[type=password], input[type=date], input[type=time], input[type=datetime-local], input[type=tel], input:not([type]) {
+    width: 100%; box-sizing: border-box; background: var(--campo); border: 1px solid var(--linha); border-radius: var(--raio);
+    padding: 10px 12px; color: var(--claro); font-size: 1.05rem; font-family: inherit;
+}
+input[type=color] { width: 64px; height: 40px; padding: 2px; background: var(--campo); border: 1px solid var(--linha); border-radius: var(--raio); cursor: pointer; }
+input[type=file] { color: var(--claro-2); max-width: 100%; }
+input::placeholder, textarea::placeholder { color: var(--claro-2); opacity: .7; }
+input:-webkit-autofill { -webkit-text-fill-color: var(--claro); box-shadow: 0 0 0 40px var(--campo) inset; }
+/* rótulo com o campo dentro: rótulo em cima, campo embaixo */
+label:has(> input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])), label:has(> select), label:has(> textarea) {
+    display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-family: var(--f-titulo); font-size: .88rem; color: var(--latao-2); letter-spacing: .04em;
+}
+label:has(> input[type=color]) { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--latao-2); }
+.modal-caixa label small, .campo label small { color: var(--claro-2); }
+.modal-caixa, .modal-caixa li, .modal-caixa dd, .modal-caixa dt { color: var(--claro); }
+/* modo apresentação: sem a coluna do menu, a página ocupa a tela */
+body.apresentando .app { grid-template-columns: minmax(0, 1fr); }
+body.apresentando .principal { grid-column: 1; }
+body.apresentando .vista { max-width: 1100px; padding-top: 24px; }
+@media (max-width: 900px) { #btn-apresentar { display: none !important; } }
