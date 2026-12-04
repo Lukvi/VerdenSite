@@ -70,7 +70,7 @@ document.addEventListener('keydown', ev => {
     if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((ev.target.tagName || '').toUpperCase()) && !ev.target.isContentEditable && S.me) { ev.preventDefault(); abrirPaleta(); }
 });
 Object.assign(ACOES_EDITOR, {
-    'instalar-app'() { if (_instalar) { _instalar.prompt(); _instalar.userChoice.finally(() => { _instalar = null; const r = $('#vista'); if (r && /#\/config/.test(location.hash)) r.innerHTML = vConfig().html; }); } },
+    'instalar-app'() { if (_instalar) { _instalar.prompt(); _instalar.userChoice.finally(async () => { _instalar = null; const r = $('#vista'); if (r && /#\/config/.test(location.hash)) r.innerHTML = (await vConfig()).html; }); } },
     'abrir-paleta'() { abrirPaleta(); },
 });
 

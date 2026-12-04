@@ -324,7 +324,7 @@ async function rotear(silencioso) {
         else if (a === 'membros') r = await vMembros();
         else if (a === 'avisos') r = await vAvisos();
         else if (a === 'busca') r = await vBusca(b);
-        else if (a === 'config') r = vConfig();
+        else if (a === 'config') r = await vConfig();
         else if (a === 'jogador') r = await vJogador(b, c);
         else if (a === 'pj') r = await vPJ(b);
         else if (a === 'batalha') r = await vBatalha(b);
@@ -376,6 +376,8 @@ function cartaoPost(p, ctx) {
     const rs = ctx.reac.filter(r => r.post_id === p.id);
     const nc = ctx.coms.filter(c => c.post_id === p.id).length;
     const porSelo = SELOS.map(s => [s, rs.filter(r => r.selo === s.id).length]).filter(x => x[1]);
+    const idsS = new Set(SELOS.map(s => s.id)), livres = {}; rs.forEach(r => { if (!idsS.has(r.selo)) livres[r.selo] = (livres[r.selo] || 0) + 1; });
+    Object.entries(livres).sort((x, y) => y[1] - x[1]).slice(0, 4).forEach(([e, n]) => porSelo.push([{ gl: e, nome: 'Reação' }, n]));
     const miss = p.tipo === 'missao' && p.meta && p.meta.status ? `<span class="estado-missao estado-${esc(p.meta.status)}">${esc(ESTADOS_MISSAO[p.meta.status] || '')}</span>` : '';
     return `<a class="cartao papel ${p.capa ? 'com-capa' : ''}" href="#/post/${esc(p.id)}">
         ${p.fixado ? '<span class="fita" title="Fixado"></span>' : ''}

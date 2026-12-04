@@ -278,9 +278,9 @@ async function vLoja(aba) {
                     const esg = i.estoque != null && i.estoque <= 0;
                     const rar = raridadeDe(i); return `<div class="item-loja papel rar-${rar} ${i.ativo ? '' : 'oculto'}"><span class="rar-tag">${RARIDADE_NOME[rar]}</span>${urlSegura(i.imagem) ? `<div class="il-img" ${bg(i.imagem)}></div>` : ''}
                     <h3>${esc(i.nome)} ${estrelaHtml('loja', i.id, i.nome, '#/loja')}</h3><p>${esc(i.descricao)}</p>
-                    <div class="il-pe"><b>${monters(i.preco)}</b>${i.estoque != null ? `<small>${esg ? 'esgotado' : i.estoque + ' em estoque'}</small>` : ''}</div>
+                    <div class="il-pe"><b>${monters(i.preco)}</b>${typeof tendHtml === 'function' ? tendHtml(i) : ''}${i.estoque != null ? `<small>${esg ? 'esgotado' : i.estoque + ' em estoque'}</small>` : ''}</div>
                     <div class="barra-acoes"><button class="btn btn-primario" data-acao="loja-comprar" data-id="${esc(i.id)}" ${esg || !i.ativo ? 'disabled' : ''}>Comprar</button>
-                    ${ehMestre() ? `<button class="btn btn-peq" data-acao="loja-form" data-id="${esc(i.id)}">Editar</button><button class="btn btn-peq btn-perigo" data-acao="loja-apagar" data-id="${esc(i.id)}">Apagar</button>` : ''}</div>
+                    ${ehMestre() ? `${typeof precoBtn === 'function' ? precoBtn(i) : ''}<button class="btn btn-peq" data-acao="loja-form" data-id="${esc(i.id)}">Editar</button><button class="btn btn-peq btn-perigo" data-acao="loja-apagar" data-id="${esc(i.id)}">Apagar</button>` : ''}</div>
                     ${i.ativo ? '' : '<small class="dica">Oculto dos jogadores</small>'}</div>`;
                 }).join('')}</div>`).join('') : vazio('A loja está vazia', ehMestre() ? 'Cadastre o primeiro item. Use o nome exatamente como ele existe no bot.' : 'O Mestre ainda não colocou itens à venda.', '')}`;
         } else if (aba === 'grimorio') {

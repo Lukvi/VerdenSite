@@ -240,6 +240,7 @@
                 const i = d.posts.findIndex(x => x.id === p.id);
                 if (i < 0) throw new Error('Post não encontrado.');
                 if (d.posts[i].autor_id !== me.id && me.papel !== 'mestre') throw new Error('Sem permissão.');
+                const o = d.posts[i]; if (o.titulo !== p.titulo || JSON.stringify(o.blocos) !== JSON.stringify(p.blocos)) (d.versoes = d.versoes || []).push({ id: uid(), post_id: o.id, titulo: o.titulo, blocos: o.blocos, autor_id: me.id, criado: agora() });
                 p.autor_id = d.posts[i].autor_id; p.criado = d.posts[i].criado; p.editado = agora(); d.posts[i] = p;
             }
             const ids = new Set(segs.map(s => s.id));
@@ -673,6 +674,18 @@
         },
         /* ---- Diário de sessão, NPCs, push (Demo) ---- */
         async salvarResumoSessao(id, texto) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre escreve o resumo.'); const s = d.sessoes.find(x => x.id === id); if (!s) throw new Error('Sessão não encontrada.'); s.resumo = String(texto || '').slice(0, 4000); gravarDB(d); },
+        async fixarPrecoLoja(id, fixo) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre fixa preços.'); const i = d.loja.find(x => x.id === id); if (i) i.preco_fixo = !!fixo; gravarDB(d); },
+        async versoesPost(id) { const d = lerDB(); return (d.versoes || []).filter(v => v.post_id === id).sort((x, y) => y.criado.localeCompare(x.criado)); },
+        async restaurarVersao(vid) { const d = lerDB(), v = (d.versoes || []).find(x => x.id === vid); if (!v) throw new Error('Versão não encontrada.'); const p = d.posts.find(x => x.id === v.post_id); const me = this._me(d);
+            if (!p || (p.autor_id !== me.id && me.papel !== 'mestre')) throw new Error('Sem permissão.'); d.versoes.push({ id: uid(), post_id: p.id, titulo: p.titulo, blocos: p.blocos, autor_id: me.id, criado: agora() }); p.titulo = v.titulo; p.blocos = v.blocos; p.editado = agora(); gravarDB(d); },
+        async prefsAvisos() { const d = lerDB(); return (d.prefs || {})[d.sessao] || { tipos_off: [], sil_ini: null, sil_fim: null, tz_min: 0 }; },
+        async salvarPrefsAvisos(x) { const d = lerDB(); d.prefs = d.prefs || {}; d.prefs[d.sessao] = x; gravarDB(d); },
+        async clima() { const d = lerDB(); return (d.mundo || {}).clima || 'nenhum'; },
+        async salvarClima(c) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre muda o clima.'); d.mundo = d.mundo || {}; d.mundo.clima = c; gravarDB(d); },
+        async selosDe(uid) { const d = lerDB(); return (d.selos || []).filter(s => s.user_id === uid).sort((x, y) => x.criado.localeCompare(y.criado)); },
+        async darSelo(x) { const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre entrega selos.'); d.selos = d.selos || [];
+            const s = { id: uid(), user_id: x.user_id, nome: String(x.nome).slice(0, 40), icone: String(x.icone || '🏅').slice(0, 4), cor: x.cor || 'ouro', descricao: String(x.descricao || '').slice(0, 200), dado_por: me.id, criado: agora() }; d.selos.push(s); gravarDB(d); return s; },
+        async tirarSelo(id) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre remove selos.'); d.selos = (d.selos || []).filter(s => s.id !== id); gravarDB(d); },
         async npcs() { const d = lerDB(), m = this._me(d).papel === 'mestre'; d.npcs = d.npcs || []; return d.npcs.filter(n => m || n.visivel).sort((a, b) => a.nome.localeCompare(b.nome)); },
         async npcCompleto(id) { const d = lerDB(), m = this._me(d).papel === 'mestre'; const n = (d.npcs || []).find(x => x.id === id); if (!n || (!m && !n.visivel)) return null; return { npc: n, blocos: (d.npc_blocos || []).filter(b => b.npc_id === id && (m || b.revelado)).sort((a, b) => a.ordem - b.ordem) }; },
         async salvarNpc(x) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe nos NPCs.'); d.npcs = d.npcs || []; const l = { nome: String(x.nome).slice(0, 60), retrato: String(x.retrato || ''), resumo: String(x.resumo || '').slice(0, 400), visivel: !!x.visivel }; let r;
@@ -1146,6 +1159,17 @@
             this._jog(await this.sb.from('favoritos').insert(Object.assign({ titulo: String(f.titulo).slice(0, 120), link: f.link }, q))); return true;
         },
         async salvarResumoSessao(id, texto) { this._jog(await this.sb.from('sessoes').update({ resumo: String(texto || '').slice(0, 4000) }).eq('id', id)); },
+        async fixarPrecoLoja(id, fixo) { const r = await this.sb.from('loja_itens').update({ preco_fixo: !!fixo }).eq('id', id); if (r.error) { if (/preco_fixo|schema cache/i.test(r.error.message)) throw new Error('Falta rodar o supabase-mercado.sql no Supabase.'); throw new Error(traduzir(r.error)); } },
+        async versoesPost(id) { const r = await this.sb.from('posts_versoes').select('*').eq('post_id', id).order('criado', { ascending: false }); return r.error ? [] : r.data; },
+        async restaurarVersao(vid) { const v = await this.sb.from('posts_versoes').select('*').eq('id', vid).maybeSingle(); if (v.error || !v.data) throw new Error('Versão não encontrada.');
+            const r = await this.sb.from('posts').update({ titulo: v.data.titulo, blocos: v.data.blocos, editado: agora() }).eq('id', v.data.post_id); if (r.error) throw new Error(traduzir(r.error)); },
+        async prefsAvisos() { const r = await this.sb.from('notif_prefs').select('*').eq('user_id', this._me.id).maybeSingle(); return (r && r.data) || { tipos_off: [], sil_ini: null, sil_fim: null, tz_min: 0 }; },
+        async salvarPrefsAvisos(x) { const r = await this.sb.from('notif_prefs').upsert({ user_id: this._me.id, tipos_off: x.tipos_off, sil_ini: x.sil_ini, sil_fim: x.sil_fim, tz_min: x.tz_min }); if (r.error) { if (/schema cache|relation/i.test(r.error.message)) throw new Error('Falta rodar o supabase-sistemas.sql no Supabase.'); throw new Error(traduzir(r.error)); } },
+        async clima() { const r = await this.sb.from('mundo_config').select('valor').eq('chave', 'clima').maybeSingle(); return (r && r.data && r.data.valor && r.data.valor.clima) || 'nenhum'; },
+        async salvarClima(c) { const r = await this.sb.from('mundo_config').upsert({ chave: 'clima', valor: { clima: c }, atualizado: agora() }); if (r.error) { if (/schema cache|relation/i.test(r.error.message)) throw new Error('Falta rodar o supabase-visual.sql no Supabase.'); throw new Error(traduzir(r.error)); } },
+        async selosDe(uid) { const r = await this.sb.from('selos_perso').select('*').eq('user_id', uid).order('criado'); return r.error ? [] : r.data; },
+        async darSelo(x) { const r = await this.sb.from('selos_perso').insert({ user_id: x.user_id, nome: String(x.nome).slice(0, 40), icone: String(x.icone || '🏅').slice(0, 4), cor: x.cor || 'ouro', descricao: String(x.descricao || '').slice(0, 200) }).select().single(); if (r.error) { if (/does not exist|schema cache|relation/i.test(r.error.message)) throw new Error('Falta rodar o supabase-selos.sql no Supabase.'); throw new Error(traduzir(r.error)); } return r.data; },
+        async tirarSelo(id) { const r = await this.sb.from('selos_perso').delete().eq('id', id); if (r.error) throw new Error(traduzir(r.error)); },
         async npcs() { const r = await this.sb.from('npcs').select('*').order('nome'); return r.error ? [] : r.data; },
         async npcCompleto(id) { const n = await this.sb.from('npcs').select('*').eq('id', id).maybeSingle(); if (n.error || !n.data) return null; const b = await this.sb.from('npc_blocos').select('*').eq('npc_id', id).order('ordem'); return { npc: n.data, blocos: b.error ? [] : b.data }; },
         async salvarNpc(x) { const l = { nome: String(x.nome).slice(0, 60), retrato: String(x.retrato || ''), resumo: String(x.resumo || '').slice(0, 400), visivel: !!x.visivel };

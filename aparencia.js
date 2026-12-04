@@ -20,10 +20,10 @@ function vConfig() {
     return { html, ativo: 'config', estreita: true };
 }
 Object.assign(ACOES_EDITOR, {
-    vis(el) {
+    async vis(el) {
         visSalvar({ [el.dataset.k]: el.dataset.v });
-        const raiz = document.querySelector('.cfg-sec') && document.getElementById('vista'); if (raiz) raiz.innerHTML = vConfig().html;
+        const raiz = document.querySelector('.cfg-sec') && document.getElementById('vista'); if (raiz) raiz.innerHTML = (await vConfig()).html;
     },
     'ini-bloco'(el) { const v = inicioLer(); v[el.dataset.k] = el.checked; try { localStorage.setItem('verden_inicio_v1', JSON.stringify(v)); } catch (e) { } },
-    'vis-padrao'() { try { localStorage.removeItem('verden_inicio_v1'); } catch (e) { } visSalvar(VIS_PADRAO); const raiz = document.getElementById('vista'); if (raiz) raiz.innerHTML = vConfig().html; toast('Aparência padrão restaurada'); }
+    async 'vis-padrao'() { try { localStorage.removeItem('verden_inicio_v1'); } catch (e) { } visSalvar(VIS_PADRAO); const raiz = document.getElementById('vista'); if (raiz) raiz.innerHTML = (await vConfig()).html; toast('Aparência padrão restaurada'); }
 });
