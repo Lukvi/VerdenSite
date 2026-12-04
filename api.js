@@ -671,6 +671,17 @@
             if (i >= 0) { d.favoritos.splice(i, 1); gravarDB(d); return false; }
             d.favoritos.push({ user_id: me.id, tipo: f.tipo, ref: f.ref, titulo: String(f.titulo).slice(0, 120), link: f.link, criado: agora() }); gravarDB(d); return true;
         },
+        /* ---- Diário de sessão, NPCs, push (Demo) ---- */
+        async salvarResumoSessao(id, texto) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre escreve o resumo.'); const s = d.sessoes.find(x => x.id === id); if (!s) throw new Error('Sessão não encontrada.'); s.resumo = String(texto || '').slice(0, 4000); gravarDB(d); },
+        async npcs() { const d = lerDB(), m = this._me(d).papel === 'mestre'; d.npcs = d.npcs || []; return d.npcs.filter(n => m || n.visivel).sort((a, b) => a.nome.localeCompare(b.nome)); },
+        async npcCompleto(id) { const d = lerDB(), m = this._me(d).papel === 'mestre'; const n = (d.npcs || []).find(x => x.id === id); if (!n || (!m && !n.visivel)) return null; return { npc: n, blocos: (d.npc_blocos || []).filter(b => b.npc_id === id && (m || b.revelado)).sort((a, b) => a.ordem - b.ordem) }; },
+        async salvarNpc(x) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe nos NPCs.'); d.npcs = d.npcs || []; const l = { nome: String(x.nome).slice(0, 60), retrato: String(x.retrato || ''), resumo: String(x.resumo || '').slice(0, 400), visivel: !!x.visivel }; let r;
+            if (x.id) { r = d.npcs.find(y => y.id === x.id); Object.assign(r, l); } else { r = Object.assign({ id: uid(), criado: agora() }, l); d.npcs.push(r); } gravarDB(d); return r; },
+        async apagarNpc(id) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe nos NPCs.'); d.npcs = (d.npcs || []).filter(x => x.id !== id); d.npc_blocos = (d.npc_blocos || []).filter(b => b.npc_id !== id); gravarDB(d); },
+        async salvarBloco(x) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe nos NPCs.'); d.npc_blocos = d.npc_blocos || []; const l = { titulo: String(x.titulo).slice(0, 80), texto: String(x.texto || '').slice(0, 2000), revelado: !!x.revelado };
+            if (x.id) Object.assign(d.npc_blocos.find(b => b.id === x.id) || {}, l); else d.npc_blocos.push(Object.assign({ id: uid(), npc_id: x.npc_id, ordem: d.npc_blocos.filter(b => b.npc_id === x.npc_id).length }, l)); gravarDB(d); },
+        async apagarBloco(id) { const d = lerDB(); if (this._me(d).papel !== 'mestre') throw new Error('Só o Mestre mexe nos NPCs.'); d.npc_blocos = (d.npc_blocos || []).filter(b => b.id !== id); gravarDB(d); },
+        async salvarPush() { return true; }, async removerPush() { return true; },
         async relacoes() { const d = lerDB(); return d.relacoes || { nos: [], arestas: [] }; },
         async salvarRelacoes(v) { const d = lerDB(), me = this._me(d); if (me.papel !== 'mestre') throw new Error('Só o Mestre edita as relações.'); d.relacoes = v; gravarDB(d); return v; },
         async faixas() { const d = lerDB(); return d.faixas || {}; },
@@ -1134,6 +1145,17 @@
             if (data && data.length) { this._jog(await this.sb.from('favoritos').delete().match(q)); return false; }
             this._jog(await this.sb.from('favoritos').insert(Object.assign({ titulo: String(f.titulo).slice(0, 120), link: f.link }, q))); return true;
         },
+        async salvarResumoSessao(id, texto) { this._jog(await this.sb.from('sessoes').update({ resumo: String(texto || '').slice(0, 4000) }).eq('id', id)); },
+        async npcs() { const r = await this.sb.from('npcs').select('*').order('nome'); return r.error ? [] : r.data; },
+        async npcCompleto(id) { const n = await this.sb.from('npcs').select('*').eq('id', id).maybeSingle(); if (n.error || !n.data) return null; const b = await this.sb.from('npc_blocos').select('*').eq('npc_id', id).order('ordem'); return { npc: n.data, blocos: b.error ? [] : b.data }; },
+        async salvarNpc(x) { const l = { nome: String(x.nome).slice(0, 60), retrato: String(x.retrato || ''), resumo: String(x.resumo || '').slice(0, 400), visivel: !!x.visivel };
+            const r = x.id ? await this.sb.from('npcs').update(l).eq('id', x.id).select().single() : await this.sb.from('npcs').insert(l).select().single(); if (r.error) throw new Error(traduzir(r.error)); return r.data; },
+        async apagarNpc(id) { const r = await this.sb.from('npcs').delete().eq('id', id); if (r.error) throw new Error(traduzir(r.error)); },
+        async salvarBloco(x) { const l = { titulo: String(x.titulo).slice(0, 80), texto: String(x.texto || '').slice(0, 2000), revelado: !!x.revelado };
+            const r = x.id ? await this.sb.from('npc_blocos').update(l).eq('id', x.id) : await this.sb.from('npc_blocos').insert(Object.assign({ npc_id: x.npc_id, ordem: x.ordem || 0 }, l)); if (r.error) throw new Error(traduzir(r.error)); },
+        async apagarBloco(id) { const r = await this.sb.from('npc_blocos').delete().eq('id', id); if (r.error) throw new Error(traduzir(r.error)); },
+        async salvarPush(sub) { const r = await this.sb.from('push_subs').upsert({ endpoint: sub.endpoint, dados: sub }); if (r.error) throw new Error(traduzir(r.error)); return true; },
+        async removerPush(endpoint) { await this.sb.from('push_subs').delete().eq('endpoint', endpoint); return true; },
         async relacoes() { const r = await this.sb.from('site_relacoes').select('dados').eq('id', 'mesa').maybeSingle(); return (!r.error && r.data && r.data.dados) || { nos: [], arestas: [] }; },
         async salvarRelacoes(v) { this._ok(await this.sb.from('site_relacoes').upsert({ id: 'mesa', dados: v, atualizado: new Date().toISOString() })); return v; },
         async faixas() { const r = await this.sb.from('site_faixas').select('area,imagem,titulo,texto,ate'); const o = {}; if (!r.error) (r.data || []).forEach(x => { o[x.area] = x; }); return o; },

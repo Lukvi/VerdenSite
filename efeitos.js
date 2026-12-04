@@ -13,7 +13,7 @@ const FX_AREAS = {
 function fxAreaDe(hash) {
     const r = String(hash || location.hash).replace(/^#\/?/, '').split('/')[0];
     if (['registro', 'registros', 'jogador', 'personagem', 'personagens', 'ficha', 'caderno'].includes(r)) return 'personagem';
-    if (['wiki', 'mundo', 'tomo', 'mapa', 'cronicas', 'galeria', 'sistemas', 'grimorio', 'bestiario-publico', 'guilda', 'guildas', 'comunidade', 'membros', 'linha-do-tempo', 'relacoes'].includes(r)) return 'mundo';
+    if (['wiki', 'mundo', 'tomo', 'mapa', 'cronicas', 'galeria', 'sistemas', 'grimorio', 'bestiario-publico', 'guilda', 'guildas', 'comunidade', 'membros', 'linha-do-tempo', 'relacoes', 'npcs'].includes(r)) return 'mundo';
     if (['batalha', 'combate', 'agenda', 'jogatina', 'contratos', 'sessoes', 'sessao'].includes(r)) return 'jogo';
     if (['loja', 'mercado', 'banco', 'leilao'].includes(r)) return 'loja';
     if (['mestre', 'forja', 'concessoes', 'bestiario', 'pedidos', 'painel-mestre'].includes(r)) return 'mestre';

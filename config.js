@@ -9,6 +9,7 @@ window.CLAVE_CONFIG = {
     SUPABASE_URL: "https://kwyejeaxhwjdqqxobjjp.supabase.co",
     SUPABASE_ANON_KEY: "sb_publishable_kBjG_lSsLgAOtmxSgJiNBw__lIoqPla",
     NOME_REDE: "Verden",
+    VAPID_PUBLICA: "BE61TrG6iHRvxN51XrLCyZAtkF9s1KAV4IV9FL4ZDJCLoiOxIZMnwGuGSioW0v9KQcSbrckm1VCnc3H5seswIL8",
     SUBTITULO: "A comunidade do RPG",
     LEMA: "Onde as histórias de Verden se encontram"
 };

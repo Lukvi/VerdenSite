@@ -144,7 +144,7 @@ carregando = function () { return `<div class="carregando"><div class="carga-pen
 
 /* ---------- Linha do tempo da campanha ---------- */
 async function vLinhaTempo() {
-    const cab = `<div class="cab-vista"><div><h1>Linha do tempo</h1><p>As sessões da campanha, do começo até a próxima.</p></div>${ehMestre() ? '<a class="btn btn-primario" href="#/agenda">+ Marcar sessão</a>' : ''}</div>`;
+    const cab = `<div class="cab-vista"><div><h1>Linha do tempo</h1><p>As sessões da campanha, do começo até a próxima.</p></div><div class="barra-acoes"><button class="btn" data-acao="baixar-ics">📅 Levar para o calendário</button>${ehMestre() ? '<a class="btn btn-primario" href="#/agenda">+ Marcar sessão</a>' : ''}</div></div>`;
     let ss = []; try { ss = await API.sessoes(); } catch (e) { }
     if (!ss.length) return { ativo: 'linha-do-tempo', estreita: true, html: cab + vazio('A história ainda não começou', ehMestre() ? 'Marque a primeira sessão na Agenda e ela aparece aqui.' : 'Quando o Mestre marcar sessões, elas aparecem aqui.') };
     const agora = Date.now(), proxima = ss.find(s => new Date(s.quando).getTime() >= agora);
@@ -155,7 +155,9 @@ async function vLinhaTempo() {
         const cabm = m !== ultimo ? `<li class="lt-mes" aria-hidden="true"><span>${esc(m)}</span></li>` : ''; ultimo = m;
         return cabm + `<li class="lt-i ${passou ? 'passou' : 'futuro'} ${proxima && proxima.id === s.id ? 'prox' : ''} ${n % 2 ? 'e' : 'd'}"><span class="lt-pino"></span>
             <article class="lt-card papel"><time datetime="${esc(s.quando)}">${d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' })} · ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>
-            <h3>${proxima && proxima.id === s.id ? '<span class="etq">Próxima</span> ' : ''}${esc(s.titulo)}</h3><small>📍 ${esc(s.local || 'Discord')}</small>${s.descricao ? `<p>${esc(s.descricao)}</p>` : ''}</article></li>`;
+            <h3>${proxima && proxima.id === s.id ? '<span class="etq">Próxima</span> ' : ''}${esc(s.titulo)}</h3><small>📍 ${esc(s.local || 'Discord')}</small>${s.descricao ? `<p>${esc(s.descricao)}</p>` : ''}
+            ${s.resumo ? `<details class="lt-resumo" ${proxima && proxima.id === s.id ? '' : ''}><summary>O que aconteceu</summary><p>${esc(s.resumo).replace(/\n/g, '<br>')}</p></details>` : ''}
+            ${ehMestre() && passou ? `<div class="barra-acoes"><button class="btn btn-peq" data-acao="sessao-resumo" data-id="${esc(s.id)}">📝 ${s.resumo ? 'Editar resumo' : 'Escrever resumo'}</button></div>` : ''}</article></li>`;
     }).join('');
     return { ativo: 'linha-do-tempo', html: cab + `<ol class="lt">${itens}</ol>` };
 }
