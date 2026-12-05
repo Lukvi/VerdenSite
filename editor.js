@@ -33,7 +33,7 @@ const SCHEMA_FICHA = [
     ] },
     { id: 'estatuto', titulo: 'Estatuto e Linhagem', icone: '♜', campos: [
         { id: 'Classe', label: 'Classe', tipo: 'classe' }, { id: 'Subclasse', label: 'Subclasse', tipo: 'subclasse' },
-        { id: 'Faccao', label: 'Facção', ph: 'Ex: Servil à Clave' }, { id: 'Arvore', label: 'Árvore Genealógica', ph: 'Rastreio de sangue arcano' }
+        { id: 'Faccao', label: 'Origem', ph: 'De onde veio. Ex: Porto de Koold, vilarejo da fronteira, servo da Clave' }, { id: 'Arvore', label: 'Árvore Genealógica', ph: 'Rastreio de sangue arcano' }
     ] },
     { id: 'suplementar', titulo: 'Registros Suplementares', icone: '✎', campos: [
         { id: 'EstadoCivil', label: 'Estado Civil', ph: 'Ex: Sozinho' }, { id: 'Orientacao', label: 'Orientação Sexual', ph: 'Ex: Indiferente' },
@@ -58,7 +58,7 @@ function opcoesFicha(tipo, atual) {
 function campoFicha(c) {
     const v = FF.dados[c.id] || '';
     let ctl;
-    if (c.tipo === 'textarea') ctl = `<textarea id="ff-${c.id}" data-ff="${c.id}" placeholder="${esc(c.ph || '')}" maxlength="600">${esc(v)}</textarea>`;
+    if (c.tipo === 'textarea') ctl = `<textarea id="ff-${c.id}" data-ff="${c.id}" placeholder="${esc(c.ph || '')}" maxlength="${c.max || 600}">${esc(v)}</textarea>`;
     else if (c.tipo) ctl = `<select id="ff-${c.id}" data-ff="${c.id}">${opcoesFicha(c.tipo, v)}</select>`;
     else ctl = `<input type="text" id="ff-${c.id}" data-ff="${c.id}" value="${esc(v)}" placeholder="${esc(c.ph || '')}" maxlength="120">`;
     return `<div class="campo ${c.full ? 'cheio' : ''}"><label for="ff-${c.id}">${esc(c.label)}</label>${ctl}</div>`;
@@ -78,10 +78,11 @@ async function vFormFicha(id) {
         FF = { id: API.uid(), novo: true, avatar: '', publico: true,
             dados: { StatusInquisitorial: 'VIGIADO', InquisidorAssinatura: INQUISIDORES[Math.floor(Math.random() * INQUISIDORES.length)] } };
     }
+    FF.segredo = (id && typeof X8 !== 'undefined') ? await X8.segGet(id).catch(() => '') : '';
     const rkSec = typeof rankFormSecao === 'function' ? await rankFormSecao(id ? ((await API.personagem(id)) || {}).dono_id : S.me.id, FF.id, FF.novo) : '';
     const secoes = SCHEMA_FICHA.map(s => `<section class="sec-form"><h2><span>${s.icone}</span>${esc(s.titulo)}</h2>
         <div class="grade">${s.campos.map(campoFicha).join('')}</div>
-        ${s.id === 'estatuto' ? '<div id="ff-feedback"></div>' : ''}</section>`).join('');
+        ${s.id === 'estatuto' ? '<div id="ff-feedback"></div>' : ''}${s.id === 'historia' && typeof cronistaSecao === 'function' ? cronistaSecao() : ''}</section>`).join('');
     const statusOpts = Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${FF.dados.StatusInquisitorial === k ? 'selected' : ''}>${esc(v.rotulo)}</option>`).join('');
     const html = `<div class="migalhas"><a href="#/registros">Registros</a> / ${id ? 'Editar' : 'Novo registro'}</div>
         <div class="cab-vista"><div><h1>${id ? 'Editar registro' : 'Novo registro'}</h1><p>Preencha o que souber. Dá para voltar e completar depois.</p></div></div>
@@ -110,7 +111,7 @@ async function importarFicha(arquivo) {
     let obj; try { obj = JSON.parse(texto); } catch (e) { throw new Error('Esse arquivo não é um dossiê válido (.json).'); }
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Esse arquivo não é um dossiê válido.');
     const dados = {};
-    Object.keys(obj).forEach(k => { if (CAMPOS_FICHA.has(k) && typeof obj[k] === 'string') dados[k] = obj[k].slice(0, 600); });
+    Object.keys(obj).forEach(k => { if (CAMPOS_FICHA.has(k) && typeof obj[k] === 'string') dados[k] = obj[k].slice(0, k === 'Historia' ? 2500 : 600); });
     if (dados.Raca && RACA_LEGACY[dados.Raca]) dados.Raca = RACA_LEGACY[dados.Raca];
     if (dados.Subclasse && SUB_LEGACY[dados.Subclasse]) dados.Subclasse = SUB_LEGACY[dados.Subclasse];
     if (!STATUS[dados.StatusInquisitorial] || !ehMestre()) dados.StatusInquisitorial = 'VIGIADO';

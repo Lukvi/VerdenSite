@@ -39,7 +39,7 @@ function lerForja() {
         dano_modo: 'dado', dado_qtd: +v('fj-qtd') || 1, dado_faces: +v('fj-faces') || 6, dado_bonus: +v('fj-bonus') || 0, 
         dano_ativo: chk('fj-danoativo', false), defesa: +v('fj-defesa') || 0, valor: +v('fj-valor') || 0,
         categoria: t === 'magia' ? v('fj-cat') : (FORJA_TIPOS[t] || {}).cat, nota: v('fj-nota').trim(), imagem: v('fj-img') || null,
-        publicar: chk('fj-publicar', true), loja_discord: chk('fj-lojad', true), estoque: v('fj-estoque'),
+        raridade: v('fj-rar'), publicar: chk('fj-publicar', true), loja_discord: chk('fj-lojad', true), estoque: v('fj-estoque'),
         uso_ativo: chk('fj-uso', false), uso_titulo: v('fj-uso-t').trim(), uso_texto: v('fj-uso-x'), uso_imagem: v('fj-uso-img') || null,
         uso_consome: chk('fj-uso-consome', true), uso_publico: chk('fj-uso-pub', true),
         uso_modo: v('fj-uso-modo') || 'mensagem', uso_dado_qtd: +v('fj-uso-dq') || 1, uso_dado_faces: +v('fj-uso-df') || 6, uso_dado_bonus: +v('fj-uso-db') || 0
@@ -115,7 +115,7 @@ async function vForja(nome) {
             <div class="campo"><label for="fj-tipo">O que forjar</label><select id="fj-tipo" data-fj data-fj-tipo ${editando ? 'disabled' : ''}>${tipoSel}</select><p class="dica">${esc((FORJA_TIPOS[f.tipo] || {}).dica || '')}</p></div>
             <div class="fj-linha"><div class="campo fj-grande"><label for="fj-nome">Nome</label><input id="fj-nome" data-fj required maxlength="80" value="${esc(f.nome)}" ${editando ? 'readonly' : ''} placeholder="${f.tipo === 'magia' ? 'Chama Etérea' : 'Espada de Brutus'}"></div>
                 <div class="campo"><label for="fj-emoji">Emoji</label><input id="fj-emoji" data-fj maxlength="4" value="${esc(f.emoji || '')}" placeholder="🗡️"></div>
-                <div class="campo"><label for="fj-preco">Preço (Mønters)</label><input type="number" id="fj-preco" data-fj min="0" max="1000000" value="${+f.preco || 0}"></div></div>
+                <div class="campo"><label for="fj-preco">Preço (Mønters)</label><input type="number" id="fj-preco" data-fj min="0" max="1000000" value="${+f.preco || 0}"></div>${ehItem ? `<div class="campo"><label for="fj-rar">Raridade</label><select id="fj-rar" data-fj>${[['', 'Automática (pelo preço)'], ['comum', 'Comum'], ['raro', 'Raro'], ['epico', 'Épico'], ['lendario', 'Lendário']].map(([k, n]) => `<option value="${k}" ${(f.raridade || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}</div>
             ${forjaCampos(f)}
             <div class="campo"><label for="fj-desc">Descrição</label><textarea id="fj-desc" data-fj rows="3" maxlength="300" placeholder="Como é, de onde veio, como funciona na cena.">${esc(f.descricao || '')}</textarea></div>
             ${ehItem ? `<div class="campo"><label for="fj-arq">Imagem (opcional)</label><input type="file" id="fj-arq" accept="image/*"><input type="hidden" id="fj-img" data-fj value="${esc(f.imagem || '')}"><p class="dica" id="fj-img-st">${f.imagem ? 'Imagem enviada.' : 'A imagem aparece na loja do site.'}</p></div>
