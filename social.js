@@ -599,7 +599,9 @@ function metaInput(t) {
 function porCategoria(lista) {
     const m = new Map();
     lista.forEach(i => { const c = i.categoria || ''; if (!m.has(c)) m.set(c, []); m.get(c).push(i); });
-    return Array.from(m.entries()).sort((a, b) => (a[0] === '') - (b[0] === '') || a[0].localeCompare(b[0]));
+    const ORD = ['Armas', 'Munição', 'Focos Mágicos', 'Escudos', 'Vestes', 'Instrumentos', 'Ferramentas', 'Picaretas', 'Cura', 'Comida', 'Bebidas', 'Ingredientes', 'Utilitários'];
+    const pos = c => { const i = ORD.indexOf(c); return c === '' ? 999 : i < 0 ? 500 : i; };
+    return Array.from(m.entries()).sort((a, b) => pos(a[0]) - pos(b[0]) || a[0].localeCompare(b[0]));
 }
 function atualizaQtd(delta) {
     const box = $('.qtd-box'); if (!box) return;
