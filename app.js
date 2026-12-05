@@ -728,7 +728,7 @@ async function vAvisos() {
     const jogo = await blocoAvisosJogo().catch(() => '');
     const item = n => {
         const de = n.de_id ? perfil(n.de_id) : { nome: 'Alguém', avatar: null };
-        const href = String(n.tipo || '').startsWith('virtudes:') ? `#/registro/${n.tipo.split(':')[1]}` : n.tipo === 'virtudes' ? `#/jogador/${S.me.id}` : n.tipo === 'visao' ? '#/visoes' : n.post_id ? `#/post/${n.post_id}` : (n.tipo === 'recado' ? `#/perfil/${S.me.id}/recados` : (n.de_id ? `#/perfil/${n.de_id}` : '#/'));
+        const href = String(n.tipo || '').startsWith('virtudes:') ? `#/registro/${n.tipo.split(':')[1]}` : n.tipo === 'virtudes' ? `#/jogador/${S.me.id}` : n.tipo === 'visao' ? '#/visoes' : n.tipo === 'receita' ? `#/jogador/${S.me.id}/atividades` : n.post_id ? `#/post/${n.post_id}` : (n.tipo === 'recado' ? `#/perfil/${S.me.id}/recados` : (n.de_id ? `#/perfil/${n.de_id}` : '#/'));
         return `<a class="aviso ${n.lida ? '' : 'nova'}" href="${esc(href)}">${avatarHtml(de, 'av-m')}<span class="aviso-txt"><b>${esc(de.nome)}</b> ${esc(n.texto)}<small>${quando(n.criado)}</small></span></a>`;
     };
     const html = `<div class="cab-vista"><div><h1>Avisos</h1><p>Respostas, reações, pagamentos recebidos e sessões para confirmar.</p></div></div>

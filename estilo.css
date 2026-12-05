@@ -1472,3 +1472,34 @@ article.ficha.livro::before { content: ''; position: absolute; left: 14px; top: 
 .onl-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .onl-lista a { display: flex; align-items: center; gap: 8px; text-decoration: none; }
 .onl-lista .retrato { width: 28px; height: 28px; font-size: .75rem; }
+
+/* ===== Profissões: guia de receitas e fontes ===== */
+.prof-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.prof-filtros .chip { cursor: pointer; font: inherit; font-size: .88rem; background: transparent; border: 1px solid var(--borda, rgba(128,128,128,.45)); border-radius: 999px; padding: 3px 12px; color: inherit; }
+.prof-filtros .chip.on { background: var(--latao, #c9a24a); color: #1d1710; border-color: transparent; }
+.prof-rec-item[hidden] { display: none; }
+.prof-rec-item.pode { border-color: #2e7d32; }
+.prof-rec-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.etq.pronto { background: #2e7d32; color: #fff; padding: 1px 8px; border-radius: 999px; font-size: .78rem; }
+.prof-rec-item li { display: flex; flex-direction: column; margin-bottom: 3px; }
+.prof-rec-item li small.onde { opacity: .7; font-size: .78rem; }
+.prof-rec-item li small.inl { display: inline; }
+.prof-rec-item small.usado { margin-top: 6px; opacity: .75; font-style: italic; }
+.prof-tab { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 6px 0; }
+.prof-tab th, .prof-tab td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--borda, rgba(128,128,128,.3)); vertical-align: top; }
+.prof-tab th { font-weight: 600; opacity: .8; }
+#pm-q { width: 100%; max-width: 420px; padding: 8px 10px; margin: 6px 0 10px; }
+.pm-item { padding: 8px 0; border-bottom: 1px solid var(--borda, rgba(128,128,128,.3)); display: grid; gap: 2px; font-size: .92rem; }
+@media (max-width: 600px) { .prof-tab { display: block; overflow-x: auto; } }
+
+/* Profissões 2: encomendas, mestria, secretas */
+.enc-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.enc-item { border: 1px solid var(--borda, rgba(128,128,128,.4)); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; align-content: start; }
+.enc-item.feita { opacity: .6; }
+.enc-npc { font-size: .85rem; font-style: italic; opacity: .8; }
+.prof-rec-item small.mestria { color: #8a6a12; }
+.prof-rec-item small.custo { opacity: .8; margin-top: 4px; }
+.prof-rec-item .inl.preco { opacity: .7; }
+.prof-rec-item.secreta { border-style: dashed; border-color: #8a6a12; }
+.prof-rec-item.trancada { opacity: .85; border-style: dotted; }
+.dica-sec { font-style: italic; margin-top: 4px; }
