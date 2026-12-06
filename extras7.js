@@ -42,7 +42,7 @@ Object.assign(ACOES_EDITOR, {
 });
 
 /* ---------- Capa viva (hora do dia) e clima de Verden ---------- */
-const CLIMAS = { nenhum: ['Sem clima', '·'], inverno: ['Inverno', '❄️', 'rgba(150,190,255,.20)'], outono: ['Outono', '🍂', 'rgba(220,130,50,.18)'], primavera: ['Primavera', '🌸', 'rgba(240,150,190,.16)'], guerra: ['Guerra', '⚔️', 'rgba(170,30,30,.24)'], festival: ['Festival', '🎪', 'rgba(255,200,70,.18)'], tempestade: ['Tempestade', '⛈️', 'rgba(60,80,120,.30)'] };
+const CLIMAS = { nenhum: ['Sem clima', '·'], inverno: ['Inverno', '❄️', 'rgba(150,190,255,.20)'], outono: ['Outono', '🍂', 'rgba(220,130,50,.18)'], primavera: ['Primavera', '🌸', 'rgba(240,150,190,.16)'], guerra: ['Guerra', '⚔️', 'rgba(170,30,30,.24)'], festival: ['Festival', '🎪', 'rgba(255,200,70,.18)'], tempestade: ['Tempestade', '⛈️', 'rgba(60,80,120,.30)'], chuva: ['Chuva', '🌧️', 'rgba(90,120,170,.22)'], verao: ['Verão', '☀️', 'rgba(255,190,60,.18)'] };
 let _clima = 'nenhum', _climaT = 0;
 function fasaDia() { const h = new Date().getHours(); return h >= 5 && h < 8 ? 'amanhecer' : h >= 8 && h < 17 ? 'dia' : h >= 17 && h < 19 ? 'entardecer' : 'noite'; }
 function capaMontar() {
@@ -56,13 +56,13 @@ const CLX = { rodando: false, ps: [], tipo: null };
 function fxIniciar() {
     const cv = document.getElementById('clima-fx'); if (!cv) return; const tipo = _clima; if (CLX.tipo === tipo && CLX.rodando) return; CLX.tipo = tipo; CLX.ps = [];
     if (tipo === 'nenhum' || reduzido()) { CLX.rodando = false; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); return; }
-    const W = cv.width = innerWidth, H = cv.height = innerHeight, n = innerWidth < 700 ? 28 : 55, x = cv.getContext('2d'), cores = { festival: ['#e8c872', '#d9695f', '#7aa2f0', '#7cc29a', '#d890d8'], outono: ['#c9742a', '#a8501f', '#d9a02e'], primavera: ['#f2a7c3', '#f7c6d6', '#c8e6a0'], guerra: ['#ff7a2f', '#ffb347', '#9a9a9a'], inverno: ['#ffffff', '#dbe9ff'], tempestade: ['#aac4ff'] }[tipo];
+    const W = cv.width = innerWidth, H = cv.height = innerHeight, n = innerWidth < 700 ? 28 : 55, x = cv.getContext('2d'), cores = { festival: ['#e8c872', '#d9695f', '#7aa2f0', '#7cc29a', '#d890d8'], outono: ['#c9742a', '#a8501f', '#d9a02e'], primavera: ['#f2a7c3', '#f7c6d6', '#c8e6a0'], guerra: ['#ff7a2f', '#ffb347', '#9a9a9a'], inverno: ['#ffffff', '#dbe9ff'], tempestade: ['#aac4ff'], chuva: ['#aac4ff'], verao: ['#ffd36b', '#ffb347', '#fff1b0'] }[tipo];
     for (let i = 0; i < n; i++) CLX.ps.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 3, v: .4 + Math.random() * 1.2, a: Math.random() * 6.28, c: cores[i % cores.length] });
     CLX.rodando = true; let ult = 0;
     const quadro = ts => { if (!CLX.rodando || CLX.tipo !== tipo) return; if (document.hidden || ts - ult < 33) return requestAnimationFrame(quadro); ult = ts; x.clearRect(0, 0, cv.width, cv.height);
         CLX.ps.forEach(p => { p.a += .02;
-            if (tipo === 'tempestade') { p.y += p.v * 9; p.x -= 2.2; x.strokeStyle = 'rgba(170,196,255,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + 3, p.y - 14); x.stroke(); }
-            else if (tipo === 'guerra') { p.y -= p.v * .8; p.x += Math.sin(p.a) * .6; x.fillStyle = p.c; x.globalAlpha = .75; x.beginPath(); x.arc(p.x, p.y, p.r * .7, 0, 6.28); x.fill(); x.globalAlpha = 1; }
+            if (tipo === 'tempestade' || tipo === 'chuva') { p.y += p.v * (tipo === 'chuva' ? 6 : 9); p.x -= tipo === 'chuva' ? 0.8 : 2.2; x.strokeStyle = 'rgba(170,196,255,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + 3, p.y - 14); x.stroke(); }
+            else if (tipo === 'guerra' || tipo === 'verao') { p.y -= p.v * .8; p.x += Math.sin(p.a) * .6; x.fillStyle = p.c; x.globalAlpha = .75; x.beginPath(); x.arc(p.x, p.y, p.r * .7, 0, 6.28); x.fill(); x.globalAlpha = 1; }
             else if (tipo === 'festival') { p.y += p.v * 1.3; p.x += Math.sin(p.a) * .8; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2.4, p.r); x.restore(); }
             else if (tipo === 'inverno') { p.y += p.v * .8; p.x += Math.sin(p.a) * .5; x.fillStyle = p.c; x.globalAlpha = .85; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); x.globalAlpha = 1; }
             else { p.y += p.v; p.x += Math.sin(p.a) * 1.1; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.globalAlpha = .8; x.beginPath(); x.ellipse(0, 0, p.r * 1.8, p.r, 0, 0, 6.28); x.fill(); x.restore(); x.globalAlpha = 1; }
