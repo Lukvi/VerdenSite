@@ -59,6 +59,7 @@ async function vJogador(id, aba) {
         hn ? tile('Honra', `${esc(hn.emoji)} ${esc(hn.titulo)}`, (hn.prox ? barraJ(progresso(hn.total, hn.min || 0, hn.prox), 'xp') : '') + `<small>${numPt(hn.total)} pontos</small>` + falta(hn)) : '',
         gl ? tile('Guilda', `<a href="#/guilda/${encodeURIComponent(gl.nome)}">${esc(gl.nome)}</a>` + (gl.tag ? ` <span class="etq">${esc(gl.tag)}</span>` : ''), `<small>${esc(gl.cargo || 'membro')}${gl.membros ? ' · ' + gl.membros + ' membro' + (gl.membros > 1 ? 's' : '') : ''}</small>`) : '',
         d.profissao ? tile('Profissão ativa', esc(d.profissao.nome), `<small>nível ${esc(d.profissao.nivel)}</small>`) : '',
+        pv && pv.efeitos && pv.efeitos.length ? tile('🧪 Efeitos ativos', efeitosChips(pv.efeitos), '<small>do Alquimista</small>') : '',
         d.estante && d.estante.length ? tile('🕯️ Estante', d.estante.map(n => `<span class="etq">${esc(n)}</span>`).join(' '), '') : ''
     ].join('');
 

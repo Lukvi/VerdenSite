@@ -81,6 +81,7 @@ function profReceitaCard(r, ctx) {
         <div class="prof-rec-topo"><b>${r.secreta ? '🗝️ ' : ''}${esc(r.nome)}</b>${can ? `<span class="etq pronto">pode criar ×${Math.min(max, 20)}</span>` : ''}</div>
         <small>${trav ? '🔒 ' : ''}nível ${r.nivel_min} · chance ${chance}%${CATEGORIAS_QUAL.has(r.categoria) ? ' · tem qualidade' : ''}</small>
         ${eu && (n || bc) ? `<small class="mestria">★ ${tit ? esc(tit) + ' · ' : ''}${n} criada${n === 1 ? '' : 's'} · +${bc}% de chance, +${bq} de qualidade${prox ? ` · faltam ${prox[0] - n} para “${prox[1]}”` : ''}</small>` : (eu ? '<small class="mestria">★ Crie esta receita várias vezes para ganhar mestria (mais chance e qualidade).</small>' : '')}
+        ${typeof PROF_EFEITOS !== 'undefined' && PROF_EFEITOS[r.nome] ? `<small class="efeito-poc">🧪 ${esc(PROF_EFEITOS[r.nome])}</small>` : ''}
         <ul>${mats}</ul>
         ${custo ? `<small class="custo">Materiais ≈ ${custo} 💰${vale ? ` · o item vale ≈ ${vale} 💰 ${vale > custo ? '(dá lucro vendendo)' : ''}` : ''}</small>` : ''}
         ${em.length ? `<small class="usado">Serve para: ${esc(em.slice(0, 6).join(', '))}${em.length > 6 ? '…' : ''}</small>` : ''}

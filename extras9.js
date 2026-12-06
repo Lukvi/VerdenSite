@@ -167,3 +167,12 @@ Object.assign(ACOES_EDITOR, {
         };
     },
 });
+
+/* ---------- Efeitos ativos (poções do Alquimista) ---------- */
+function efRestante(iso) {
+    const s = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 1000));
+    return s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s';
+}
+function efeitosChips(lista) {
+    return (lista || []).filter(e => new Date(e.ate).getTime() > Date.now()).map(e => `<span class="etq ef-chip" title="${esc(e.texto || '')}">${esc(e.nome)}${e.qualidade ? ' (' + esc(e.qualidade) + ')' : ''} · ${efRestante(e.ate)}</span>`).join(' ') || '<small class="dica">nenhum</small>';
+}
