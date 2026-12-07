@@ -155,7 +155,7 @@ function vazio(titulo, texto, acao) {
 const GRUPOS = [
     { id: 'inicio', gl: '⌂', nome: 'Início', itens: [['inicio', 'Início', '#/'], ['avisos', 'Avisos', '#/avisos'], ['favoritos', 'Favoritos', '#/favoritos'], ['comunidade', 'Comunidade', '#/membros'], ['ranking', 'Ranking', '#/ranking'], ['conquistas', 'Conquistas', '#/conquistas'], ['busca', 'Buscar', '#/busca']] },
     { id: 'meu', gl: '♜', nome: 'Meu personagem', itens: [['jogador', 'Meu jogador', '#/jogador'], ['personagens', 'Personagens', '#/registros'], ['caderno', 'Caderno', '#/caderno'], ['visoes', 'Visões', '#/visoes'], ['sugestoes', 'Sugestões', '#/sugestoes']] },
-    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['descobertas', 'Descobertas', '#/descobertas'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['linha-do-tempo', 'Linha do tempo', '#/linha-do-tempo'], ['relacoes', 'Relações', '#/relacoes'], ['npcs', 'NPCs', '#/npcs'], ['galeria', 'Galeria', '#/galeria']] },
+    { id: 'mundo', gl: '❖', nome: 'Mundo', itens: [['wiki', 'Enciclopédia', '#/wiki'], ['descobertas', 'Descobertas', '#/descobertas'], ['diario', 'Diário', '#/diario'], ['tomo', 'Tomo', '#/tomo'], ['sistemas', 'Sistemas', '#/sistemas'], ['mapa', 'Mapa', '#/mapa'], ['cronicas', 'Crônicas', '#/cronicas'], ['linha-do-tempo', 'Linha do tempo', '#/linha-do-tempo'], ['relacoes', 'Relações', '#/relacoes'], ['npcs', 'NPCs', '#/npcs'], ['galeria', 'Galeria', '#/galeria']] },
     { id: 'jogo', gl: '⚔️', nome: 'Jogo', itens: [['batalha', 'Batalha', '#/batalha'], ['mesa-combate', 'Combate', '#/mesa'], ['agenda', 'Agenda', '#/agenda'], ['contratos', 'Contratos', '#/contratos'], ['guilda', 'Guilda', '#/guilda']] },
     { id: 'loja', gl: '⚖', nome: 'Loja', itens: [['loja', 'Loja', '#/loja'], ['leilao', 'Leilão', '#/leilao']], desk: true },
     { id: 'mestre', gl: '👑', nome: 'Mestre', mestre: true, desk: true, itens: [['painel-mestre', 'Painel', '#/painel-mestre'], ['forja', 'Forja', '#/forja'], ['concessoes', 'Concessões', '#/concessoes'], ['bestiario', 'Bestiário', '#/bestiario'], ['historias', 'Histórias', '#/historias']] }
@@ -347,6 +347,7 @@ async function rotear(silencioso) {
         else if (a === 'historias') r = await vHistorias();
         else if (a === 'visoes') r = await vVisoes();
         else if (a === 'descobertas') r = await vDescobertas();
+        else if (a === 'diario') r = await vDiario(b);
         else if (a === 'sugestoes') r = await vSugestoes();
         else if (a === 'painel-mestre') r = await vPainelMestre();
         else if (a === 'linha-do-tempo') r = await vLinhaTempo();

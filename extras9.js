@@ -5,7 +5,7 @@
    ===================================================== */
 
 /* ---------- Clima nas profissões (espelho do bot: clima_profissoes.py) ---------- */
-const CLIMA_NOMES = { chuva: ['Chuva', '🌧️'], tempestade: ['Tempestade', '⛈️'], primavera: ['Primavera', '🌸'], verao: ['Verão', '☀️'], outono: ['Outono', '🍂'], inverno: ['Inverno', '❄️'], guerra: ['Guerra', '⚔️'], festival: ['Festival', '🎪'], nenhum: ['Sem clima', '·'] };
+const CLIMA_NOMES = { chuva: ['Chuva', '🌧️'], tempestade: ['Tempestade', '⛈️'], primavera: ['Primavera', '🌸'], verao: ['Verão', '☀️'], outono: ['Outono', '🍂'], inverno: ['Inverno', '❄️'], guerra: ['Guerra', '⚔️'], festival: ['Festival', '🎪'], nenhum: ['Sem clima especial', '🌤️'] };
 const CLIMA_EFEITOS = {
     chuva: { pescador: [15, 'agita os peixes'], herborista: [15, 'faz as plantas brotarem'], cacador: [-5, 'lava os rastros'] },
     tempestade: { pescador: [10, 'revolve o fundo do rio'], herborista: [10, 'deixa as ervas viçosas'], cacador: [-10, 'esconde os animais'] },
