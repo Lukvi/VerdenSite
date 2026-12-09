@@ -176,10 +176,10 @@ document.addEventListener('input', e => {
 async function vAtlas() {
     return {
         ativo: 'atlas', html: `<div class="cab-vista"><div><h1>Atlas de Verden em 3D</h1><p>Arraste para girar, role para aproximar. Os controles ficam no painel do mapa.</p></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="atlas-tela-cheia">⛶ Tela cheia</button><a class="btn" href="mapa-verden.html" target="_blank" rel="noopener">Abrir em outra aba</a></div></div>
-        <div class="atlas-quadro"><iframe id="atlas-frame" src="mapa-verden.html" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="atlas-tela-cheia">⛶ Tela cheia</button><a class="btn" href="atlas.html" target="_blank" rel="noopener">Abrir em outra aba</a></div></div>
+        <div class="atlas-quadro"><iframe id="atlas-frame" src="atlas.html" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
     };
 }
 Object.assign(ACOES_EDITOR, {
-    async 'atlas-tela-cheia'() { const f = $('#atlas-frame'); if (f && f.requestFullscreen) { try { await f.requestFullscreen(); } catch (e) { toast('Seu navegador não liberou a tela cheia. Use “Abrir em outra aba”.', true); } } else window.open('mapa-verden.html', '_blank'); },
+    async 'atlas-tela-cheia'() { const f = $('#atlas-frame'); if (f && f.requestFullscreen) { try { await f.requestFullscreen(); } catch (e) { toast('Seu navegador não liberou a tela cheia. Use “Abrir em outra aba”.', true); } } else window.open('atlas.html', '_blank'); },
 });

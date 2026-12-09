@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas de Verden em 3D</title>
+<style>html,body{height:100%;margin:0;background:#0e1820;color:#e9d6a8;font-family:Georgia,serif;display:grid;place-items:center}</style>
+</head><body><p>Abrindo o atlas…</p>
+<script>
+/* Carregador do Atlas: lê o arquivo mapa-verden.html INTEIRO antes de executá-lo (o arquivo não é alterado).
+   Isso evita que o mapa comece a montar antes de o painel de controles existir, o que deixava os botões mortos
+   quando o arquivo chega pela internet. Para trocar o mapa, basta substituir mapa-verden.html. */
+(function () {
+    fetch('mapa-verden.html', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (html) {
+        document.open(); document.write(html); document.close();
+        // rede de segurança: se os controles não foram ligados, liga assim que o mapa terminar de carregar
+        var t0 = Date.now(), iv = setInterval(function () {
+            if (window.Atlas && window.Atlas.ready) { clearInterval(iv); return; }
+            if (Date.now() - t0 > 60000) { clearInterval(iv); return; }
+            if (!document.getElementById('load') && typeof window.AtlasInit === 'function' && window.Atlas && !window.Atlas.ready) {
+                clearInterval(iv); try { window.AtlasInit(); } catch (e) { console.error('atlas', e); }
+            }
+        }, 700);
+    }).catch(function () { location.replace('mapa-verden.html'); });
+})();
+</script></body></html>

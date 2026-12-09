@@ -279,7 +279,7 @@ const roadPaths=[];guard('estradas',()=>buildRoads(roadPaths));for(let i=0;i<N;i
 const tmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});terrainize(tmat);const terrain=new THREE.Mesh(geo,tmat);terrain.rotation.x=-Math.PI/2;terrain.castShadow=terrain.receiveShadow=true;scene.add(terrain);window._t=terrain;
 guard('agua',buildWater);guard('mar',buildSea);
 guard('cidades',buildPlaces);guard('natureza',buildNature);guard('florestas',buildForests);guard('ripario',buildRiparian);guard('misterios',buildMisc);guard('campos',buildFields);guard('especiais',buildSpecials);guard('ruinas',buildRuins);guard('ar',buildAir);guard('montanhas',buildMountains);guard('vida',()=>buildLife(roadPaths));
-guard('instancias',()=>finalize());guard('luzes-init',buildNightLights);relief(rel);if(window.AtlasInit)guard('atlas',AtlasInit);
+guard('instancias',()=>finalize());guard('luzes-init',buildNightLights);relief(rel);(function runAtlas(){if(window.AtlasInit)guard('atlas',AtlasInit);else setTimeout(runAtlas,30)})();
 const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),500)});
 function updateHW(){for(let i=0;i<N;i++){const c=Cl[i];HW[i]=c===8?-(.004+Dp[i]*.05):(c===9?(Hn[i]-.02)*rel+.004:Hn[i]*rel+.004)}}
 function paint(){geo.computeVertexNormals();const nr=geo.attributes.normal;
