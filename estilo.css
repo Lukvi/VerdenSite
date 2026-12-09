@@ -1605,3 +1605,9 @@ a.dia-card.papel:hover { box-shadow: 0 1px 0 rgba(255,255,255,.3) inset, 0 12px 
 .dia-card .etq { white-space: nowrap; }
 .dia-texto, .dia-mestre { padding: 20px 26px; }
 .dia-texto h3:first-child { margin-top: 0; }
+
+/* ===== Atlas 3D ===== */
+.vista:has(.atlas-quadro) { max-width: none; }
+.atlas-quadro { border: 2px solid #5a3a1a; border-radius: 6px; overflow: hidden; background: #0e1820; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.atlas-quadro iframe { display: block; width: 100%; height: calc(100vh - 230px); min-height: 520px; border: 0; }
+@media (max-width: 640px) { .atlas-quadro iframe { height: 78vh; height: 78dvh; min-height: 420px; } }
