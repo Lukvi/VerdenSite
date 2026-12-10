@@ -48,6 +48,10 @@ details.sec>summary::after{content:'+';opacity:.7}details.sec[open]>summary::aft
 .note{font-size:14px;background:#e6c98a;border-left:3px solid var(--accent);padding:6px 8px;margin:6px 0}
 button{min-height:36px}
 button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
+#atmo,#atmoV{position:fixed;inset:0;pointer-events:none}#atmo{z-index:1;width:100%;height:100%}#atmoV{z-index:1;opacity:0;transition:opacity .6s}
+#atmoCard{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:5;max-width:min(520px,88vw);text-align:center;padding:10px 18px;border-radius:12px;background:rgba(24,16,8,.62);border:1px solid rgba(201,163,93,.45);color:#f3e2bd;pointer-events:none;opacity:0;transition:opacity .9s,transform .9s;backdrop-filter:blur(3px)}
+#atmoCard.on{opacity:1;transform:translate(-50%,0)}#atmoCard b{display:block;font-size:18px;letter-spacing:.02em;margin-bottom:3px}#atmoCard span{font-size:14px;font-style:italic;opacity:.92;line-height:1.35}
+.rec{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}.rc{font-size:12px;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}.rc.rr{border-color:#e0b266;color:#ffd27a}.rc.ign{opacity:.75;font-style:italic}.rc i{opacity:.7}
 .m-only{display:none}body.master .m-only{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:5px 9px;border-radius:16px;min-height:34px;background:#d8c08a;opacity:.55}.chip.on{opacity:1;background:#ecd9a6;border-color:#8a3b1c}.chip i{width:10px;height:10px;border-radius:50%;border:1px solid #0006}.chip small{opacity:.7}
@@ -139,6 +143,12 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <div class="m-only"><label>Descrição do período<textarea id="eraDesc" rows="2"></textarea></label>
 <div class="row"><input id="eraName" placeholder="Nome do novo período"><button id="eraAdd" type="button">Criar</button><button id="eraDel" type="button" class="warn">Excluir</button></div></div>
 </details>
+<details class="sec" id="sec-atmo"><summary>Atmosfera</summary>
+<label class="ck"><input id="atmoOn" type="checkbox" checked>Atmosfera ao aproximar (luz, partículas e clima)</label>
+<label>Intensidade<input id="atmoF" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
+<label class="ck"><input id="somOn" type="checkbox">Som ambiente</label>
+<p class="small">Aproxime a câmera de uma cidade, floresta, pântano ou montanha para sentir o lugar. O som começa desligado.</p>
+</details>
 <details class="sec" id="sec-mestre"><summary>Modo mestre</summary>
 <label class="ck"><input id="master" type="checkbox">Ativar modo mestre</label>
 <p class="small">O modo mestre libera marcadores, notas privadas, segredos, edição das fichas e o controle de exploração. Os dados ficam salvos neste navegador; para compartilhar, use exportar.</p>
@@ -162,6 +172,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <div id="hud"><div id="scale"><div id="sbar"></div><span id="slabel"></span></div>
 <div id="compass" aria-label="Bússola"><svg viewBox="-50 -50 100 100" width="74" height="74"><circle r="46" fill="#2b1c0ecc" stroke="#c9a35d" stroke-width="2.5"/><g id="rose"><path d="M0-40L7 0 0 6-7 0Z" fill="#e0b266"/><path d="M0 40L7 0 0-6-7 0Z" fill="#7a5a2c"/><text x="0" y="-27" text-anchor="middle" font-size="12" fill="#fff4cf" font-family="Georgia,serif">N</text><text x="0" y="39" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">S</text><text x="34" y="4" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">L</text><text x="-34" y="4" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">O</text></g></svg></div></div>
 <div id="hint">Arraste para girar, role ou use dois dedos para aproximar, toque num nome para ver a ficha <span id="hintTool"></span></div>
+<canvas id="atmo"></canvas><div id="atmoV"></div><div id="atmoCard" aria-live="polite"></div>
 <div id="toast" role="status"></div>
 <div id="modal" hidden><div class="mbox"><div class="mh"><b id="mTitle"></b><button id="mClose" type="button" aria-label="Fechar">×</button></div><div id="mBody"></div></div></div>
 
@@ -632,18 +643,18 @@ function renderInfo(l){const c=CAT[l.cat]||CAT.especial,k=l.reino&&ATLAS_KINGS[l
  else h+=d?'<p class="desc">'+esc(d)+'</p>':'<p class="empty">Ainda não há descrição registrada para esta localidade.</p>';
  if(l.nota)h+='<p class="note">Nota do atlas: '+esc(l.nota)+'</p>';
  if(era!=='atual'&&ov&&ov.existe===false)h+='<p class="note">Nesta era a localidade não existe.</p>';
- if(!mk)[['historia','História'],['habitantes','Habitantes'],['npcs','NPCs'],['eventos','Acontecimentos']].forEach(([f,t])=>{h+='<h3>'+t+'</h3>';
+ if(!mk)[['ambiente','Ambientação (aparece ao aproximar)'],['historia','História'],['habitantes','Habitantes'],['npcs','NPCs'],['eventos','Acontecimentos']].forEach(([f,t])=>{h+='<h3>'+t+'</h3>';
   if(master)h+='<textarea data-f="'+f+'" rows="3" placeholder="Registre aqui…">'+esc(r[f]||'')+'</textarea>';else h+=r[f]?'<p class="pre">'+esc(r[f])+'</p>':'<p class="empty">Ainda não registrado.</p>'});
  if(master&&!mk)h+='<h3 class="sec-m">Notas privadas do mestre</h3><textarea data-f="notas" rows="3" placeholder="Só você vê">'+esc(r.notas||'')+'</textarea><h3 class="sec-m">Informações secretas</h3><textarea data-f="segredo" rows="3" placeholder="Segredos desta localidade">'+esc(r.segredo||'')+'</textarea>';
  if(master&&era!=='atual'&&!mk){const o=ov||{};h+='<h3 class="sec-m">Nesta era ('+esc(store.d.eras.find(e=>e.id===era).nome)+')</h3><label class="ck"><input data-eo="existe" type="checkbox" '+(o.existe===false?'':'checked')+'>Existe nesta era</label><label>Nome nesta era<input data-eo="nome" value="'+esc(o.nome||'')+'"></label><label>Descrição nesta era<textarea data-eo="desc" rows="3">'+esc(o.desc||'')+'</textarea></label>'}
- h+='<div class="loc">Posição no atlas: x '+(l.px?Math.round(l.px):'–')+', y '+(l.py?Math.round(l.py):'–')+'</div>';
+ h+=siteInfoExtra(l);h+='<div class="loc">Posição no atlas: x '+(l.px?Math.round(l.px):'–')+', y '+(l.py?Math.round(l.py):'–')+'</div>';
  h+='<div class="acts"><button data-a="go">Ir até aqui</button><button data-a="from">Origem</button><button data-a="to">Destino</button>'+(mk&&master?'<button data-a="delmk" class="warn">Excluir</button>':'')+'</div>';
  if(ATLAS_DESC[l.nome])h+='<div class="src">Fonte: '+esc(ATLAS_FONTE)+'.</div>';
  $('infoBody').innerHTML=h}
 function wireInfo(){const b=$('info');
  b.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const l=BYID[selId];const act=a.dataset.a;
   if(act==='close')AT.deselect();else if(l&&act==='go')fly(l.x,l.z,FD[l.cat]||.6);else if(l&&act==='from'){$('tfrom').value=l.nome;openSec('sec-viagem')}else if(l&&act==='to'){$('tto').value=l.nome;openSec('sec-viagem')}
-  else if(l&&act==='delmk')delMarker(l.id)});
+  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'))AT.siteAcao(act,l)});
  b.addEventListener('input',e=>{const t=e.target,l=BYID[selId];if(!l)return;
   if(t.dataset.f){rec(l.id)[t.dataset.f]=t.value;saveSoon()}
   else if(t.dataset.mk){const m=l.mk;if(!m)return;const f=t.dataset.mk;m[f]=f==='segredo'?t.checked:t.value;if(f==='nome'){l.nome=t.value;l.el.textContent=t.value||'Marcador';l.id=l.id}if(f==='desc')l.desc=t.value;if(f==='cor'&&l.pin)l.pin.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='segredo')markerVis(l);saveSoon()}
@@ -818,7 +829,7 @@ let hudN=0;
 function hud(){if(++hudN%5)return;const f=cam.getWorldDirection(v3),az=Math.atan2(f.x,-f.z);$('rose').style.transform='rotate('+(-az).toFixed(3)+'rad)';
  const d=cam.position.distanceTo(ctl.target),upp=2*d*Math.tan(cam.fov*Math.PI/360)/innerHeight;let L=.01;for(const n of[.01,.02,.05,.1,.2,.5,1,2,5,10])if(n/upp<=140)L=n;const km=parseFloat(store.d.km);
  $('sbar').style.width=Math.max(8,L/upp).toFixed(0)+'px';$('slabel').textContent=L+' u'+(km>0?' ≈ '+(L*km<10?(L*km).toFixed(1):Math.round(L*km))+' km':'')}
-AT.tick=function(dt,t){if(!AT.ready)return;ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud()};
+AT.tick=function(dt,t){if(!AT.ready)return;ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
 AT.onRelief=function(){if(selId&&BYID[selId])setRing(BYID[selId]);if(routeData){const r=routeData;drawRoute(r)}LOCS.forEach(l=>{if(l.pin)l.pin.position.y=hAtW(l.x,l.z)})};
 /* ---------- inicialização ---------- */
 AT.init=function(){store.load();buildLocs();
@@ -834,7 +845,107 @@ AT.init=function(){store.load();buildLocs();
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){AT.deselect();$('modal').hidden=true}});
  if(innerWidth>=1100)$('drawer').classList.add('open');
  setTimeout(()=>{const h=$('hint');if(h)h.classList.add('fade')},9000);
- applyEra();AT.ready=true;siteLink()};
+ applyEra();AT.ready=true;siteLink();try{atmoInit()}catch(e){console.error('atmosfera',e)}};
+/* ---------- atmosfera ao aproximar (partículas, clima, luz, som e ambientação) ---------- */
+const ATMO={on:true,som:false,forca:1,k:0,loc:null,ty:{},ps:{},cv:null,cx:null,w:0,h:0,flash:0,card:null,cardT:null,clima:'nenhum',t:0};
+const ATMO_KEY='verden.atlas.atmo';
+const atS=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const ATMO_R={cidade:.38,vilarejo:.26,floresta:.95,pantano:.75,campo:.85,montanha:.95,caverna:.32,rio:.38,lago:.48,mar:1.3,ilha:.65,especial:.42};
+const ATMO_P={
+ cidade:{c:[255,198,120],a:.07,an:.13,v:.3,p:['poeira'],pn:['brasas'],s:{cidade:.5,vento:.06},sn:{cidade:.2,grilos:.12},t:'Fumaça de chaminés, o burburinho do mercado e o ranger de carroças.',tn:'Janelas acesas, passos tardios e o eco de uma taverna ainda aberta.'},
+ vilarejo:{c:[240,205,150],a:.06,an:.12,v:.28,p:['poeira'],pn:['vagalume'],s:{vento:.14,passaros:.5},sn:{grilos:.35,vento:.08},t:'Galinhas ciscando, cheiro de pão e lenha, crianças correndo entre as casas.',tn:'Uma ou outra vela acesa e o silêncio largo do campo.'},
+ floresta:{c:[70,120,65],a:.12,an:.2,v:.4,p:['folhas','poeira'],pn:['vagalume'],s:{vento:.22,passaros:.55},sn:{vento:.12,grilos:.4},t:'A luz coa entre as copas; o ar cheira a musgo e resina.',tn:'Vagalumes entre os troncos e olhos que brilham onde a luz não chega.'},
+ pantano:{c:[95,135,85],a:.2,an:.26,v:.45,p:['bruma'],pn:['bruma','vagalume'],s:{agua:.14,grilos:.3},sn:{agua:.12,grilos:.5},t:'Névoa baixa, água parada e algo que borbulha ao longe.',tn:'Luzes pálidas flutuam sobre a lama e a noite coaxa de todos os lados.'},
+ campo:{c:[225,215,130],a:.06,an:.12,v:.22,p:['poeira','folhas'],pn:['vagalume'],s:{vento:.28,passaros:.4},sn:{vento:.15,grilos:.4},t:'Capim ondulando ao vento até onde a vista alcança.',tn:'Um mar de capim sob as estrelas e grilos por toda parte.'},
+ montanha:{c:[200,220,255],a:.11,an:.18,v:.38,p:['neve'],pn:['neve'],s:{vento:.55},sn:{vento:.6},t:'Vento cortante e rocha gelada; cada respiração vira vapor.',tn:'O vento uiva entre os picos e o frio morde através da roupa.'},
+ caverna:{c:[10,10,25],a:.34,an:.4,v:.65,p:['poeira'],pn:['poeira'],s:{agua:.1,vento:.05},sn:{agua:.1,vento:.05},t:'Gotas ecoando, ar úmido e uma escuridão que parece escutar.',tn:'Gotas ecoando, ar úmido e uma escuridão que parece escutar.'},
+ rio:{c:[130,185,225],a:.07,an:.12,v:.22,p:['bruma'],pn:['bruma'],s:{agua:.45,passaros:.3},sn:{agua:.4,grilos:.2},t:'A água corre clara sobre as pedras e as margens cheiram a terra molhada.',tn:'O rio murmura no escuro e a lua tremula na correnteza.'},
+ lago:{c:[120,185,215],a:.07,an:.12,v:.22,p:['bruma'],pn:['bruma'],s:{agua:.2,passaros:.35},sn:{agua:.15,grilos:.25},t:'A superfície espelha o céu, rompida por círculos de peixes.',tn:'Água negra e parada; só a lua se mexe na superfície.'},
+ mar:{c:[95,165,215],a:.08,an:.14,v:.25,p:['bruma'],pn:['bruma'],s:{agua:.6,vento:.3},sn:{agua:.55,vento:.3},t:'Sal no ar, ondas batendo e gaivotas ao longe.',tn:'Ondas negras, vento salgado e o ranger distante de um casco.'},
+ ilha:{c:[110,175,205],a:.07,an:.12,v:.24,p:['poeira'],pn:['vagalume'],s:{agua:.5,vento:.2,passaros:.3},sn:{agua:.45,vento:.18},t:'Areia, maresia e o rumor constante das ondas.',tn:'A maré sussurra na praia deserta.'},
+ especial:{c:[150,120,200],a:.11,an:.18,v:.42,p:['poeira'],pn:['vagalume'],s:{vento:.18},sn:{vento:.15,grilos:.08},t:'O ar pesa de um silêncio antigo.',tn:'O ar pesa de um silêncio antigo, e a escuridão parece observar.'}};
+function atmoPerfil(l){const b=ATMO_P[l.cat];if(!b)return null;const p=Object.assign({},b);
+ if(l.reino==='veroogh'&&(l.cat==='cidade'||l.cat==='vilarejo')){p.c=[205,225,255];p.p=['neve'];p.pn=['neve'];p.a=.1;p.an=.16;p.s={cidade:.35,vento:.35};p.t='Neve nas ruas, fumaça subindo reta e o frio que entra pelas frestas.'}
+ if(l.reino==='flerin'&&(l.cat==='cidade'||l.cat==='vilarejo')){p.c=[240,190,110];p.a=.1;p.p=['poeira'];p.t='Calor seco, poeira dourada e o cheiro de especiarias e adobe.'}
+ return p}
+function atmoLoc(){let best=null,bs=0;const tg=ctl.target;LOCS.forEach(l=>{if(l.mk||l.hidden||l.fogHid||!ATMO_P[l.cat])return;const R=ATMO_R[l.cat]||.4,d=Math.hypot(l.x-tg.x,l.z-tg.z);if(d>=R)return;const s=(1-d/R)/(R*1.4+.3);if(s>bs){bs=s;best=l}});return best}
+const atDraw={
+ poeira:(c,p,t)=>{c.fillStyle='rgba(255,240,205,'+(.32*p.a)+')';c.beginPath();c.arc(p.x,p.y,p.r,0,6.3);c.fill()},
+ folhas:(c,p,t)=>{c.save();c.translate(p.x,p.y);c.rotate(p.ph+t*p.sp);c.fillStyle=p.col.replace('A',(.7*p.a).toFixed(2));c.beginPath();c.ellipse(0,0,p.r*2.4,p.r,0,0,6.3);c.fill();c.restore()},
+ petalas:(c,p,t)=>{c.save();c.translate(p.x,p.y);c.rotate(p.ph+t*p.sp);c.fillStyle='rgba(255,200,215,'+(.7*p.a)+')';c.beginPath();c.ellipse(0,0,p.r*1.8,p.r,0,0,6.3);c.fill();c.restore()},
+ neve:(c,p,t)=>{c.fillStyle='rgba(255,255,255,'+(.8*p.a)+')';c.beginPath();c.arc(p.x,p.y,p.r,0,6.3);c.fill()},
+ chuva:(c,p,t)=>{c.strokeStyle='rgba(200,220,240,'+(.38*p.a)+')';c.lineWidth=1;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.vx*.02,p.y+p.vy*.02);c.stroke()},
+ vagalume:(c,p,t)=>{const a=(.5+.5*Math.sin(t*p.sp*2+p.ph))*p.a;const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*6);g.addColorStop(0,'rgba(235,255,150,'+a+')');g.addColorStop(1,'rgba(235,255,150,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,p.r*6,0,6.3);c.fill()},
+ brasas:(c,p,t)=>{const a=(.55+.45*Math.sin(t*9+p.ph))*p.a;c.fillStyle='rgba(255,150,60,'+a+')';c.beginPath();c.arc(p.x,p.y,p.r,0,6.3);c.fill()},
+ bruma:(c,p,t)=>{const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,'rgba(215,230,225,'+(.09*p.a)+')');g.addColorStop(1,'rgba(215,230,225,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,p.r,0,6.3);c.fill()}};
+const atNum={poeira:60,folhas:22,petalas:18,neve:110,chuva:150,vagalume:26,brasas:20,bruma:7};
+function atNew(ty,W,H,ini){const r=Math.random,p={x:r()*W,y:ini?r()*H:-10,vx:0,vy:0,r:1,a:1,ph:r()*6.3,sp:1};
+ switch(ty){
+  case'poeira':p.y=r()*H;p.x=ini?p.x:-5;p.vx=6+r()*10;p.vy=-2+r()*6;p.r=.8+r()*1.8;break;
+  case'folhas':p.vx=18+r()*30;p.vy=25+r()*35;p.r=2+r()*2;p.sp=1+r()*2;p.col=['rgba(120,170,70,A)','rgba(150,190,80,A)','rgba(190,150,60,A)'][(r()*3)|0];if(ATMO.clima==='outono')p.col=['rgba(210,120,40,A)','rgba(190,80,30,A)','rgba(220,170,50,A)'][(r()*3)|0];break;
+  case'petalas':p.vx=10+r()*20;p.vy=18+r()*22;p.r=2+r()*1.5;p.sp=1+r()*2;break;
+  case'neve':p.vx=-8+r()*16;p.vy=35+r()*55;p.r=1+r()*2.4;break;
+  case'chuva':p.x=r()*(W+200)-100;p.vx=-120;p.vy=720+r()*260;p.r=1;break;
+  case'vagalume':p.y=ini?H*(.35+r()*.6):H*(.35+r()*.6);p.vx=(r()-.5)*14;p.vy=(r()-.5)*10;p.r=1.2+r()*1.2;p.sp=1+r()*2;break;
+  case'brasas':p.y=ini?r()*H:H+10;p.vx=(r()-.5)*14;p.vy=-(20+r()*40);p.r=.9+r()*1.4;break;
+  case'bruma':p.y=H*(.45+r()*.5);p.x=ini?r()*W:-200;p.vx=5+r()*9;p.r=140+r()*170;break}
+ return p}
+function atStep(ty,p,dt,t,W,H){switch(ty){
+  case'poeira':p.x+=(p.vx+Math.sin(t*.7+p.ph)*5)*dt;p.y+=(p.vy+Math.cos(t*.5+p.ph)*4)*dt;break;
+  case'folhas':case'petalas':case'neve':p.x+=(p.vx+Math.sin(t*1.3+p.ph)*14)*dt;p.y+=p.vy*dt;break;
+  case'chuva':p.x+=p.vx*dt;p.y+=p.vy*dt;break;
+  case'vagalume':p.x+=(p.vx+Math.sin(t*.9+p.ph)*10)*dt;p.y+=(p.vy+Math.cos(t*.7+p.ph)*8)*dt;break;
+  case'brasas':p.x+=(p.vx+Math.sin(t*2+p.ph)*8)*dt;p.y+=p.vy*dt;break;
+  case'bruma':p.x+=p.vx*dt;break}
+ if(p.x>W+260||p.x<-300||p.y>H+30||p.y<-40){if(ty==='bruma'){p.x=-p.r;p.y=H*(.45+Math.random()*.5)}else if(ty==='brasas'){p.y=H+10;p.x=Math.random()*W}else if(ty==='chuva'){p.y=-20;p.x=Math.random()*(W+200)-100}else if(p.x>W+30||p.x<-30){p.x=p.vx>=0?-10:W+10;p.y=Math.random()*H}else{p.y=ty==='vagalume'?H*.4:-10;p.x=Math.random()*W}}}
+/* som ambiente (gerado no navegador, sem arquivos) */
+const SOM={c:null,ch:{},m:null,lv:{},t:null};
+function somIniciar(){if(SOM.c){if(SOM.c.resume)SOM.c.resume();return true}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+ try{const c=SOM.c=new AC();SOM.m=c.createGain();SOM.m.gain.value=.55;SOM.m.connect(c.destination);
+  const len=c.sampleRate*3,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=(w*.45+b*7)*.5}
+  const mk=(type,f,q)=>{const s=c.createBufferSource();s.buffer=buf;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(SOM.m);s.start();return{g,f:fl}};
+  SOM.ch.vento=mk('bandpass',520,.55);SOM.ch.agua=mk('lowpass',1000,.3);SOM.ch.cidade=mk('bandpass',700,.8);
+  const o=c.createOscillator();o.frequency.value=4300;const am=c.createGain();am.gain.value=.5;const lf=c.createOscillator();lf.type='square';lf.frequency.value=7.5;const lg=c.createGain();lg.gain.value=.5;lf.connect(lg);lg.connect(am.gain);const gg=c.createGain();gg.gain.value=0;o.connect(am);am.connect(gg);gg.connect(SOM.m);o.start();lf.start();SOM.ch.grilos={g:gg};
+  SOM.t=setInterval(()=>{if(!SOM.c)return;const t=SOM.c.currentTime;SOM.ch.vento.f.frequency.setTargetAtTime(350+Math.random()*500,t,1.5);SOM.ch.agua.g.gain.setTargetAtTime((SOM.lv.agua||0)*(.75+Math.random()*.5),t,1.2)},2200);
+  (function piar(){if(!SOM.c)return;const lv=SOM.lv.passaros||0;if(lv>.02&&SOM.c.state==='running'){const t=SOM.c.currentTime,n=1+((Math.random()*3)|0);for(let i=0;i<n;i++){const os=SOM.c.createOscillator(),g=SOM.c.createGain(),f=2200+Math.random()*1800,st=t+i*.16;os.frequency.setValueAtTime(f,st);os.frequency.exponentialRampToValueAtTime(f*1.35,st+.1);g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.05*lv,st+.02);g.gain.linearRampToValueAtTime(0,st+.12);os.connect(g);g.connect(SOM.m);os.start(st);os.stop(st+.14)}}setTimeout(piar,1800+Math.random()*4200)})();
+  return true}catch(e){SOM.c=null;return false}}
+function somAlvo(lv){SOM.lv=Object.assign({},lv);if(!SOM.c)return;const t=SOM.c.currentTime;['vento','agua','cidade','grilos'].forEach(n=>{const g=SOM.ch[n]&&SOM.ch[n].g;if(g)g.gain.setTargetAtTime((lv[n]||0)*(n==='grilos'?.35:1),t,.9)})}
+function atmoSalvar(){try{localStorage.setItem(ATMO_KEY,JSON.stringify({on:ATMO.on,som:false,forca:ATMO.forca}))}catch(e){}}
+function atmoInit(){ATMO.cv=$('atmo');if(!ATMO.cv)return;ATMO.cx=ATMO.cv.getContext('2d');
+ try{const o=JSON.parse(localStorage.getItem(ATMO_KEY)||'null');if(o){ATMO.on=o.on!==false;ATMO.forca=Math.min(1.5,Math.max(.3,+o.forca||1))}}catch(e){}
+ if(isMob())ATMO.forca=Math.min(ATMO.forca,.7);
+ const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
+ on.onchange=()=>{ATMO.on=on.checked;atmoSalvar()};f.oninput=()=>{ATMO.forca=+f.value;atmoSalvar()};
+ sm.onchange=()=>{if(sm.checked){if(!somIniciar()){sm.checked=false;toast('Seu navegador não liberou o som.')}else ATMO.som=true}else{ATMO.som=false;somAlvo({})}}}
+AT.setClima=function(c){ATMO.clima=c||'nenhum'};
+function atmoCard(l,p,noite){const el=$('atmoCard');if(!el)return;const r=(typeof rec==='function'&&rec(l.id))||{},txt=(r.ambiente&&r.ambiente.trim())||(noite?p.tn:p.t);
+ el.innerHTML='<b>'+esc(eraName(l))+'</b><span>'+esc(txt)+'</span>';el.classList.add('on');ATMO.card=l.id;clearTimeout(ATMO.cardT);ATMO.cardT=setTimeout(()=>el.classList.remove('on'),11000)}
+function atmoTick(dt,t){if(!ATMO.cv)return;ATMO.t=t;const cx=ATMO.cx,W=innerWidth,H=innerHeight;
+ if(ATMO.w!==W||ATMO.h!==H){ATMO.cv.width=ATMO.w=W;ATMO.cv.height=ATMO.h=H}
+ const dist=cam.position.distanceTo(ctl.target),noite=(typeof NIGHT==='number'?NIGHT:0)>.5;
+ let tk=0,prof=null;
+ if(ATMO.on){const cand=atmoLoc();
+  if(!ATMO.loc||(cand&&cand!==ATMO.loc&&ATMO.k<.08))ATMO.loc=cand;
+  if(ATMO.loc){const l=ATMO.loc,R=ATMO_R[l.cat]||.4,d=Math.hypot(l.x-ctl.target.x,l.z-ctl.target.z);prof=atmoPerfil(l);tk=atS(1,.45,d/R)*atS(1.9,.6,dist)*ATMO.forca;if(d>=R*1.05&&ATMO.k<.03){ATMO.loc=null;prof=null}}}
+ ATMO.k+=(tk-ATMO.k)*Math.min(1,dt*2.4);if(ATMO.k<.002&&!tk)ATMO.k=0;
+ const k=Math.min(1,ATMO.k),act={};
+ if(prof&&k>.01)(noite?prof.pn:prof.p).forEach(ty=>{act[ty]=Math.max(act[ty]||0,k)});
+ if(ATMO.on){const kw=atS(5,1.4,dist)*Math.min(1,ATMO.forca),cl=ATMO.clima;
+  if(cl==='chuva')act.chuva=Math.max(act.chuva||0,.55*kw);else if(cl==='tempestade'){act.chuva=Math.max(act.chuva||0,kw);ATMO.flash=Math.max(ATMO.flash,Math.random()<dt*.12?1:0)}
+  else if(cl==='inverno')act.neve=Math.max(act.neve||0,.35*kw);else if(cl==='outono')act.folhas=Math.max(act.folhas||0,.4*kw);else if(cl==='primavera')act.petalas=Math.max(act.petalas||0,.3*kw)}
+ ATMO.flash=Math.max(0,ATMO.flash-dt*2.2);
+ const types=Object.keys(atNum),mob=isMob()?.55:1;let any=false;
+ types.forEach(ty=>{const tgt=act[ty]||0;ATMO.ty[ty]=(ATMO.ty[ty]||0)+(tgt-(ATMO.ty[ty]||0))*Math.min(1,dt*2);if(ATMO.ty[ty]<.01&&!tgt){ATMO.ps[ty]=[];return}
+  any=true;const arr=ATMO.ps[ty]=ATMO.ps[ty]||[],want=Math.round(atNum[ty]*mob*Math.max(.15,Math.min(1,tgt+.0001)));
+  let add=2;while(arr.length<want&&add-->0)arr.push(atNew(ty,W,H,arr.length<want*.5));if(arr.length>want&&tgt<.02)arr.length=Math.min(arr.length,want);if(arr.length>want*1.2)arr.length=Math.ceil(want*1.2)});
+ cx.clearRect(0,0,W,H);
+ if(any){types.forEach(ty=>{const arr=ATMO.ps[ty];if(!arr||!arr.length)return;const lv=Math.min(1,ATMO.ty[ty]);cx.save();for(let i=0;i<arr.length;i++){const p=arr[i];p.a=lv;atStep(ty,p,dt,t,W,H);atDraw[ty](cx,p,t)}cx.restore()})}
+ const v=$('atmoV');if(v){if(prof&&k>.01){const c=prof.c,a=(noite?prof.an:prof.a)*k,vg=prof.v*k*(noite?1.25:1);v.style.opacity='1';v.style.background='radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 38%,rgba(6,4,14,'+vg.toFixed(3)+') 100%),rgba('+c[0]+','+c[1]+','+c[2]+','+a.toFixed(3)+')'}else if(ATMO.flash>.01){v.style.opacity='1';v.style.background='rgba(220,230,255,'+(ATMO.flash*.28).toFixed(3)+')'}else{v.style.opacity='0'}
+  if(ATMO.flash>.01&&prof&&k>.01)v.style.background+=',rgba(220,230,255,'+(ATMO.flash*.2).toFixed(3)+')'}
+ const cd=$('atmoCard');if(cd){if(prof&&k>.6&&ATMO.card!==ATMO.loc.id)atmoCard(ATMO.loc,prof,noite);else if(!prof||k<.25){if(ATMO.card){cd.classList.remove('on');ATMO.card=null}}}
+ if(ATMO.som&&SOM.c){const lv={};if(prof&&k>.02){Object.entries((noite?prof.sn:prof.s)||{}).forEach(([n,x])=>lv[n]=x*k)}
+  const cl=ATMO.clima;if(cl==='chuva'||cl==='tempestade')lv.agua=Math.max(lv.agua||0,.25*atS(5,1.4,dist));if(cl==='tempestade')lv.vento=Math.max(lv.vento||0,.4*atS(5,1.4,dist));
+  const key=JSON.stringify(lv,(a,b)=>typeof b==='number'?Math.round(b*20)/20:b);if(key!==SOM.key){SOM.key=key;somAlvo(lv)}}}
 /* ---------- ligação com o site (login, papel e dados compartilhados) ---------- */
 const SITE={on:false,aplicando:false,t:null,v:null};
 function siteEnviar(){if(!SITE.on||!master||SITE.aplicando)return;clearTimeout(SITE.t);
@@ -848,12 +959,25 @@ function siteAplicar(msg){const mestre=msg.papel==='mestre';
   if(msg.dados&&msg.dados.notes){const d=Object.assign({},msg.dados);delete d.vden;AT.importData(JSON.stringify(d))}}catch(e){console.error('atlas/site',e)}
  SITE.aplicando=false;siteUI(mestre);
  if(mestre&&!(msg.dados&&msg.dados.notes))siteEnviar()}
+const nw=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const RECUR={rio:['Pesca'],lago:['Pesca'],mar:['Pesca'],ilha:['Pesca','Mineração'],floresta:['Pinheiro','Carvalho','Árvore Antiga','herborista','Coelho','Perdiz','Cervo','Javali','Lobo','Urso'],pantano:['herborista','Pesca'],campo:['herborista','Coelho','Perdiz','Cervo','Javali'],montanha:['Mineração','Pinheiro','Cervo','Lobo','Urso'],caverna:['Mineração','Urso'],regiao:['herborista','Coelho','Perdiz','Cervo','Javali','Carvalho'],vilarejo:['herborista','Coelho','Perdiz','Carvalho']};
+function siteIr(hash){try{parent.postMessage({atlas:'ir',hash},location.origin)}catch(e){}}
+function recursosDe(l){const c=SITE.ctx;if(!c||!c.catalogo)return[];const ks=RECUR[l.cat];if(!ks)return[];
+ return c.catalogo.filter(it=>(it.onde||[]).some(o=>ks.some(k=>o.indexOf(k)>=0)))}
+function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';
+ const rs=recursosDe(l);
+ if(rs.length){const ach=new Set(SITE.ctx.achados||[]),sabe=rs.filter(i=>ach.has(i.nome)||master),falta=rs.length-sabe.length;
+  h+='<h3>Recursos da região</h3><div class="rec">'+sabe.map(i=>'<span class="rc'+(i.raro?' rr':'')+'" title="'+esc(i.cat+(i.raro?' (raro)':''))+'">'+esc(i.emoji)+' '+esc(i.nome)+(master&&!ach.has(i.nome)?' <i>(não descoberto)</i>':'')+'</span>').join('')+(falta>0?'<span class="rc ign">❔ '+falta+(falta>1?' ainda por descobrir':' ainda por descobrir')+'</span>':'')+'</div><div class="acts"><button data-a="colecao">Ver coleção de descobertas</button></div>'}
+ const id=(SITE.ctx.verbetes||{})[nw(l.nome)];
+ h+='<div class="acts">'+(id?'<button data-a="verbete">Ver na Enciclopédia</button>':(master?'<button data-a="verbete">Criar verbete na Enciclopédia</button>':''))+'</div>';
+ return h}
+AT.siteAcao=function(act,l){if(act==='colecao')siteIr('#/descobertas');else if(act==='verbete'){const id=((SITE.ctx||{}).verbetes||{})[nw(l.nome)];siteIr(id?'#/post/'+id:'#/novo/verbete/'+encodeURIComponent(l.nome))}};
 function siteLink(){
  if(window.parent===window){const dev=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname)||/mestre/.test(location.hash);if(!dev)$('sec-mestre').style.display='none';return}
  SITE.on=true;siteUI(false);
  const sv=store.save.bind(store);store.save=function(){sv();siteEnviar()};
  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
-  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
+  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='contexto'){SITE.ctx=m;AT.setClima(m.clima);if(selId&&BYID[selId])renderInfo(BYID[selId])}else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
  try{parent.postMessage({atlas:'pronto'},location.origin)}catch(e){}}
 window.AtlasInit=AT.init;
 })();

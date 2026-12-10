@@ -193,6 +193,14 @@ API.mapaSalvar = async function (mestre, publico) {
     localStorage.setItem('verden_mapa_demo_mestre', JSON.stringify({ dados: mestre, v: agora }));
     localStorage.setItem('verden_mapa_demo_publico', JSON.stringify({ dados: publico, v: agora }));
 };
+async function _atlasContexto(f) {
+    let achados = [], verbetes = {};
+    try { const me = await API.botJogador(perfil(S.me.id)); achados = (me && me.privado && me.privado.colecao && me.privado.colecao.nomes) || []; } catch (e) { }
+    try { const w = await carregarWiki(); w.idx.forEach((p, k) => { verbetes[k] = p.id; }); } catch (e) { }
+    let clima = 'nenhum'; try { clima = await API.clima(); } catch (e) { }
+    const catalogo = (typeof DESC_ITENS !== 'undefined' ? DESC_ITENS : []).map(i => ({ nome: i.nome, cat: i.cat, emoji: i.emoji, onde: i.onde, raro: !!i.raro }));
+    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, catalogo, clima }, location.origin); } catch (e) { }
+}
 let _atlasPoll = null;
 function _atlasFrame() { return document.getElementById('atlas-frame'); }
 async function _atlasEnviarDados(f) {
@@ -209,8 +217,11 @@ if (!window._atlasMsgLigado) {
         const d = e.data || {};
         if (d.atlas === 'pronto') {
             await _atlasEnviarDados(f);
+            _atlasContexto(f);
             clearInterval(_atlasPoll);
-            if (!ehMestre()) _atlasPoll = setInterval(() => { const g = _atlasFrame(); if (!g) { clearInterval(_atlasPoll); return; } _atlasEnviarDados(g); }, 60000);
+            _atlasPoll = setInterval(() => { const g = _atlasFrame(); if (!g) { clearInterval(_atlasPoll); return; } if (!ehMestre()) _atlasEnviarDados(g); _atlasContexto(g); }, 60000);
+        } else if (d.atlas === 'ir' && typeof d.hash === 'string' && /^#\/(post\/[\w-]+|novo\/verbete\/[^\s]{1,120}|descobertas|wiki)$/.test(d.hash)) {
+            location.hash = d.hash;
         } else if (d.atlas === 'salvar' && ehMestre()) {
             let ok = true, erro = '';
             try { await API.mapaSalvar(d.mestre, d.publico); } catch (err) { ok = false; erro = err.message || String(err); }
