@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atlas de Verden em 3D</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=IM+Fell+English:ital@0;1&display=swap">
 <style>
 :root{--bg:#0e1820;--panel:#e9d6a8;--ink:#2b1c0e;--accent:#8a3b1c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;font-family:"IM Fell English",Georgia,serif}
@@ -93,6 +93,86 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
  #topbar button{padding:6px 10px}
 }
 
+/* ===== Atlas: tema "carta náutica" (rótulos sem caixa, vidro escuro no topo, pergaminho nos painéis) ===== */
+:root{--gold:#c9a35d;--gold2:#e8c981;--ink2:#1a120b;--glass:rgba(22,15,9,.78);--disp:"Cinzel","IM Fell English",Georgia,serif}
+button{border-radius:8px;border:1px solid #a07f45;background:linear-gradient(#ecd9a3,#dcc383);color:#2b1c0e;transition:background .15s,color .15s,box-shadow .15s;box-shadow:0 1px 0 #fff6 inset}
+button:hover,button:focus-visible{background:linear-gradient(#a24a24,#8a3b1c);color:#fbefcf;box-shadow:0 0 0 2px #c9a35d66}
+button.on{background:linear-gradient(#a24a24,#8a3b1c);color:#fbefcf}
+/* rótulos: texto com contorno, sem caixa */
+.lab{background:none!important;border:none!important;box-shadow:none!important;border-radius:0;padding:0 3px;color:#f8eed2;font-family:var(--disp);font-weight:600;font-size:12px;letter-spacing:.07em;line-height:1.2;-webkit-text-stroke:3px rgba(12,8,4,.8);paint-order:stroke fill;text-shadow:0 1px 3px #000c;transition:color .15s}
+.lab.c-cidade{font-size:14px;color:#fff1c6;letter-spacing:.1em}
+.lab.c-cidade::before{content:'';display:block;width:7px;height:7px;margin:0 auto 2px;transform:rotate(45deg);background:var(--c,#ffd27a);border:1.5px solid #170f08;box-shadow:0 0 6px var(--c,#ffd27a)}
+.lab.c-vilarejo{font-size:11px;font-weight:500;color:var(--c,#ead2ae);letter-spacing:.05em}
+.lab.c-vilarejo::before{content:'';display:inline-block;width:4px;height:4px;margin-right:4px;vertical-align:middle;border-radius:50%;background:var(--c,#ead2ae);border:1px solid #170f08}
+.lab.c-regiao{font-size:17px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--c,#e0b266);-webkit-text-stroke:3px rgba(12,8,4,.7);color:#f1d08f;opacity:.95}
+.lab.c-mar{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:19px;letter-spacing:.18em;color:#cdeaff;-webkit-text-stroke:4px rgba(4,20,40,.7)}
+.lab.c-ilha{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:14px;letter-spacing:.06em;color:#f3d9a4}
+.lab.c-rio,.lab.c-lago{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:13px;letter-spacing:.08em;color:#bfe3fa;-webkit-text-stroke:3px rgba(4,20,40,.7)}
+.lab.c-floresta,.lab.c-pantano,.lab.c-campo,.lab.c-montanha,.lab.c-caverna{font-size:11px;font-weight:500;color:var(--c,#fff);letter-spacing:.12em}
+.lab.c-especial{font-size:12px;color:var(--c,#ffd66b)}
+.lab.reino{font-family:var(--disp);font-weight:600;font-size:24px;letter-spacing:.5em;opacity:.8}
+.lab:hover,.lab:focus-visible,.lab.sel{-webkit-text-stroke:0;paint-order:normal;background:var(--glass)!important;box-shadow:0 0 0 1px var(--c,#c9a35d),0 4px 14px #000a!important;border-radius:999px;padding:1px 11px;color:#fff6dc;text-shadow:none;outline:none;z-index:5}
+.lab.sel{box-shadow:0 0 0 1.5px #ffd27a,0 0 18px #ffd27a88!important}
+.lab.c-cidade:hover::before,.lab.c-cidade.sel::before{display:none}
+/* topo: vidro escuro */
+#topbar{background:linear-gradient(rgba(24,16,9,.94),rgba(24,16,9,.72));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #c9a35d66;box-shadow:0 6px 24px #0007;gap:10px}
+.brand{font-family:var(--disp);font-size:16px;letter-spacing:.16em;font-weight:600;color:#f3e3b8}
+.crest{color:var(--gold2);margin-right:2px}
+#q{border-radius:999px;border:1px solid #c9a35d55;background:rgba(255,248,226,.09);color:#f8eed2;padding:8px 16px;font-size:16px}
+#q::placeholder{color:#d9c28f;opacity:.75;font-style:italic}
+#q:focus{outline:none;border-color:var(--gold2);background:rgba(255,248,226,.15);box-shadow:0 0 0 3px #c9a35d33}
+.qres{background:rgba(26,18,11,.96);color:#f3e6c2;border:1px solid #c9a35d66;border-radius:14px;margin-top:6px;box-shadow:0 14px 34px #000b;backdrop-filter:blur(10px)}
+.qi.on,.qi:hover{background:rgba(201,163,93,.2)}.qi small{color:#d9c28f}
+#topbar button{background:transparent;border:1px solid #c9a35d77;color:#f3e3b8;border-radius:999px;box-shadow:none;padding:6px 16px}
+#topbar button:hover,#topbar button:focus-visible{background:var(--gold2);color:#2b1c0e;box-shadow:none}
+/* painéis de pergaminho */
+#drawer,#info,.mbox{background:radial-gradient(120% 90% at 15% 0%,#f8edcf 0%,#eedcae 55%,#e3ce99 100%);border:1px solid #8a6b3a;box-shadow:inset 0 0 0 3px #f6e9c6,inset 0 0 0 4px #b99b5f88,0 16px 44px #000b}
+#drawer{border-radius:0 14px 0 0;border-left:none;padding:8px 16px 30px}
+#info{border-radius:12px;padding:14px 16px 16px}
+.mbox{border-radius:12px;padding:14px 16px}
+details.sec{border-bottom:1px solid #b99b5f88;padding:0 0 6px}
+details.sec>summary{font-family:var(--disp);font-size:14px;font-weight:600;letter-spacing:.09em;color:#3a2410;padding:12px 2px}
+details.sec>summary::after{content:'';width:7px;height:7px;border-right:2px solid #7a3f1b;border-bottom:2px solid #7a3f1b;transform:rotate(45deg);margin:3px 4px 0 0;opacity:.8;transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(225deg);margin-top:8px}
+#drawer h4{font-family:var(--disp);font-size:12px;font-weight:600;letter-spacing:.1em;color:#7a3f1b;border-bottom:1px solid #b99b5f88}
+.ihead h2{font-family:var(--disp);font-weight:600;font-size:21px;letter-spacing:.05em;color:#3a2410}
+#info h3{font-family:var(--disp);font-size:12px;font-weight:600;letter-spacing:.1em;color:#7a3f1b;border-bottom:1px solid #b99b5f88;margin-top:14px}
+#info h3.sec-m{color:#8a1f1f}
+.badge{font-family:var(--disp);font-size:11px;letter-spacing:.06em;font-weight:600;padding:2px 10px}
+.x{border-radius:50%;padding:0;min-width:34px;min-height:34px;font-size:22px;background:transparent;border:1px solid #8a6b3a88;box-shadow:none}
+#drawer input:not([type=checkbox]):not([type=range]),#drawer select,#drawer textarea,#info textarea,#info input:not([type=checkbox]){border-radius:8px;border:1px solid #a98a52;background:#fbf4dc;box-shadow:inset 0 1px 3px #0002}
+#drawer input:focus,#drawer select:focus,#drawer textarea:focus,#info textarea:focus,#info input:focus{outline:none;border-color:#8a3b1c;box-shadow:0 0 0 3px #8a3b1c26}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:24px}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#b99b5f,#8a6b3a)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#b99b5f,#8a6b3a)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#8a3b1c;border:2px solid #f6e9c6;box-shadow:0 1px 4px #0006}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#8a3b1c;border:2px solid #f6e9c6}
+.chip{border-radius:999px;background:#e0cb97;border:1px solid #b99b5f}.chip.on{background:#f6e9c6;border-color:#8a3b1c}
+.note{border-radius:0 8px 8px 0;background:#ead49a}
+#info .rc,#drawer .rc{background:#e3cf9c;border-color:#b99b5f;color:#3a2410}#info .rc.rr,#drawer .rc.rr{background:#f6dd96;border-color:#8a3b1c;color:#5a2a0e}
+/* faixa de atmosfera (legenda de cinema) */
+#atmoCard{max-width:min(640px,92vw);border:none;border-top:1px solid #c9a35daa;border-bottom:1px solid #c9a35daa;border-radius:0;background:linear-gradient(90deg,transparent,rgba(18,12,7,.78) 16%,rgba(18,12,7,.78) 84%,transparent);padding:10px 44px;backdrop-filter:none;color:#f6e9c8}
+#atmoCard b{font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:.18em;color:var(--gold2);margin-bottom:4px}
+#atmoCard span{font-size:15px;line-height:1.4}
+/* demais elementos flutuantes */
+#hint{background:var(--glass);border:1px solid #c9a35d44;backdrop-filter:blur(6px)}
+#toast{background:var(--glass);border:1px solid #c9a35d88;color:#f6e9c8;border-radius:999px;padding:9px 20px;box-shadow:0 8px 24px #000a;backdrop-filter:blur(8px)}
+#dwBar{background:var(--glass);border:1px solid #c9a35d88;backdrop-filter:blur(8px);border-radius:14px}
+#dwBar button{background:transparent;border:1px solid #c9a35d99;color:#f6e9c8;border-radius:999px;box-shadow:none}
+#dwBar button:hover{background:var(--gold2);color:#2b1c0e}
+#apSair{border-radius:999px}
+#scale{font-family:var(--disp);font-size:11px;letter-spacing:.1em}#sbar{height:7px;border-width:1.5px}
+#modal{background:rgba(8,5,2,.72);backdrop-filter:blur(3px)}
+#load{background:radial-gradient(90% 70% at 50% 40%,#1d2c38,#0b1218);font-family:var(--disp);letter-spacing:.2em;font-size:18px;color:#e8d3a2;align-content:center;gap:18px}
+#load small{font-family:"IM Fell English",Georgia,serif;letter-spacing:.05em;font-style:italic;opacity:.7;font-size:14px}
+#load::after{content:'';width:200px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e8c981,transparent);background-size:200% 100%;animation:ldb 1.6s linear infinite}
+@keyframes ldb{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){#load::after{animation:none}}
+@media (max-width:760px){
+ .lab{font-size:11px}.lab.c-cidade{font-size:12px}.lab.c-regiao{font-size:13px;letter-spacing:.2em}.lab.c-mar{font-size:15px}.lab.reino{font-size:16px;letter-spacing:.3em}
+ #drawer{border-radius:16px 16px 0 0;border-left:1px solid #8a6b3a}#info{border-radius:16px 16px 0 0}
+ #atmoCard{padding:8px 24px}.brand{letter-spacing:.1em}
+}
 </style></head><body>
 <canvas id="c"></canvas><div id="load">Povoando o mundo…<br><small>carregando modelos</small></div>
 <div id="err"></div>
