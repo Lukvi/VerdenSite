@@ -52,6 +52,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 #atmoCard{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:5;max-width:min(520px,88vw);text-align:center;padding:10px 18px;border-radius:12px;background:rgba(24,16,8,.62);border:1px solid rgba(201,163,93,.45);color:#f3e2bd;pointer-events:none;opacity:0;transition:opacity .9s,transform .9s;backdrop-filter:blur(3px)}
 #atmoCard.on{opacity:1;transform:translate(-50%,0)}#atmoCard b{display:block;font-size:18px;letter-spacing:.02em;margin-bottom:3px}#atmoCard span{font-size:14px;font-style:italic;opacity:.92;line-height:1.35}
 .apresenta #topbar,.apresenta #drawer,.apresenta #bmenu,.apresenta #hint,.apresenta #info,.apresenta #hud{display:none!important}#apSair{display:none;position:fixed;top:12px;right:12px;z-index:9;background:rgba(24,16,8,.7);color:#f3e2bd;border:1px solid #c9a35d;border-radius:8px;padding:6px 12px;cursor:pointer;opacity:.55}#apSair:hover{opacity:1}.apresenta #apSair{display:block}
+#dwBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:8;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(640px,94vw);padding:8px 12px;border-radius:10px;background:rgba(24,16,8,.82);border:1px solid #c9a35d;color:#f3e2bd;font-size:14px}#dwBar[hidden]{display:none}#dwBar button{background:#8a3b1c;color:#fff;border:1px solid #c9a35d;border-radius:6px;padding:4px 10px;cursor:pointer}
 .rec{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}.rc{font-size:12px;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}.rc.rr{border-color:#e0b266;color:#ffd27a}.rc.ign{opacity:.75;font-style:italic}.rc i{opacity:.7}
 .m-only{display:none}body.master .m-only{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -136,6 +137,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <label>Tipo de rota<select id="trota"><option value="rapida">Mais rápida</option><option value="segura">Mais segura (evita vaus, montanhas e pântanos)</option></select></label>
 <label>Rios<select id="trios"><option value="normal">Normais (vau ou ponte)</option><option value="cheia">Em cheia (só pontes)</option></select></label>
 <div class="row"><button id="tcalc" type="button">Calcular rota</button><button id="tswap" type="button">Inverter</button><button id="tclear" type="button">Limpar</button></div>
+<div class="row"><button id="treg" type="button">📏 Régua (dois pontos)</button></div>
 <div id="tres" class="tres"></div>
 </details>
 <details class="sec" id="sec-eras"><summary>Períodos históricos</summary>
@@ -160,6 +162,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <p class="small">O modo mestre libera marcadores, notas privadas, segredos, edição das fichas e o controle de exploração. Os dados ficam salvos neste navegador; para compartilhar, use exportar.</p>
 <div class="m-only">
 <h4>Marcadores</h4><div class="row"><button id="tmark" type="button">Adicionar marcador</button></div>
+<h4>Desenhos</h4><div class="row"><button id="tlinha" type="button">Linha / seta</button><button id="tarea" type="button">Área circular</button></div>
 <h4>Exploração</h4>
 <label class="ck"><input id="fogOn" type="checkbox">Ativar névoa de exploração</label>
 <div class="row"><button id="fogAll" type="button">Revelar tudo</button><button id="fogNone" type="button">Ocultar tudo</button><button id="fogSel" type="button">Revelar ao redor da ficha</button></div>
@@ -178,7 +181,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <div id="hud"><div id="scale"><div id="sbar"></div><span id="slabel"></span></div>
 <div id="compass" aria-label="Bússola"><svg viewBox="-50 -50 100 100" width="74" height="74"><circle r="46" fill="#2b1c0ecc" stroke="#c9a35d" stroke-width="2.5"/><g id="rose"><path d="M0-40L7 0 0 6-7 0Z" fill="#e0b266"/><path d="M0 40L7 0 0-6-7 0Z" fill="#7a5a2c"/><text x="0" y="-27" text-anchor="middle" font-size="12" fill="#fff4cf" font-family="Georgia,serif">N</text><text x="0" y="39" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">S</text><text x="34" y="4" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">L</text><text x="-34" y="4" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">O</text></g></svg></div></div>
 <div id="hint">Arraste para girar, role ou use dois dedos para aproximar, toque num nome para ver a ficha <span id="hintTool"></span></div>
-<button id="apSair" type="button">Sair da apresentação</button><canvas id="atmo"></canvas><div id="atmoV"></div><div id="atmoCard" aria-live="polite"></div>
+<button id="apSair" type="button">Sair da apresentação</button><div id="dwBar" hidden><span id="dwTxt"></span><button id="dwOk" type="button">Concluir</button><button id="dwNo" type="button">Cancelar</button></div><canvas id="atmo"></canvas><div id="atmoV"></div><div id="atmoCard" aria-live="polite"></div>
 <div id="toast" role="status"></div>
 <div id="modal" hidden><div class="mbox"><div class="mh"><b id="mTitle"></b><button id="mClose" type="button" aria-label="Fechar">×</button></div><div id="mBody"></div></div></div>
 
@@ -660,10 +663,10 @@ function renderInfo(l){const c=CAT[l.cat]||CAT.especial,k=l.reino&&ATLAS_KINGS[l
 function wireInfo(){const b=$('info');
  b.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const l=BYID[selId];const act=a.dataset.a;
   if(act==='close')AT.deselect();else if(l&&act==='go')fly(l.x,l.z,FD[l.cat]||.6);else if(l&&act==='from'){$('tfrom').value=l.nome;openSec('sec-viagem')}else if(l&&act==='to'){$('tto').value=l.nome;openSec('sec-viagem')}
-  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'||act==='link'))AT.siteAcao(act,l)});
+  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'||act==='link'))AT.siteAcao(act,l);else if(act==='cena'&&/^[\w-]+$/.test(a.dataset.id||''))siteIr('#/diario/'+a.dataset.id)});
  b.addEventListener('input',e=>{const t=e.target,l=BYID[selId];if(!l)return;
   if(t.dataset.f){rec(l.id)[t.dataset.f]=t.value;saveSoon()}
-  else if(t.dataset.mk){const m=l.mk;if(!m)return;const f=t.dataset.mk;m[f]=f==='segredo'?t.checked:t.value;if(f==='nome'){l.nome=t.value;l.el.textContent=t.value||'Marcador';l.id=l.id}if(f==='desc')l.desc=t.value;if(f==='cor'&&l.pin)l.pin.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='segredo')markerVis(l);saveSoon()}
+  else if(t.dataset.mk){const m=l.mk;if(!m)return;const f=t.dataset.mk;m[f]=f==='segredo'?t.checked:t.value;if(f==='nome'){l.nome=t.value;l.el.textContent=t.value||'Marcador';l.id=l.id}if(f==='desc')l.desc=t.value;if(f==='cor'&&l.pin)l.pin.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='cor'&&l.dwG)l.dwG.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='segredo')markerVis(l);saveSoon()}
   else if(t.dataset.eo){const f=t.dataset.eo,ov=(store.d.eraOv[era]=store.d.eraOv[era]||{}),o=(ov[l.id]=ov[l.id]||{});o[f]=f==='existe'?t.checked:t.value;saveSoon();applyEra()}});}
 /* ---------- busca ---------- */
 function visibleLoc(l){return !l.hidden&&!l.nosearch&&!(l.mk&&l.mk.segredo&&!master)&&!(l.fogHid)}
@@ -720,10 +723,10 @@ AT.pick=pickGround;
 /* ---------- marcadores do mestre ---------- */
 function pinMesh(cor){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:cor,fog:false}),c=new THREE.Mesh(new THREE.ConeGeometry(.006,.022,10),m);c.rotation.x=Math.PI;c.position.y=.011;const s=new THREE.Mesh(new THREE.SphereGeometry(.009,12,10),m);s.position.y=.03;g.add(c,s);return g}
 function makeMarker(m){const l={id:m.id,nome:m.nome,cat:'marcador',sub:'marcador',x:m.x,z:m.z,px:0,py:0,lh:.075,pri:75,reino:null,desc:m.desc,nota:'',mk:m};LOCS.push(l);BYID[l.id]=l;makeLabel(l);
- const g=pinMesh(m.cor);put(g,m.x,m.z);g.position.y=hAtW(m.x,m.z);l.pin=g;markerVis(l)}
-function markerVis(l){const hid=l.mk.segredo&&!master;l.hidden=hid;if(l.pin)l.pin.visible=!hid&&catOn.marcador!==false}
+ const g=pinMesh(m.cor);put(g,m.x,m.z);g.position.y=hAtW(m.x,m.z);l.pin=g;markerVis(l);if(m.dw)dwBuild(l)}
+function markerVis(l){const hid=l.mk.segredo&&!master;l.hidden=hid;if(l.pin)l.pin.visible=!hid&&catOn.marcador!==false;if(l.dwG)l.dwG.visible=!hid&&catOn.marcador!==false}
 AT.addMarker=function(x,z,nome){const m={id:'m'+Date.now().toString(36)+Math.floor(Math.random()*99),nome:nome||'Novo marcador',x,z,cor:'#ff9d9d',desc:'',segredo:false};store.d.markers.push(m);makeMarker(m);saveSoon();return m};
-function delMarker(id){const l=BYID[id];if(!l||!l.mk)return;if(l.el)l.el.remove();if(l.pin){scene.remove(l.pin);const i=items.findIndex(it=>it.o===l.pin);if(i>=0)items.splice(i,1)}LOCS=LOCS.filter(x=>x!==l);delete BYID[id];store.d.markers=store.d.markers.filter(m=>m.id!==id);saveSoon();AT.deselect()}
+function delMarker(id){const l=BYID[id];if(!l||!l.mk)return;if(l.el)l.el.remove();if(l.dwG){scene.remove(l.dwG);l.dwG=null}if(l.pin){scene.remove(l.pin);const i=items.findIndex(it=>it.o===l.pin);if(i>=0)items.splice(i,1)}LOCS=LOCS.filter(x=>x!==l);delete BYID[id];store.d.markers=store.d.markers.filter(m=>m.id!==id);saveSoon();AT.deselect()}
 /* ---------- exploração (névoa) ---------- */
 const DWd=320,DHd=256;let fogMask=new Uint8Array(DWd*DHd),fogTex=null,brushR=.35;
 function fogInit(){const rgba=new Uint8Array(DWd*DHd*4);fogTex=new THREE.DataTexture(rgba,DWd,DHd,THREE.RGBAFormat);fogTex.magFilter=fogTex.minFilter=THREE.LinearFilter;DU.uDisc.value=fogTex;
@@ -795,9 +798,9 @@ function buildEraUI(){const sel=$('eraSel');sel.innerHTML=store.d.eras.map(e=>'<
  $('eraDel').onclick=()=>{if(era==='atual')return;store.d.eras=store.d.eras.filter(e=>e.id!==era);delete store.d.eraOv[era];era='atual';saveSoon();buildEraUI();applyEra()};
  $('eraDesc').oninput=()=>{const e=store.d.eras.find(x=>x.id===era);if(e){e.descricao=$('eraDesc').value;saveSoon()}}}
 /* ---------- modo mestre, exportar/importar ---------- */
-function setMaster(on){master=on;document.body.classList.toggle('master',on);LOCS.forEach(l=>{if(l.mk)markerVis(l)});fogApply();if(!on){tool=null;ctl.enabled=true;syncTools()}if(selId&&BYID[selId])renderInfo(BYID[selId]);if(AT.updDL)AT.updDL()}
+function setMaster(on){master=on;document.body.classList.toggle('master',on);LOCS.forEach(l=>{if(l.mk)markerVis(l)});fogApply();if(!on){dwCancel();tool=null;ctl.enabled=true;syncTools();dwUI()}if(selId&&BYID[selId])renderInfo(BYID[selId]);if(AT.updDL)AT.updDL()}
 AT.setMaster=setMaster;
-function syncTools(){$('tmark').classList.toggle('on',tool==='marker');$('tbrush').classList.toggle('on',tool==='brush');$('hintTool').textContent=tool==='marker'?'Toque no mapa para colocar o marcador.':(tool==='brush'?'Arraste no mapa para '+(brushMode==='reveal'?'revelar':'ocultar')+' regiões (a câmera fica travada).':'')}
+function syncTools(){['tlinha','tarea','treg'].forEach((id,i)=>{const b=$(id);if(b)b.classList.toggle('on',tool===['linha','area','regua'][i])});$('tmark').classList.toggle('on',tool==='marker');$('tbrush').classList.toggle('on',tool==='brush');$('hintTool').textContent=tool==='marker'?'Toque no mapa para colocar o marcador.':(tool==='brush'?'Arraste no mapa para '+(brushMode==='reveal'?'revelar':'ocultar')+' regiões (a câmera fica travada).':'')}
 function dataOut(players){const d=JSON.parse(JSON.stringify(store.d));d.versao=1;d.tipo=players?'jogadores':'mestre';if(players){Object.values(d.notes).forEach(n=>{delete n.notas;delete n.segredo});d.markers=d.markers.filter(m=>!m.segredo)}return JSON.stringify(d)}
 function modal(title,html,onOpen){$('mTitle').textContent=title;$('mBody').innerHTML=html;$('modal').hidden=false;if(onOpen)onOpen()}
 function wireMaster(){$('master').onchange=e=>setMaster(e.target.checked);
@@ -814,7 +817,7 @@ function wireMaster(){$('master').onchange=e=>setMaster(e.target.checked);
  $('imp').onclick=()=>modal('Importar dados','<p class="small">Cole o conteúdo exportado. Os dados atuais deste navegador serão substituídos.</p><textarea id="mTxt" rows="9" placeholder="Cole o JSON aqui"></textarea><div class="acts"><button id="mApply">Importar</button></div>',()=>{$('mApply').onclick=()=>{try{AT.importData($('mTxt').value);$('modal').hidden=true;toast('Dados importados')}catch(e){toast('JSON inválido')}}});
  $('mClose').onclick=()=>{$('modal').hidden=true}}
 AT.importData=function(txt){const o=JSON.parse(txt);if(!o||typeof o!=='object'||!o.notes)throw new Error('formato');Object.keys(store.d).forEach(k=>{if(o[k]!==undefined)store.d[k]=o[k]});store.save();
- LOCS.filter(l=>l.mk).forEach(l=>{if(l.el)l.el.remove();if(l.pin){scene.remove(l.pin);const i=items.findIndex(it=>it.o===l.pin);if(i>=0)items.splice(i,1)}delete BYID[l.id]});LOCS=LOCS.filter(l=>!l.mk);store.d.markers.forEach(makeMarker);
+ LOCS.filter(l=>l.mk).forEach(l=>{if(l.el)l.el.remove();if(l.dwG){scene.remove(l.dwG);l.dwG=null}if(l.pin){scene.remove(l.pin);const i=items.findIndex(it=>it.o===l.pin);if(i>=0)items.splice(i,1)}delete BYID[l.id]});LOCS=LOCS.filter(l=>!l.mk);store.d.markers.forEach(makeMarker);
  if(store.d.fog.mask){const s=atob(store.d.fog.mask);for(let i=0;i<fogMask.length&&i<s.length;i++)fogMask[i]=s.charCodeAt(i)}fogApply();$('fogOn').checked=!!store.d.fog.on;buildEraUI();applyEra();$('kmIn').value=store.d.km||'';if(selId&&BYID[selId])renderInfo(BYID[selId])};
 AT.exportData=dataOut;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -828,7 +831,7 @@ function wirePointer(){const cv=$('c');let pd=null,pointers=new Set(),painting=f
   if(!pd||e.type==='pointercancel'){pd=null;return}const mv=Math.hypot(e.clientX-pd.x,e.clientY-pd.y),dt=performance.now()-pd.t;const was=pd;pd=null;if(mv<8&&dt<450&&tool!=='brush')onTap(e.clientX,e.clientY)};
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.style.touchAction='none';
  cv.addEventListener('contextmenu',e=>e.preventDefault())}
-function onTap(x,y){if(tool==='marker'&&master){const p=pickGround(x,y);if(p){const m=AT.addMarker(p.x,p.z);tool=null;syncTools();AT.select(m.id,false)}return}
+function onTap(x,y){if(tool==='linha'||tool==='area'||tool==='regua'){const p=pickGround(x,y);if(p)dwTap(p);return}if(tool==='marker'&&master){const p=pickGround(x,y);if(p){const m=AT.addMarker(p.x,p.z);tool=null;syncTools();AT.select(m.id,false)}return}
  let best=null,bd=44;LOCS.forEach(l=>{if(!l.shown)return;const d=Math.hypot(l.sx-x,l.sy-y+10);if(d<bd){bd=d;best=l}});if(best)AT.select(best.id,true)}
 /* ---------- bússola, escala, relógio ---------- */
 let hudN=0;
@@ -920,7 +923,7 @@ function atmoSalvar(){try{localStorage.setItem(ATMO_KEY,JSON.stringify({on:ATMO.
 function atmoInit(){ATMO.cv=$('atmo');if(!ATMO.cv)return;ATMO.cx=ATMO.cv.getContext('2d');
  try{const o=JSON.parse(localStorage.getItem(ATMO_KEY)||'null');if(o){ATMO.on=o.on!==false;ATMO.forca=Math.min(1.5,Math.max(.3,+o.forca||1))}}catch(e){}
  if(isMob())ATMO.forca=Math.min(ATMO.forca,.7);
- const cf=$('conferir');if(cf)cf.onclick=conferir;const fo=$('foto'),ap=$('apres');if(fo)fo.onclick=()=>AT.captura();if(ap)ap.onclick=()=>AT.apresentar(true);const sx=$('apSair');if(sx)sx.onclick=()=>AT.apresentar(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('apresenta'))AT.apresentar(false)});const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
+ dwWire();const cf=$('conferir');if(cf)cf.onclick=conferir;const fo=$('foto'),ap=$('apres');if(fo)fo.onclick=()=>AT.captura();if(ap)ap.onclick=()=>AT.apresentar(true);const sx=$('apSair');if(sx)sx.onclick=()=>AT.apresentar(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('apresenta'))AT.apresentar(false)});const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
  on.onchange=()=>{ATMO.on=on.checked;atmoSalvar()};f.oninput=()=>{ATMO.forca=+f.value;atmoSalvar()};
  sm.onchange=()=>{if(sm.checked){if(!somIniciar()){sm.checked=false;toast('Seu navegador não liberou o som.')}else ATMO.som=true}else{ATMO.som=false;somAlvo({})}}}
 AT.setClima=function(c){ATMO.clima=c||'nenhum'};
@@ -969,6 +972,34 @@ function viajModal(r){const hs=routeHours(r);if(!hs){toast('Defina antes a escal
   const tr=$('vjT').value,ratio=Math.max(.1,+$('vjR').value||5),P=r.pts,k=Math.max(1,Math.ceil(P.length/160)),pts=[];for(let i=0;i<P.length;i+=k)pts.push([+P[i][0].toFixed(4),+P[i][1].toFixed(4)]);const L=P[P.length-1];if(pts[pts.length-1][0]!==+L[0].toFixed(4))pts.push([+L[0].toFixed(4),+L[1].toFixed(4)]);
   const m={id:'m'+Date.now().toString(36)+Math.floor(Math.random()*99),nome:($('vjN').value||'Grupo').trim()||'Grupo',x:pts[0][0],z:pts[0][1],cor:'#7fe08a',desc:'',segredo:false,viaj:{a:r.a,b:r.b,pts,tr,horas:hs[tr],ratio,inicio:Date.now()}};
   store.d.markers.push(m);makeMarker(m);saveSoon();$('modal').hidden=true;toast(m.nome+' partiu de '+r.a+'.')}})}
+/* ---------- desenhos do mestre (linhas, setas, áreas) e régua ---------- */
+const DW={pts:[],g:null,msg:''};
+function dwGroup(d,cor,prev){const g=new THREE.Group(),col=new THREE.Color(cor||'#ffd24a'),mat=()=>new THREE.MeshBasicMaterial({color:col,fog:false,depthTest:false,transparent:true,opacity:prev?.75:.92}),Y=(x,z)=>hAtW(x,z)+.012;
+ if(d.tipo==='linha'||d.tipo==='regua'){const P=d.pts.map(p=>new THREE.Vector3(p[0],Y(p[0],p[1]),p[1])),dn=[];
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(a.distanceTo(b)/.03));for(let k=0;k<n;k++){const t=k/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;dn.push(new THREE.Vector3(x,Y(x,z),z))}}if(P.length)dn.push(P[P.length-1]);
+  if(dn.length>1){const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(dn),Math.min(800,dn.length*2),.0035,6,false),mat());tb.renderOrder=14;g.add(tb);
+   if(d.seta){const e=dn[dn.length-1],q=dn[Math.max(0,dn.length-3)],dir=e.clone().sub(q).setY(0);if(dir.lengthSq()>1e-10){dir.normalize();const cn=new THREE.Mesh(new THREE.ConeGeometry(.011,.028,10),mat());cn.position.copy(e);cn.position.y+=.004;cn.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);cn.renderOrder=14;g.add(cn)}}}
+  else if(P.length===1){const sp=new THREE.Mesh(new THREE.SphereGeometry(.006,10,8),mat());sp.position.copy(P[0]);sp.renderOrder=14;g.add(sp)}}
+ else if(d.tipo==='area'){const c=d.pts[0],R=Math.max(.01,d.r||.1),N=72,pt=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2,x=c[0]+Math.cos(a)*R,z=c[1]+Math.sin(a)*R;pt.push(new THREE.Vector3(x,Y(x,z),z))}
+  const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt,true),N*2,.0032,5,true),mat());tb.renderOrder=14;g.add(tb)}
+ return g}
+function dwBuild(l){const m=l.mk;if(!m||!m.dw)return;if(l.dwG){scene.remove(l.dwG);l.dwG=null}try{const g=dwGroup(m.dw,m.cor);scene.add(g);l.dwG=g;markerVis(l)}catch(e){console.error('desenho',e)}}
+function dwPreview(extra){if(DW.g){scene.remove(DW.g);DW.g=null}if(!DW.pts.length)return;const tp=tool==='area'?'area':(tool==='regua'?'regua':'linha');
+ try{DW.g=dwGroup(tp==='area'?{tipo:'area',pts:DW.pts,r:extra||.05}:{tipo:tp,pts:DW.pts,seta:false},tp==='regua'?'#7fe08a':'#ffd24a',true);scene.add(DW.g)}catch(e){}}
+function dwUI(){const bar=$('dwBar');if(!bar)return;const on=tool==='linha'||tool==='area'||tool==='regua';bar.hidden=!on;if(!on)return;
+ $('dwTxt').textContent=tool==='linha'?'Toque no mapa para marcar os pontos da linha ('+DW.pts.length+'). Depois, Concluir.':(tool==='area'?(DW.pts.length?'Toque de novo para definir o raio da área.':'Toque no centro da área.'):(DW.pts.length===2?DW.msg:'Régua: toque em dois pontos.'));
+ $('dwOk').hidden=!(tool==='linha'&&DW.pts.length>=2);$('dwNo').textContent=tool==='regua'?'Fechar':'Cancelar'}
+function dwCancel(keep){DW.pts=[];DW.msg='';if(DW.g){scene.remove(DW.g);DW.g=null}if(!keep&&(tool==='linha'||tool==='area'||tool==='regua')){tool=null;ctl.enabled=true}}
+function dwTap(p){
+ if(tool==='regua'){if(DW.pts.length>=2)DW.pts=[];DW.pts.push([p.x,p.z]);dwPreview();if(DW.pts.length===2){const a=DW.pts[0],b=DW.pts[1],d=Math.hypot(a[0]-b[0],a[1]-b[1]),km=parseFloat(store.d.km),sp=store.d.speeds;DW.msg='Em linha reta: '+d.toFixed(2)+' u'+(km>0?' (≈ '+(d*km).toFixed(0)+' km · a pé '+fmtH(d*km/sp.pe)+' · a cavalo '+fmtH(d*km/sp.cavalo)+')':'')+'. Toque para medir outra.'}dwUI();return}
+ if(tool==='linha'){if(DW.pts.length<60)DW.pts.push([+p.x.toFixed(4),+p.z.toFixed(4)]);dwPreview();dwUI();return}
+ if(tool==='area'){if(!DW.pts.length){DW.pts=[[+p.x.toFixed(4),+p.z.toFixed(4)]];dwPreview();dwUI();return}const c=DW.pts[0],r=+Math.hypot(p.x-c[0],p.z-c[1]).toFixed(4);if(r<.01)return;dwSalvar({tipo:'area',pts:[c],r},'Área')}}
+function dwSalvar(d,padrao){modal(d.tipo==='linha'?'Nova linha':'Nova área','<label>Legenda<input id="dwN" value="'+padrao+'"></label><label>Cor<input id="dwC" type="color" value="#ffd24a"></label>'+(d.tipo==='linha'?'<label class="ck"><input id="dwS" type="checkbox" checked>Termina em seta</label>':'')+'<label class="ck"><input id="dwSeg" type="checkbox">Secreto (só o Mestre vê)</label><div class="acts"><button id="dwGo" type="button">Criar</button></div>',()=>{$('dwGo').onclick=()=>{
+  if(d.tipo==='linha')d.seta=$('dwS').checked;const a=d.pts[0],m={id:'m'+Date.now().toString(36)+Math.floor(Math.random()*99),nome:($('dwN').value||'').trim()||padrao,x:a[0],z:a[1],cor:$('dwC').value,desc:'',segredo:$('dwSeg').checked,dw:d};
+  store.d.markers.push(m);makeMarker(m);saveSoon();$('modal').hidden=true;dwCancel();tool=null;ctl.enabled=true;syncTools();dwUI();AT.select(m.id,false)}})}
+function dwWire(){const set=t=>{if(tool===t){dwCancel();syncTools();dwUI();return}dwCancel(true);tool=t;ctl.enabled=true;syncTools();dwUI()};
+ [['tlinha','linha'],['tarea','area'],['treg','regua']].forEach(([id,t])=>{const b=$(id);if(b)b.onclick=()=>{if(t!=='regua'&&!master)return;set(t)}});
+ const ok=$('dwOk'),no=$('dwNo');if(ok)ok.onclick=()=>{if(DW.pts.length>=2)dwSalvar({tipo:'linha',pts:DW.pts.slice()},'Movimento')};if(no)no.onclick=()=>{dwCancel();syncTools();dwUI()}}
 /* ---------- ligação com o site (login, papel e dados compartilhados) ---------- */
 const SITE={on:false,aplicando:false,t:null,v:null};
 function siteEnviar(){if(!SITE.on||!master||SITE.aplicando)return;clearTimeout(SITE.t);
@@ -991,6 +1022,8 @@ function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';
  const rs=recursosDe(l);
  if(rs.length){const ach=new Set(SITE.ctx.achados||[]),sabe=rs.filter(i=>ach.has(i.nome)||master),falta=rs.length-sabe.length;
   h+='<h3>Recursos da região</h3><div class="rec">'+sabe.map(i=>'<span class="rc'+(i.raro?' rr':'')+'" title="'+esc(i.cat+(i.raro?' (raro)':''))+'">'+esc(i.emoji)+' '+esc(i.nome)+(master&&!ach.has(i.nome)?' <i>(não descoberto)</i>':'')+'</span>').join('')+(falta>0?'<span class="rc ign">❔ '+falta+(falta>1?' ainda por descobrir':' ainda por descobrir')+'</span>':'')+'</div><div class="acts"><button data-a="colecao">Ver coleção de descobertas</button></div>'}
+ const ns=new Set([nw(l.nome),nw(eraName(l))]),cn=(SITE.ctx.cenas||[]).filter(c=>(c.locais||[]).some(x=>ns.has(nw(x))));
+ if(cn.length)h+='<h3>Cenas que passaram por aqui</h3><div class="rec">'+cn.slice(0,8).map(c=>'<a class="rc" href="#" data-a="cena" data-id="'+esc(c.id)+'">📖 '+esc(c.titulo||c.nome||'Cena')+(c.sessao?' <i>(sessão '+esc(c.sessao)+')</i>':'')+'</a>').join('')+'</div>';
  const id=(SITE.ctx.verbetes||{})[nw(l.nome)];
  h+='<div class="acts"><button data-a="link">🔗 Copiar link do lugar</button>'+(id?'<button data-a="verbete">Ver na Enciclopédia</button>':(master?'<button data-a="verbete">Criar verbete na Enciclopédia</button>':''))+'</div>';
  return h}

@@ -197,9 +197,10 @@ async function _atlasContexto(f) {
     let achados = [], verbetes = {}, locaisWiki = [];
     try { const me = await API.botJogador(perfil(S.me.id)); achados = (me && me.privado && me.privado.colecao && me.privado.colecao.nomes) || []; } catch (e) { }
     try { const w = await carregarWiki(); w.idx.forEach((p, k) => { verbetes[k] = p.id; if (meta(p).categoria === 'local') locaisWiki.push({ nome: p.titulo, id: p.id }); }); } catch (e) { }
+    let cenas = []; try { cenas = (await API.cenasListar()).filter(c => c.publicada).map(c => ({ id: c.id, titulo: c.titulo || c.nome, sessao: c.sessao || '', locais: (c.ficha && c.ficha.locais) || [] })); } catch (e) { }
     let clima = 'nenhum'; try { clima = await API.clima(); } catch (e) { }
     const catalogo = (typeof DESC_ITENS !== 'undefined' ? DESC_ITENS : []).map(i => ({ nome: i.nome, cat: i.cat, emoji: i.emoji, onde: i.onde, raro: !!i.raro }));
-    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, catalogo, clima }, location.origin); } catch (e) { }
+    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, cenas, catalogo, clima }, location.origin); } catch (e) { }
 }
 let _atlasPoll = null;
 function _atlasFrame() { return document.getElementById('atlas-frame'); }
@@ -220,7 +221,7 @@ if (!window._atlasMsgLigado) {
             _atlasContexto(f);
             clearInterval(_atlasPoll);
             _atlasPoll = setInterval(() => { const g = _atlasFrame(); if (!g) { clearInterval(_atlasPoll); return; } if (!ehMestre()) _atlasEnviarDados(g); _atlasContexto(g); }, 60000);
-        } else if (d.atlas === 'ir' && typeof d.hash === 'string' && /^#\/(post\/[\w-]+|novo\/verbete\/[^\s]{1,120}|descobertas|wiki)$/.test(d.hash)) {
+        } else if (d.atlas === 'ir' && typeof d.hash === 'string' && /^#\/(post\/[\w-]+|novo\/verbete\/[^\s]{1,120}|diario\/[\w-]+|descobertas|wiki)$/.test(d.hash)) {
             location.hash = d.hash;
         } else if (d.atlas === 'link' && typeof d.id === 'string' && /^[\w-]{1,80}$/.test(d.id)) {
             const url = location.origin + location.pathname + '#/atlas/' + d.id;
