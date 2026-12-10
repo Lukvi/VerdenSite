@@ -336,7 +336,7 @@ async function rotear(silencioso) {
         else if (a === 'concessoes') r = await vConcessoes();
         else if (a === 'bestiario') r = await vBestiario(b);
         else if (a === 'mapa') r = await vMapa(b);
-        else if (a === 'atlas') r = await vAtlas();
+        else if (a === 'atlas') r = await vAtlas(b);
         else if (a === 'contratos') r = await vContratos(b);
         else if (a === 'loja') r = await vLoja(b);
         else if (a === 'leilao') r = await vLeilao(b);

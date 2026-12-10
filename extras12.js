@@ -222,6 +222,9 @@ if (!window._atlasMsgLigado) {
             _atlasPoll = setInterval(() => { const g = _atlasFrame(); if (!g) { clearInterval(_atlasPoll); return; } if (!ehMestre()) _atlasEnviarDados(g); _atlasContexto(g); }, 60000);
         } else if (d.atlas === 'ir' && typeof d.hash === 'string' && /^#\/(post\/[\w-]+|novo\/verbete\/[^\s]{1,120}|descobertas|wiki)$/.test(d.hash)) {
             location.hash = d.hash;
+        } else if (d.atlas === 'link' && typeof d.id === 'string' && /^[\w-]{1,80}$/.test(d.id)) {
+            const url = location.origin + location.pathname + '#/atlas/' + d.id;
+            try { await navigator.clipboard.writeText(url); toast('Link do lugar copiado'); } catch (e2) { window.prompt('Copie o link:', url); }
         } else if (d.atlas === 'salvar' && ehMestre()) {
             let ok = true, erro = '';
             try { await API.mapaSalvar(d.mestre, d.publico); } catch (err) { ok = false; erro = err.message || String(err); }
@@ -229,11 +232,11 @@ if (!window._atlasMsgLigado) {
         }
     });
 }
-async function vAtlas() {
+async function vAtlas(lugar) {
     return {
         ativo: 'atlas', html: `<div class="cab-vista"><div><h1>Atlas de Verden em 3D</h1><p>Arraste para girar, role para aproximar. ${ehMestre() ? 'Como Mestre, o que você marcar e revelar aparece para todos.' : 'Os controles ficam no painel do mapa.'}</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="atlas-tela-cheia">⛶ Tela cheia</button></div></div>
-        <div class="atlas-quadro"><iframe id="atlas-frame" src="atlas.html" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
+        <div class="atlas-quadro"><iframe id="atlas-frame" src="atlas.html${lugar && /^[\w-]{1,80}$/.test(lugar) ? '#lugar=' + lugar : ''}" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
     };
 }
 Object.assign(ACOES_EDITOR, {

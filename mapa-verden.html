@@ -51,6 +51,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 #atmo,#atmoV{position:fixed;inset:0;pointer-events:none}#atmo{z-index:1;width:100%;height:100%}#atmoV{z-index:1;opacity:0;transition:opacity .6s}
 #atmoCard{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:5;max-width:min(520px,88vw);text-align:center;padding:10px 18px;border-radius:12px;background:rgba(24,16,8,.62);border:1px solid rgba(201,163,93,.45);color:#f3e2bd;pointer-events:none;opacity:0;transition:opacity .9s,transform .9s;backdrop-filter:blur(3px)}
 #atmoCard.on{opacity:1;transform:translate(-50%,0)}#atmoCard b{display:block;font-size:18px;letter-spacing:.02em;margin-bottom:3px}#atmoCard span{font-size:14px;font-style:italic;opacity:.92;line-height:1.35}
+.apresenta #topbar,.apresenta #drawer,.apresenta #bmenu,.apresenta #hint,.apresenta #info,.apresenta #hud{display:none!important}#apSair{display:none;position:fixed;top:12px;right:12px;z-index:9;background:rgba(24,16,8,.7);color:#f3e2bd;border:1px solid #c9a35d;border-radius:8px;padding:6px 12px;cursor:pointer;opacity:.55}#apSair:hover{opacity:1}.apresenta #apSair{display:block}
 .rec{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}.rc{font-size:12px;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}.rc.rr{border-color:#e0b266;color:#ffd27a}.rc.ign{opacity:.75;font-style:italic}.rc i{opacity:.7}
 .m-only{display:none}body.master .m-only{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -147,10 +148,11 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <p class="small">Mostra lugares do mapa sem verbete e verbetes de Local que ainda não têm ponto no mapa.</p>
 <button id="conferir" type="button">Conferir agora</button>
 </details>
-<details class="sec" id="sec-atmo"><summary>Atmosfera</summary>
+<details class="sec" id="sec-atmo"><summary>Atmosfera e apresentação</summary>
 <label class="ck"><input id="atmoOn" type="checkbox" checked>Atmosfera ao aproximar (luz, partículas e clima)</label>
 <label>Intensidade<input id="atmoF" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
 <label class="ck"><input id="somOn" type="checkbox">Som ambiente</label>
+<div class="acts"><button id="foto" type="button">📷 Capturar imagem</button><button id="apres" type="button">🎬 Modo apresentação</button></div>
 <p class="small">Aproxime a câmera de uma cidade, floresta, pântano ou montanha para sentir o lugar. O som começa desligado.</p>
 </details>
 <details class="sec" id="sec-mestre"><summary>Modo mestre</summary>
@@ -176,7 +178,7 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <div id="hud"><div id="scale"><div id="sbar"></div><span id="slabel"></span></div>
 <div id="compass" aria-label="Bússola"><svg viewBox="-50 -50 100 100" width="74" height="74"><circle r="46" fill="#2b1c0ecc" stroke="#c9a35d" stroke-width="2.5"/><g id="rose"><path d="M0-40L7 0 0 6-7 0Z" fill="#e0b266"/><path d="M0 40L7 0 0-6-7 0Z" fill="#7a5a2c"/><text x="0" y="-27" text-anchor="middle" font-size="12" fill="#fff4cf" font-family="Georgia,serif">N</text><text x="0" y="39" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">S</text><text x="34" y="4" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">L</text><text x="-34" y="4" text-anchor="middle" font-size="11" fill="#d8c08a" font-family="Georgia,serif">O</text></g></svg></div></div>
 <div id="hint">Arraste para girar, role ou use dois dedos para aproximar, toque num nome para ver a ficha <span id="hintTool"></span></div>
-<canvas id="atmo"></canvas><div id="atmoV"></div><div id="atmoCard" aria-live="polite"></div>
+<button id="apSair" type="button">Sair da apresentação</button><canvas id="atmo"></canvas><div id="atmoV"></div><div id="atmoCard" aria-live="polite"></div>
 <div id="toast" role="status"></div>
 <div id="modal" hidden><div class="mbox"><div class="mh"><b id="mTitle"></b><button id="mClose" type="button" aria-label="Fechar">×</button></div><div id="mBody"></div></div></div>
 
@@ -658,7 +660,7 @@ function renderInfo(l){const c=CAT[l.cat]||CAT.especial,k=l.reino&&ATLAS_KINGS[l
 function wireInfo(){const b=$('info');
  b.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const l=BYID[selId];const act=a.dataset.a;
   if(act==='close')AT.deselect();else if(l&&act==='go')fly(l.x,l.z,FD[l.cat]||.6);else if(l&&act==='from'){$('tfrom').value=l.nome;openSec('sec-viagem')}else if(l&&act==='to'){$('tto').value=l.nome;openSec('sec-viagem')}
-  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'))AT.siteAcao(act,l)});
+  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'||act==='link'))AT.siteAcao(act,l)});
  b.addEventListener('input',e=>{const t=e.target,l=BYID[selId];if(!l)return;
   if(t.dataset.f){rec(l.id)[t.dataset.f]=t.value;saveSoon()}
   else if(t.dataset.mk){const m=l.mk;if(!m)return;const f=t.dataset.mk;m[f]=f==='segredo'?t.checked:t.value;if(f==='nome'){l.nome=t.value;l.el.textContent=t.value||'Marcador';l.id=l.id}if(f==='desc')l.desc=t.value;if(f==='cor'&&l.pin)l.pin.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='segredo')markerVis(l);saveSoon()}
@@ -918,7 +920,7 @@ function atmoSalvar(){try{localStorage.setItem(ATMO_KEY,JSON.stringify({on:ATMO.
 function atmoInit(){ATMO.cv=$('atmo');if(!ATMO.cv)return;ATMO.cx=ATMO.cv.getContext('2d');
  try{const o=JSON.parse(localStorage.getItem(ATMO_KEY)||'null');if(o){ATMO.on=o.on!==false;ATMO.forca=Math.min(1.5,Math.max(.3,+o.forca||1))}}catch(e){}
  if(isMob())ATMO.forca=Math.min(ATMO.forca,.7);
- const cf=$('conferir');if(cf)cf.onclick=conferir;const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
+ const cf=$('conferir');if(cf)cf.onclick=conferir;const fo=$('foto'),ap=$('apres');if(fo)fo.onclick=()=>AT.captura();if(ap)ap.onclick=()=>AT.apresentar(true);const sx=$('apSair');if(sx)sx.onclick=()=>AT.apresentar(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('apresenta'))AT.apresentar(false)});const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
  on.onchange=()=>{ATMO.on=on.checked;atmoSalvar()};f.oninput=()=>{ATMO.forca=+f.value;atmoSalvar()};
  sm.onchange=()=>{if(sm.checked){if(!somIniciar()){sm.checked=false;toast('Seu navegador não liberou o som.')}else ATMO.som=true}else{ATMO.som=false;somAlvo({})}}}
 AT.setClima=function(c){ATMO.clima=c||'nenhum'};
@@ -978,7 +980,7 @@ function siteAplicar(msg){const mestre=msg.papel==='mestre';
  SITE.v=msg.v||SITE.v;SITE.aplicando=true;
  try{$('master').checked=mestre;if(master!==mestre)setMaster(mestre);
   if(msg.dados&&msg.dados.notes){const d=Object.assign({},msg.dados);delete d.vden;AT.importData(JSON.stringify(d))}}catch(e){console.error('atlas/site',e)}
- SITE.aplicando=false;siteUI(mestre);
+ SITE.aplicando=false;siteUI(mestre);irLugar();
  if(mestre&&!(msg.dados&&msg.dados.notes))siteEnviar()}
 const nw=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const RECUR={rio:['Pesca'],lago:['Pesca'],mar:['Pesca'],ilha:['Pesca','Mineração'],floresta:['Pinheiro','Carvalho','Árvore Antiga','herborista','Coelho','Perdiz','Cervo','Javali','Lobo','Urso'],pantano:['herborista','Pesca'],campo:['herborista','Coelho','Perdiz','Cervo','Javali'],montanha:['Mineração','Pinheiro','Cervo','Lobo','Urso'],caverna:['Mineração','Urso'],regiao:['herborista','Coelho','Perdiz','Cervo','Javali','Carvalho'],vilarejo:['herborista','Coelho','Perdiz','Carvalho']};
@@ -990,9 +992,9 @@ function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';
  if(rs.length){const ach=new Set(SITE.ctx.achados||[]),sabe=rs.filter(i=>ach.has(i.nome)||master),falta=rs.length-sabe.length;
   h+='<h3>Recursos da região</h3><div class="rec">'+sabe.map(i=>'<span class="rc'+(i.raro?' rr':'')+'" title="'+esc(i.cat+(i.raro?' (raro)':''))+'">'+esc(i.emoji)+' '+esc(i.nome)+(master&&!ach.has(i.nome)?' <i>(não descoberto)</i>':'')+'</span>').join('')+(falta>0?'<span class="rc ign">❔ '+falta+(falta>1?' ainda por descobrir':' ainda por descobrir')+'</span>':'')+'</div><div class="acts"><button data-a="colecao">Ver coleção de descobertas</button></div>'}
  const id=(SITE.ctx.verbetes||{})[nw(l.nome)];
- h+='<div class="acts">'+(id?'<button data-a="verbete">Ver na Enciclopédia</button>':(master?'<button data-a="verbete">Criar verbete na Enciclopédia</button>':''))+'</div>';
+ h+='<div class="acts"><button data-a="link">🔗 Copiar link do lugar</button>'+(id?'<button data-a="verbete">Ver na Enciclopédia</button>':(master?'<button data-a="verbete">Criar verbete na Enciclopédia</button>':''))+'</div>';
  return h}
-AT.siteAcao=function(act,l){if(act==='colecao')siteIr('#/descobertas');else if(act==='verbete'){const id=((SITE.ctx||{}).verbetes||{})[nw(l.nome)];siteIr(id?'#/post/'+id:'#/novo/verbete/'+encodeURIComponent(l.nome))}};
+AT.siteAcao=function(act,l){if(act==='link'){try{parent.postMessage({atlas:'link',id:l.id},location.origin)}catch(e){}}else if(act==='colecao')siteIr('#/descobertas');else if(act==='verbete'){const id=((SITE.ctx||{}).verbetes||{})[nw(l.nome)];siteIr(id?'#/post/'+id:'#/novo/verbete/'+encodeURIComponent(l.nome))}};
 function conferir(){const c=SITE.ctx;if(!c){toast('Os dados do site ainda não chegaram. Tente de novo em instantes.');return}
  const ver=c.verbetes||{},locais=c.locaisWiki||[],mapa=LOCS.filter(l=>!l.mk&&l.cat!=='regiao');
  const nomes=new Set();mapa.forEach(l=>{nomes.add(nw(l.nome));nomes.add(nw(eraName(l)))});
@@ -1000,8 +1002,13 @@ function conferir(){const c=SITE.ctx;if(!c){toast('Os dados do site ainda não c
  const semPonto=locais.filter(v=>!nomes.has(nw(v.nome))).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  modal('Conferência com a Enciclopédia','<p class="small">Compara o que existe no mapa com os verbetes da categoria Local.</p><h3>No mapa, sem verbete ('+semVerbete.length+')</h3><div class="rec">'+(semVerbete.map(l=>'<a class="rc" href="#" data-cf="p:'+esc(l.id)+'">'+esc(l.nome)+'</a>').join('')||'<span class="rc">Tudo coberto 🎉</span>')+'</div><h3>Verbetes de Local sem ponto no mapa ('+semPonto.length+')</h3><div class="rec">'+(semPonto.map(v=>'<a class="rc" href="#" data-cf="v:'+esc(v.id)+'">'+esc(v.nome)+'</a>').join('')||'<span class="rc">Nenhum</span>')+'</div><p class="small">Toque num nome para ir até ele (no mapa ou na Enciclopédia).</p>',()=>{
   $('mBody').querySelectorAll('[data-cf]').forEach(a=>a.onclick=e=>{e.preventDefault();const [t,id]=a.dataset.cf.split(':');if(t==='p'){$('modal').hidden=true;AT.select(id,true)}else siteIr('#/post/'+id)})})}
+function irLugar(){const m=/lugar=([\w-]+)/.exec(location.hash);if(m&&BYID[m[1]]&&!SITE.lugarFeito){SITE.lugarFeito=true;AT.select(m[1],true)}}
+AT.captura=function(){try{renderer.render(scene,cam);const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const x=o.getContext('2d');x.drawImage(cv,0,0);try{x.drawImage(ATMO.cv,0,0,o.width,o.height)}catch(e){}
+ const l=BYID[selId],tx='Atlas de Verden'+(l?' · '+eraName(l):''),f=Math.max(16,Math.round(o.height/38));x.font='bold '+f+'px Georgia,serif';const w=x.measureText(tx).width+f*1.4;x.fillStyle='rgba(24,16,8,.65)';x.fillRect(f*.6,o.height-f*2.4,w,f*1.7);x.fillStyle='#f3e2bd';x.fillText(tx,f*1.3,o.height-f*1.15);
+ o.toBlob(b=>{if(!b){toast('Não consegui gerar a imagem.');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='atlas-verden.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Imagem salva.')})}catch(e){toast('Não consegui capturar a imagem neste navegador.')}};
+AT.apresentar=function(on){document.body.classList.toggle('apresenta',on);if(on){closeDrawer&&closeDrawer();ctl.autoRotate=true;$('rot').textContent='Parar giro';toast('Modo apresentação. Toque em Sair ou aperte Esc.')}else{ctl.autoRotate=false;$('rot').textContent='Girar sozinho'}};
 function siteLink(){
- if(window.parent===window){const dev=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname)||/mestre/.test(location.hash);if(!dev)$('sec-mestre').style.display='none';return}
+ if(window.parent===window){const dev=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname)||/mestre/.test(location.hash);if(!dev)$('sec-mestre').style.display='none';irLugar();return}
  SITE.on=true;siteUI(false);
  const sv=store.save.bind(store);store.save=function(){sv();siteEnviar()};
  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
