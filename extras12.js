@@ -194,12 +194,12 @@ API.mapaSalvar = async function (mestre, publico) {
     localStorage.setItem('verden_mapa_demo_publico', JSON.stringify({ dados: publico, v: agora }));
 };
 async function _atlasContexto(f) {
-    let achados = [], verbetes = {};
+    let achados = [], verbetes = {}, locaisWiki = [];
     try { const me = await API.botJogador(perfil(S.me.id)); achados = (me && me.privado && me.privado.colecao && me.privado.colecao.nomes) || []; } catch (e) { }
-    try { const w = await carregarWiki(); w.idx.forEach((p, k) => { verbetes[k] = p.id; }); } catch (e) { }
+    try { const w = await carregarWiki(); w.idx.forEach((p, k) => { verbetes[k] = p.id; if (meta(p).categoria === 'local') locaisWiki.push({ nome: p.titulo, id: p.id }); }); } catch (e) { }
     let clima = 'nenhum'; try { clima = await API.clima(); } catch (e) { }
     const catalogo = (typeof DESC_ITENS !== 'undefined' ? DESC_ITENS : []).map(i => ({ nome: i.nome, cat: i.cat, emoji: i.emoji, onde: i.onde, raro: !!i.raro }));
-    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, catalogo, clima }, location.origin); } catch (e) { }
+    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, catalogo, clima }, location.origin); } catch (e) { }
 }
 let _atlasPoll = null;
 function _atlasFrame() { return document.getElementById('atlas-frame'); }

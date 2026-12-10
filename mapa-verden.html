@@ -143,6 +143,10 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <div class="m-only"><label>Descrição do período<textarea id="eraDesc" rows="2"></textarea></label>
 <div class="row"><input id="eraName" placeholder="Nome do novo período"><button id="eraAdd" type="button">Criar</button><button id="eraDel" type="button" class="warn">Excluir</button></div></div>
 </details>
+<details class="sec m-only" id="sec-conf"><summary>Conferência com a Enciclopédia</summary>
+<p class="small">Mostra lugares do mapa sem verbete e verbetes de Local que ainda não têm ponto no mapa.</p>
+<button id="conferir" type="button">Conferir agora</button>
+</details>
 <details class="sec" id="sec-atmo"><summary>Atmosfera</summary>
 <label class="ck"><input id="atmoOn" type="checkbox" checked>Atmosfera ao aproximar (luz, partículas e clima)</label>
 <label>Intensidade<input id="atmoF" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
@@ -647,7 +651,7 @@ function renderInfo(l){const c=CAT[l.cat]||CAT.especial,k=l.reino&&ATLAS_KINGS[l
   if(master)h+='<textarea data-f="'+f+'" rows="3" placeholder="Registre aqui…">'+esc(r[f]||'')+'</textarea>';else h+=r[f]?'<p class="pre">'+esc(r[f])+'</p>':'<p class="empty">Ainda não registrado.</p>'});
  if(master&&!mk)h+='<h3 class="sec-m">Notas privadas do mestre</h3><textarea data-f="notas" rows="3" placeholder="Só você vê">'+esc(r.notas||'')+'</textarea><h3 class="sec-m">Informações secretas</h3><textarea data-f="segredo" rows="3" placeholder="Segredos desta localidade">'+esc(r.segredo||'')+'</textarea>';
  if(master&&era!=='atual'&&!mk){const o=ov||{};h+='<h3 class="sec-m">Nesta era ('+esc(store.d.eras.find(e=>e.id===era).nome)+')</h3><label class="ck"><input data-eo="existe" type="checkbox" '+(o.existe===false?'':'checked')+'>Existe nesta era</label><label>Nome nesta era<input data-eo="nome" value="'+esc(o.nome||'')+'"></label><label>Descrição nesta era<textarea data-eo="desc" rows="3">'+esc(o.desc||'')+'</textarea></label>'}
- h+=siteInfoExtra(l);h+='<div class="loc">Posição no atlas: x '+(l.px?Math.round(l.px):'–')+', y '+(l.py?Math.round(l.py):'–')+'</div>';
+ h+=viajInfo(l);h+=siteInfoExtra(l);h+='<div class="loc">Posição no atlas: x '+(l.px?Math.round(l.px):'–')+', y '+(l.py?Math.round(l.py):'–')+'</div>';
  h+='<div class="acts"><button data-a="go">Ir até aqui</button><button data-a="from">Origem</button><button data-a="to">Destino</button>'+(mk&&master?'<button data-a="delmk" class="warn">Excluir</button>':'')+'</div>';
  if(ATLAS_DESC[l.nome])h+='<div class="src">Fonte: '+esc(ATLAS_FONTE)+'.</div>';
  $('infoBody').innerHTML=h}
@@ -772,7 +776,7 @@ function wireTravel(){const dl=$('dl');const byName=n=>{const q=norm(n.trim());r
   const km=parseFloat(store.d.km),sp=store.d.speeds;let h='<h4>'+esc(r.a)+' → '+esc(r.b)+'</h4><p>Distância no atlas: <b>'+r.len.toFixed(2)+' u</b>'+(km>0?' (≈ <b>'+(r.len*km).toFixed(0)+' km</b>)':'')+'</p>';
   const parts=Object.entries(r.br).sort((x,y)=>y[1]-x[1]).map(([k,v])=>k+' '+Math.round(v/r.tot*100)+'%').join(', ');h+='<p>Terreno: '+esc(parts)+'.</p>'+((r.bridges||r.vaus)?'<p>Travessias de rio: '+[r.bridges?r.bridges+(r.bridges>1?' pontes':' ponte'):'',r.vaus?r.vaus+(r.vaus>1?' vaus':' vau')+' (cada vau soma '+VAU_H+' h a pé; menos a cavalo, mais de carroça)':''].filter(Boolean).join(' e ')+'.</p>':'');
   if(km>0){const base=r.len*km,f=r.mode==='mar'?1:r.avg;h+=r.mode==='mar'?'<p>Por barco: '+fmtH(base/sp.barco)+'</p>':'<p>A pé: '+fmtH(base/sp.pe*f+r.vaus*VAU_H)+'<br>A cavalo: '+fmtH(base/sp.cavalo*f+r.vaus*VAU_H*.6)+'<br>De carroça: '+fmtH(base/sp.carroca*f+r.vaus*VAU_H*1.5)+'</p><p class="small">Tempo = distância ÷ velocidade × fator de terreno (estradas aceleram; florestas, pântanos, montanhas e neve atrasam).</p>'}
-  else h+='<p class="small">Escala em quilômetros não definida: o mestre pode informar quantos km vale 1 unidade do atlas (Modo Mestre) para ver tempos de viagem. Custo relativo de terreno: '+r.avg.toFixed(2)+'× (1,00 = planície).</p>';out.innerHTML=h;
+  else h+='<p class="small">Escala em quilômetros não definida: o mestre pode informar quantos km vale 1 unidade do atlas (Modo Mestre) para ver tempos de viagem. Custo relativo de terreno: '+r.avg.toFixed(2)+'× (1,00 = planície).</p>';out.innerHTML=h+(master?'<div class="acts"><button id="tviaj" type="button">🧭 Enviar viajante por esta rota</button></div>':'');const tvb=$('tviaj');if(tvb)tvb.onclick=()=>viajModal(r);
   const mid=r.pts[Math.floor(r.pts.length/2)];fly(mid[0],mid[1],clamp(.8,3.4,r.len*.55))};
  $('tcalc').onclick=calc;$('tclear').onclick=()=>{clearRoute();$('tres').innerHTML=''};$('tswap').onclick=()=>{const t=$('tfrom').value;$('tfrom').value=$('tto').value;$('tto').value=t}}
 AT.route=function(a,b,mode){const A=BYID[slug(a)],B=BYID[slug(b)];if(!A||!B)return{erro:'local não encontrado'};const r=AT.planRoute(A,B,mode||'terra');if(!r.erro)drawRoute(r);return r};
@@ -829,7 +833,7 @@ let hudN=0;
 function hud(){if(++hudN%5)return;const f=cam.getWorldDirection(v3),az=Math.atan2(f.x,-f.z);$('rose').style.transform='rotate('+(-az).toFixed(3)+'rad)';
  const d=cam.position.distanceTo(ctl.target),upp=2*d*Math.tan(cam.fov*Math.PI/360)/innerHeight;let L=.01;for(const n of[.01,.02,.05,.1,.2,.5,1,2,5,10])if(n/upp<=140)L=n;const km=parseFloat(store.d.km);
  $('sbar').style.width=Math.max(8,L/upp).toFixed(0)+'px';$('slabel').textContent=L+' u'+(km>0?' ≈ '+(L*km<10?(L*km).toFixed(1):Math.round(L*km))+' km':'')}
-AT.tick=function(dt,t){if(!AT.ready)return;ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
+AT.tick=function(dt,t){if(!AT.ready)return;ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
 AT.onRelief=function(){if(selId&&BYID[selId])setRing(BYID[selId]);if(routeData){const r=routeData;drawRoute(r)}LOCS.forEach(l=>{if(l.pin)l.pin.position.y=hAtW(l.x,l.z)})};
 /* ---------- inicialização ---------- */
 AT.init=function(){store.load();buildLocs();
@@ -914,7 +918,7 @@ function atmoSalvar(){try{localStorage.setItem(ATMO_KEY,JSON.stringify({on:ATMO.
 function atmoInit(){ATMO.cv=$('atmo');if(!ATMO.cv)return;ATMO.cx=ATMO.cv.getContext('2d');
  try{const o=JSON.parse(localStorage.getItem(ATMO_KEY)||'null');if(o){ATMO.on=o.on!==false;ATMO.forca=Math.min(1.5,Math.max(.3,+o.forca||1))}}catch(e){}
  if(isMob())ATMO.forca=Math.min(ATMO.forca,.7);
- const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
+ const cf=$('conferir');if(cf)cf.onclick=conferir;const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
  on.onchange=()=>{ATMO.on=on.checked;atmoSalvar()};f.oninput=()=>{ATMO.forca=+f.value;atmoSalvar()};
  sm.onchange=()=>{if(sm.checked){if(!somIniciar()){sm.checked=false;toast('Seu navegador não liberou o som.')}else ATMO.som=true}else{ATMO.som=false;somAlvo({})}}}
 AT.setClima=function(c){ATMO.clima=c||'nenhum'};
@@ -946,6 +950,23 @@ function atmoTick(dt,t){if(!ATMO.cv)return;ATMO.t=t;const cx=ATMO.cx,W=innerWidt
  if(ATMO.som&&SOM.c){const lv={};if(prof&&k>.02){Object.entries((noite?prof.sn:prof.s)||{}).forEach(([n,x])=>lv[n]=x*k)}
   const cl=ATMO.clima;if(cl==='chuva'||cl==='tempestade')lv.agua=Math.max(lv.agua||0,.25*atS(5,1.4,dist));if(cl==='tempestade')lv.vento=Math.max(lv.vento||0,.4*atS(5,1.4,dist));
   const key=JSON.stringify(lv,(a,b)=>typeof b==='number'?Math.round(b*20)/20:b);if(key!==SOM.key){SOM.key=key;somAlvo(lv)}}}
+/* ---------- viajantes (grupos e caravanas que andam sozinhos pelo mapa) ---------- */
+function routeHours(r){const km=parseFloat(store.d.km),sp=store.d.speeds;if(!(km>0))return null;const base=r.len*km,f=r.mode==='mar'?1:r.avg;
+ return r.mode==='mar'?{barco:base/sp.barco}:{pe:base/sp.pe*f+r.vaus*VAU_H,cavalo:base/sp.cavalo*f+r.vaus*VAU_H*.6,carroca:base/sp.carroca*f+r.vaus*VAU_H*1.5}}
+function viajPrep(l){if(l._cum)return;const P=l.mk.viaj.pts,c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));l._cum=c}
+function viajPos(l,now){const v=l.mk.viaj;viajPrep(l);const dur=Math.max(1,v.horas*v.ratio*60000),u=Math.min(1,Math.max(0,(now-v.inicio)/dur)),c=l._cum,tot=c[c.length-1]||1,s=u*tot;let i=1;while(i<c.length-1&&c[i]<s)i++;
+ const A=v.pts[i-1]||v.pts[0],B=v.pts[i]||A,seg=(c[i]-c[i-1])||1,t=Math.min(1,Math.max(0,(s-c[i-1])/seg));return{x:A[0]+(B[0]-A[0])*t,z:A[1]+(B[1]-A[1])*t,u}}
+let _vjN=0;
+function viajTick(){if((_vjN++%4)!==0)return;const now=Date.now();LOCS.forEach(l=>{if(!l.mk||!l.mk.viaj||!l.mk.viaj.pts||l.mk.viaj.pts.length<2)return;const p=viajPos(l,now);l.x=p.x;l.z=p.z;if(l.pin)l.pin.position.set(p.x,hAtW(p.x,p.z),p.z);
+  const arr=p.u>=1;if(l._arr===undefined)l._arr=arr;else if(arr&&!l._arr){l._arr=true;toast(l.nome+' chegou a '+l.mk.viaj.b+'.')}l.mk.viaj._u=p.u;if(l.id===selId&&arr!==l._ar2){l._ar2=arr;showInfo(l)}})}
+function viajInfo(l){const v=l.mk&&l.mk.viaj;if(!v)return'';const u=v._u==null?0:v._u,resta=Math.max(0,v.horas*(1-u));
+ return'<p class="loc">🧭 '+(u>=1?'Chegou a <b>'+esc(v.b)+'</b>.':'Viajando de <b>'+esc(v.a)+'</b> para <b>'+esc(v.b)+'</b> ('+Math.round(u*100)+'%). Chegada em cerca de '+fmtH(resta)+' de tempo de jogo.')+'</p>'}
+function viajModal(r){const hs=routeHours(r);if(!hs){toast('Defina antes a escala em km (Modo Mestre) para calcular o tempo.');return}
+ const nm={pe:'A pé',cavalo:'A cavalo',carroca:'De carroça',barco:'De barco'};
+ modal('Enviar viajante','<label>Nome<input id="vjN" value="Grupo"></label><label>Transporte<select id="vjT">'+Object.keys(hs).map(k=>'<option value="'+k+'">'+nm[k]+' ('+fmtH(hs[k])+')</option>').join('')+'</select></label><label>Tempo do jogo: 1 hora de jogo = <input id="vjR" type="number" min="0.1" step="0.5" value="5" style="width:70px"> minutos reais</label><p class="small">O viajante anda sozinho, no mesmo ritmo para todos os jogadores, e avisa ao chegar. Você pode apagá-lo como qualquer marcador.</p><div class="acts"><button id="vjGo" type="button">Iniciar viagem</button></div>',()=>{$('vjGo').onclick=()=>{
+  const tr=$('vjT').value,ratio=Math.max(.1,+$('vjR').value||5),P=r.pts,k=Math.max(1,Math.ceil(P.length/160)),pts=[];for(let i=0;i<P.length;i+=k)pts.push([+P[i][0].toFixed(4),+P[i][1].toFixed(4)]);const L=P[P.length-1];if(pts[pts.length-1][0]!==+L[0].toFixed(4))pts.push([+L[0].toFixed(4),+L[1].toFixed(4)]);
+  const m={id:'m'+Date.now().toString(36)+Math.floor(Math.random()*99),nome:($('vjN').value||'Grupo').trim()||'Grupo',x:pts[0][0],z:pts[0][1],cor:'#7fe08a',desc:'',segredo:false,viaj:{a:r.a,b:r.b,pts,tr,horas:hs[tr],ratio,inicio:Date.now()}};
+  store.d.markers.push(m);makeMarker(m);saveSoon();$('modal').hidden=true;toast(m.nome+' partiu de '+r.a+'.')}})}
 /* ---------- ligação com o site (login, papel e dados compartilhados) ---------- */
 const SITE={on:false,aplicando:false,t:null,v:null};
 function siteEnviar(){if(!SITE.on||!master||SITE.aplicando)return;clearTimeout(SITE.t);
@@ -972,6 +993,13 @@ function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';
  h+='<div class="acts">'+(id?'<button data-a="verbete">Ver na Enciclopédia</button>':(master?'<button data-a="verbete">Criar verbete na Enciclopédia</button>':''))+'</div>';
  return h}
 AT.siteAcao=function(act,l){if(act==='colecao')siteIr('#/descobertas');else if(act==='verbete'){const id=((SITE.ctx||{}).verbetes||{})[nw(l.nome)];siteIr(id?'#/post/'+id:'#/novo/verbete/'+encodeURIComponent(l.nome))}};
+function conferir(){const c=SITE.ctx;if(!c){toast('Os dados do site ainda não chegaram. Tente de novo em instantes.');return}
+ const ver=c.verbetes||{},locais=c.locaisWiki||[],mapa=LOCS.filter(l=>!l.mk&&l.cat!=='regiao');
+ const nomes=new Set();mapa.forEach(l=>{nomes.add(nw(l.nome));nomes.add(nw(eraName(l)))});
+ const semVerbete=mapa.filter(l=>!ver[nw(l.nome)]).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+ const semPonto=locais.filter(v=>!nomes.has(nw(v.nome))).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+ modal('Conferência com a Enciclopédia','<p class="small">Compara o que existe no mapa com os verbetes da categoria Local.</p><h3>No mapa, sem verbete ('+semVerbete.length+')</h3><div class="rec">'+(semVerbete.map(l=>'<a class="rc" href="#" data-cf="p:'+esc(l.id)+'">'+esc(l.nome)+'</a>').join('')||'<span class="rc">Tudo coberto 🎉</span>')+'</div><h3>Verbetes de Local sem ponto no mapa ('+semPonto.length+')</h3><div class="rec">'+(semPonto.map(v=>'<a class="rc" href="#" data-cf="v:'+esc(v.id)+'">'+esc(v.nome)+'</a>').join('')||'<span class="rc">Nenhum</span>')+'</div><p class="small">Toque num nome para ir até ele (no mapa ou na Enciclopédia).</p>',()=>{
+  $('mBody').querySelectorAll('[data-cf]').forEach(a=>a.onclick=e=>{e.preventDefault();const [t,id]=a.dataset.cf.split(':');if(t==='p'){$('modal').hidden=true;AT.select(id,true)}else siteIr('#/post/'+id)})})}
 function siteLink(){
  if(window.parent===window){const dev=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname)||/mestre/.test(location.hash);if(!dev)$('sec-mestre').style.display='none';return}
  SITE.on=true;siteUI(false);
