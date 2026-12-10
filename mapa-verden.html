@@ -128,6 +128,8 @@ button.on{background:var(--accent);color:#f6e9c8}button.warn{background:#c9786b}
 <label>Destino<input id="tto" list="dl" placeholder="Digite uma localidade"></label>
 <datalist id="dl"></datalist>
 <label>Modo<select id="tmode"><option value="terra">Terrestre</option><option value="mar">Marítimo</option></select></label>
+<label>Tipo de rota<select id="trota"><option value="rapida">Mais rápida</option><option value="segura">Mais segura (evita vaus, montanhas e pântanos)</option></select></label>
+<label>Rios<select id="trios"><option value="normal">Normais (vau ou ponte)</option><option value="cheia">Em cheia (só pontes)</option></select></label>
 <div class="row"><button id="tcalc" type="button">Calcular rota</button><button id="tswap" type="button">Inverter</button><button id="tclear" type="button">Limpar</button></div>
 <div id="tres" class="tres"></div>
 </details>
@@ -722,11 +724,12 @@ AT.fogOn=function(on){store.d.fog.on=on;fogApply();saveSoon()};
 /* ---------- planejador de viagem ---------- */
 let bridgeM=null,routeG=null,routeData=null;
 function buildBridgeMask(){bridgeM=new Uint8Array(GW*GH);bridgeIts.forEach(b=>{const cx=Math.round(b.x/CS+(GW-1)/2),cy=Math.round(b.z/CS+(GH-1)/2);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<GW&&y<GH)bridgeM[y*GW+x]=1}})}
-const CM=[1,1.9,3.0,1.7,1.9,2.4,3.6,1.25,0,0];
+const CM=[1,1.9,3.0,1.7,1.9,2.4,3.6,1.25,0,0],VAU_H=3;
 function heapPush(h,k,v){h.k.push(k);h.v.push(v);let i=h.k.length-1;while(i>0){const p=(i-1)>>1;if(h.k[p]<=h.k[i])break;[h.k[p],h.k[i]]=[h.k[i],h.k[p]];[h.v[p],h.v[i]]=[h.v[i],h.v[p]];i=p}}
 function heapPop(h){const v=h.v[0],lk=h.k.pop(),lv=h.v.pop();if(h.k.length){h.k[0]=lk;h.v[0]=lv;let i=0,n=h.k.length;for(;;){let l=2*i+1,r=l+1,m=i;if(l<n&&h.k[l]<h.k[m])m=l;if(r<n&&h.k[r]<h.k[m])m=r;if(m===i)break;[h.k[m],h.k[i]]=[h.k[i],h.k[m]];[h.v[m],h.v[i]]=[h.v[i],h.v[m]];i=m}}return v}
-AT.planRoute=function(a,b,mode){if(!bridgeM)buildBridgeMask();const N=GW*GH;
- const pass=mode==='mar'?(i=>Cl[i]===8):(i=>{const c=Cl[i];return c<8||(c===9&&bridgeM[i]===1)});
+AT.planRoute=function(a,b,mode,opt){if(!bridgeM)buildBridgeMask();const N=GW*GH;opt=opt||{};
+ const seg=opt.rota==='segura',cheia=opt.rios==='cheia',VAU=seg?45:5;
+ const pass=mode==='mar'?(i=>Cl[i]===8):(i=>{const c=Cl[i];return c<8||(c===9&&(!cheia||bridgeM[i]===1))});
  const cell=l=>[Math.round(l.x/CS+(GW-1)/2),Math.round(l.z/CS+(GH-1)/2)];
  const near=(x,y)=>{if(pass(y*GW+x))return[x,y];for(let r=1;r<70;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=GW-1||yy>=GH-1)continue;if(pass(yy*GW+xx))return[xx,yy]}return null};
  const s=near(...cell(a)),e=near(...cell(b));if(!s||!e)return{erro:'Não há '+(mode==='mar'?'água':'terra')+' próxima a uma das localidades.'};
@@ -735,16 +738,16 @@ AT.planRoute=function(a,b,mode){if(!bridgeM)buildBridgeMask();const N=GW*GH;
  g[si]=0;heapPush(hp,hf(s[0],s[1]),si);let found=false,steps=0;
  while(hp.k.length){const i=heapPop(hp);if(closed[i])continue;closed[i]=1;if(i===ei){found=true;break}if(++steps>900000)break;const x=i%GW,y=(i/GW)|0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=GW-1||yy>=GH-1)continue;const j=yy*GW+xx;if(closed[j]||!pass(j))continue;
-   const dist=dx&&dy?1.414:1;let c;if(mode==='mar')c=dist*(Dp[j]<.04?4:1);else{let m=roadM[j]?.45:CM[Cl[j]];if(Cl[j]===9)m=.6;if(Cl[j]===2&&Dp[j]>.5)m=2.6;const sl=Math.abs(Hn[j]-Hn[i])*.34/(CS*dist);c=dist*m*(1+Math.min(3,sl*1.6))}
+   const dist=dx&&dy?1.414:1;let c;if(mode==='mar')c=dist*(Dp[j]<.04?4:1);else{let m=roadM[j]?.45:CM[Cl[j]];if(Cl[j]===9)m=bridgeM[j]===1?.6:VAU;if(Cl[j]===2&&Dp[j]>.5)m=2.6;if(seg&&(Cl[j]===6||Cl[j]===5||Cl[j]===2))m*=1.8;const sl=Math.abs(Hn[j]-Hn[i])*.34/(CS*dist);c=dist*m*(1+Math.min(3,sl*1.6))}
    const ng=g[i]+c;if(ng<g[j]){g[j]=ng;par[j]=i;heapPush(hp,ng+hf(xx,yy),j)}}}
- if(!found)return{erro:mode==='mar'?'Não há rota marítima entre os pontos.':'Não há rota terrestre entre estes pontos (há mar ou rio sem ponte no caminho). Tente o modo marítimo.'};
+ if(!found)return{erro:mode==='mar'?'Não há rota marítima entre os pontos.':'Não há rota terrestre entre estes pontos (há mar no caminho'+(cheia?' ou rios em cheia sem ponte':'')+'). Tente o modo marítimo.'};
  const cells=[];for(let i=ei;i!==-1;i=par[i])cells.push(i);cells.reverse();
  let pts=cells.map(i=>[gx(i%GW),gz((i/GW)|0)]);
  for(let it=0;it<2;it++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const p=pts[i],r=pts[i+1];q.push([.75*p[0]+.25*r[0],.75*p[1]+.25*r[1]],[.25*p[0]+.75*r[0],.25*p[1]+.75*r[1]])}q.push(pts[pts.length-1]);pts=q}
  let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
- const br={};let bridges=0,prevB=false;cells.forEach(i=>{let k;if(mode==='mar')k='mar';else if(roadM[i])k='estrada';else{const c=Cl[i];k={0:'planície',1:'floresta',2:'pântano',3:'deserto',4:'floresta',5:'neve',6:'montanha',7:'praia',9:'travessia'}[c]||'outro'}br[k]=(br[k]||0)+1;const isb=Cl[i]===9;if(isb&&!prevB)bridges++;prevB=isb});
+ const br={};let bridges=0,vaus=0,prevB=0;cells.forEach(i=>{let k;if(mode==='mar')k='mar';else if(roadM[i])k='estrada';else{const c=Cl[i];k={0:'planície',1:'floresta',2:'pântano',3:'deserto',4:'floresta',5:'neve',6:'montanha',7:'praia',9:'travessia'}[c]||'outro'}br[k]=(br[k]||0)+1;const st=Cl[i]===9&&mode!=='mar'?(bridgeM[i]===1?2:1):0;if(st&&st!==prevB){if(st===2)bridges++;else vaus++}prevB=st});
  const tot=cells.length,avg=g[ei]/Math.max(1,tot);
- return{pts,len,cost:g[ei],avg,br,tot,bridges,mode,a:a.nome,b:b.nome}};
+ return{pts,len,cost:g[ei],avg,br,tot,bridges,vaus,mode,a:a.nome,b:b.nome,opt}};
 function drawRoute(r){clearRoute();if(!r||!r.pts)return;routeData=r;routeG=new THREE.Group();const y=r.mode==='mar'?.01:.014;
  const P3=r.pts.filter((p,i)=>i%Math.max(1,Math.floor(r.pts.length/260))===0||i===r.pts.length-1).map(p=>new THREE.Vector3(p[0],(r.mode==='mar'?0:hAtW(p[0],p[1]))+y,p[1]));
  if(P3.length>1){const curve=new THREE.CatmullRomCurve3(P3),tube=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(900,P3.length*3),.0042,6,false),new THREE.MeshBasicMaterial({color:0xffd24a,fog:false,depthTest:false}));tube.renderOrder=15;routeG.add(tube)}
@@ -754,10 +757,10 @@ function fmtH(h){if(h<1)return Math.round(h*60)+' min';const d=Math.floor(h/24),
 function wireTravel(){const dl=$('dl');const byName=n=>{const q=norm(n.trim());return LOCS.find(l=>norm(l.nome)===q&&!l.nosearch)||LOCS.find(l=>norm(l.nome).startsWith(q)&&!l.nosearch&&q.length>1)};
  const upd=()=>{dl.innerHTML=LOCS.filter(l=>!l.nosearch&&visibleLoc(l)).map(l=>'<option value="'+esc(l.nome)+'">').join('')};upd();AT.updDL=upd;
  const calc=()=>{const a=byName($('tfrom').value),b=byName($('tto').value),out=$('tres');if(!a||!b){out.innerHTML='<p class="empty">Escolha duas localidades existentes.</p>';return}if(a===b){out.innerHTML='<p class="empty">Origem e destino são o mesmo local.</p>';return}
-  const mode=$('tmode').value,r=AT.planRoute(a,b,mode);if(r.erro){clearRoute();out.innerHTML='<p class="note">'+esc(r.erro)+'</p>';return}drawRoute(r);
+  const mode=$('tmode').value,r=AT.planRoute(a,b,mode,{rota:$('trota').value,rios:$('trios').value});if(r.erro){clearRoute();out.innerHTML='<p class="note">'+esc(r.erro)+'</p>';return}drawRoute(r);
   const km=parseFloat(store.d.km),sp=store.d.speeds;let h='<h4>'+esc(r.a)+' → '+esc(r.b)+'</h4><p>Distância no atlas: <b>'+r.len.toFixed(2)+' u</b>'+(km>0?' (≈ <b>'+(r.len*km).toFixed(0)+' km</b>)':'')+'</p>';
-  const parts=Object.entries(r.br).sort((x,y)=>y[1]-x[1]).map(([k,v])=>k+' '+Math.round(v/r.tot*100)+'%').join(', ');h+='<p>Terreno: '+esc(parts)+(r.bridges?'. Travessias de rio: '+r.bridges:'')+'.</p>';
-  if(km>0){const base=r.len*km,f=r.mode==='mar'?1:r.avg;h+=r.mode==='mar'?'<p>Por barco: '+fmtH(base/sp.barco)+'</p>':'<p>A pé: '+fmtH(base/sp.pe*f)+'<br>A cavalo: '+fmtH(base/sp.cavalo*f)+'<br>De carroça: '+fmtH(base/sp.carroca*f)+'</p><p class="small">Tempo = distância ÷ velocidade × fator de terreno (estradas aceleram; florestas, pântanos, montanhas e neve atrasam).</p>'}
+  const parts=Object.entries(r.br).sort((x,y)=>y[1]-x[1]).map(([k,v])=>k+' '+Math.round(v/r.tot*100)+'%').join(', ');h+='<p>Terreno: '+esc(parts)+'.</p>'+((r.bridges||r.vaus)?'<p>Travessias de rio: '+[r.bridges?r.bridges+(r.bridges>1?' pontes':' ponte'):'',r.vaus?r.vaus+(r.vaus>1?' vaus':' vau')+' (cada vau soma '+VAU_H+' h a pé; menos a cavalo, mais de carroça)':''].filter(Boolean).join(' e ')+'.</p>':'');
+  if(km>0){const base=r.len*km,f=r.mode==='mar'?1:r.avg;h+=r.mode==='mar'?'<p>Por barco: '+fmtH(base/sp.barco)+'</p>':'<p>A pé: '+fmtH(base/sp.pe*f+r.vaus*VAU_H)+'<br>A cavalo: '+fmtH(base/sp.cavalo*f+r.vaus*VAU_H*.6)+'<br>De carroça: '+fmtH(base/sp.carroca*f+r.vaus*VAU_H*1.5)+'</p><p class="small">Tempo = distância ÷ velocidade × fator de terreno (estradas aceleram; florestas, pântanos, montanhas e neve atrasam).</p>'}
   else h+='<p class="small">Escala em quilômetros não definida: o mestre pode informar quantos km vale 1 unidade do atlas (Modo Mestre) para ver tempos de viagem. Custo relativo de terreno: '+r.avg.toFixed(2)+'× (1,00 = planície).</p>';out.innerHTML=h;
   const mid=r.pts[Math.floor(r.pts.length/2)];fly(mid[0],mid[1],clamp(.8,3.4,r.len*.55))};
  $('tcalc').onclick=calc;$('tclear').onclick=()=>{clearRoute();$('tres').innerHTML=''};$('tswap').onclick=()=>{const t=$('tfrom').value;$('tfrom').value=$('tto').value;$('tto').value=t}}
@@ -831,7 +834,27 @@ AT.init=function(){store.load();buildLocs();
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){AT.deselect();$('modal').hidden=true}});
  if(innerWidth>=1100)$('drawer').classList.add('open');
  setTimeout(()=>{const h=$('hint');if(h)h.classList.add('fade')},9000);
- applyEra();AT.ready=true};
+ applyEra();AT.ready=true;siteLink()};
+/* ---------- ligação com o site (login, papel e dados compartilhados) ---------- */
+const SITE={on:false,aplicando:false,t:null,v:null};
+function siteEnviar(){if(!SITE.on||!master||SITE.aplicando)return;clearTimeout(SITE.t);
+ SITE.t=setTimeout(()=>{try{const m=JSON.parse(dataOut(false)),p=JSON.parse(dataOut(true));delete m.vden;delete p.vden;parent.postMessage({atlas:'salvar',mestre:m,publico:p},location.origin)}catch(e){}},1500)}
+function siteUI(mestre){const sec=$('sec-mestre');sec.style.display=mestre?'':'none';const lab=$('master').closest('label');if(lab)lab.style.display='none';
+ const p=sec.querySelector('p.small');if(p)p.textContent='Você está no modo Mestre (pelo seu login no site). O que você marcar, anotar ou revelar é salvo e aparece para os jogadores. Notas privadas e segredos ficam só com você.'}
+function siteAplicar(msg){const mestre=msg.papel==='mestre';
+ if(!mestre&&msg.v&&msg.v===SITE.v)return;
+ SITE.v=msg.v||SITE.v;SITE.aplicando=true;
+ try{$('master').checked=mestre;if(master!==mestre)setMaster(mestre);
+  if(msg.dados&&msg.dados.notes){const d=Object.assign({},msg.dados);delete d.vden;AT.importData(JSON.stringify(d))}}catch(e){console.error('atlas/site',e)}
+ SITE.aplicando=false;siteUI(mestre);
+ if(mestre&&!(msg.dados&&msg.dados.notes))siteEnviar()}
+function siteLink(){
+ if(window.parent===window){const dev=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname)||/mestre/.test(location.hash);if(!dev)$('sec-mestre').style.display='none';return}
+ SITE.on=true;siteUI(false);
+ const sv=store.save.bind(store);store.save=function(){sv();siteEnviar()};
+ addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
+  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
+ try{parent.postMessage({atlas:'pronto'},location.origin)}catch(e){}}
 window.AtlasInit=AT.init;
 })();
 

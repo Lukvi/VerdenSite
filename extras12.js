@@ -173,13 +173,58 @@ document.addEventListener('input', e => {
 });
 
 /* ---- Atlas 3D: mostra o arquivo mapa-verden.html (para trocar depois, basta substituir esse arquivo) ---- */
+/* ---- dados do mapa compartilhados (tabela mapa_dados: linha 'mestre' só o Mestre lê; linha 'publico' todos os membros leem) ---- */
+API.mapaCarregar = async function (mestre) {
+    if (API.modo === 'real') {
+        const r = await API.sb.from('mapa_dados').select('id,dados,atualizado').in('id', mestre ? ['mestre', 'publico'] : ['publico']);
+        if (r.error) return { dados: null, v: null };
+        const linha = (r.data || []).find(x => x.id === (mestre ? 'mestre' : 'publico')) || (mestre ? null : null);
+        return linha ? { dados: linha.dados, v: linha.atualizado } : { dados: null, v: null };
+    }
+    try { const o = JSON.parse(localStorage.getItem('verden_mapa_demo_' + (mestre ? 'mestre' : 'publico')) || 'null'); return o || { dados: null, v: null }; } catch (e) { return { dados: null, v: null }; }
+};
+API.mapaSalvar = async function (mestre, publico) {
+    const agora = new Date().toISOString();
+    if (API.modo === 'real') {
+        const r = await API.sb.from('mapa_dados').upsert([{ id: 'mestre', dados: mestre, atualizado: agora }, { id: 'publico', dados: publico, atualizado: agora }]);
+        if (r.error) throw new Error(/mapa_dados/.test(r.error.message) ? 'falta rodar o supabase-mapa.sql' : r.error.message);
+        return;
+    }
+    localStorage.setItem('verden_mapa_demo_mestre', JSON.stringify({ dados: mestre, v: agora }));
+    localStorage.setItem('verden_mapa_demo_publico', JSON.stringify({ dados: publico, v: agora }));
+};
+let _atlasPoll = null;
+function _atlasFrame() { return document.getElementById('atlas-frame'); }
+async function _atlasEnviarDados(f) {
+    const mestre = ehMestre();
+    let r = { dados: null, v: null };
+    try { r = await API.mapaCarregar(mestre); } catch (e) { }
+    try { f.contentWindow.postMessage({ atlas: 'dados', papel: mestre ? 'mestre' : 'jogador', dados: r.dados, v: r.v }, location.origin); } catch (e) { }
+}
+if (!window._atlasMsgLigado) {
+    window._atlasMsgLigado = true;
+    window.addEventListener('message', async e => {
+        const f = _atlasFrame();
+        if (e.origin !== location.origin || !f || e.source !== f.contentWindow) return;
+        const d = e.data || {};
+        if (d.atlas === 'pronto') {
+            await _atlasEnviarDados(f);
+            clearInterval(_atlasPoll);
+            if (!ehMestre()) _atlasPoll = setInterval(() => { const g = _atlasFrame(); if (!g) { clearInterval(_atlasPoll); return; } _atlasEnviarDados(g); }, 60000);
+        } else if (d.atlas === 'salvar' && ehMestre()) {
+            let ok = true, erro = '';
+            try { await API.mapaSalvar(d.mestre, d.publico); } catch (err) { ok = false; erro = err.message || String(err); }
+            try { f.contentWindow.postMessage({ atlas: 'salvo', ok, erro }, location.origin); } catch (e2) { }
+        }
+    });
+}
 async function vAtlas() {
     return {
-        ativo: 'atlas', html: `<div class="cab-vista"><div><h1>Atlas de Verden em 3D</h1><p>Arraste para girar, role para aproximar. Os controles ficam no painel do mapa.</p></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="atlas-tela-cheia">⛶ Tela cheia</button><a class="btn" href="atlas.html" target="_blank" rel="noopener">Abrir em outra aba</a></div></div>
+        ativo: 'atlas', html: `<div class="cab-vista"><div><h1>Atlas de Verden em 3D</h1><p>Arraste para girar, role para aproximar. ${ehMestre() ? 'Como Mestre, o que você marcar e revelar aparece para todos.' : 'Os controles ficam no painel do mapa.'}</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="atlas-tela-cheia">⛶ Tela cheia</button></div></div>
         <div class="atlas-quadro"><iframe id="atlas-frame" src="atlas.html" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
     };
 }
 Object.assign(ACOES_EDITOR, {
-    async 'atlas-tela-cheia'() { const f = $('#atlas-frame'); if (f && f.requestFullscreen) { try { await f.requestFullscreen(); } catch (e) { toast('Seu navegador não liberou a tela cheia. Use “Abrir em outra aba”.', true); } } else window.open('atlas.html', '_blank'); },
+    async 'atlas-tela-cheia'() { const f = $('#atlas-frame'); if (f && f.requestFullscreen) { try { await f.requestFullscreen(); } catch (e) { toast('Seu navegador não liberou a tela cheia. Use “Abrir em outra aba”.', true); } } else toast('Seu navegador não tem tela cheia para o mapa. Gire o celular para o modo horizontal.', true); },
 });
