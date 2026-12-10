@@ -11,7 +11,7 @@ paletaFontes = async function () {
 };
 
 async function hojeFaixa() {
-    const [clima, bot, des] = await Promise.all([API.clima().catch(() => 'nenhum'), API.botJogador(S.me).catch(() => null), API.desejosListar().catch(() => [])]);
+    const [clima, bot, des, mapa] = await Promise.all([API.clima().catch(() => 'nenhum'), API.botJogador(S.me).catch(() => null), API.desejosListar().catch(() => []), (API.mapaCarregar ? API.mapaCarregar(false) : Promise.resolve(null)).catch(() => null)]);
     const pv = bot && bot.privado, n = CLIMA_NOMES[clima] || CLIMA_NOMES.nenhum, chips = [];
     if (clima && clima !== 'nenhum') chips.push(`<a class="hj-chip" href="#/jogador/${esc(S.me.id)}/atividades"><span>${n[1]}</span><b>${esc(n[0])}</b><small>clima de hoje</small></a>`);
     if (pv) {
@@ -22,6 +22,12 @@ async function hojeFaixa() {
         const ef = (pv.efeitos || []).filter(e => new Date(e.ate).getTime() > Date.now()).length;
         if (ef) chips.push(`<a class="hj-chip" href="#/jogador/${esc(S.me.id)}/atividades"><span>🧪</span><b>${ef}</b><small>poç${ef > 1 ? 'ões' : 'ão'} ativa${ef > 1 ? 's' : ''}</small></a>`);
     }
+    const slugM = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    ((mapa && mapa.dados && mapa.dados.markers) || []).filter(m => m.viaj && !m.segredo).slice(0, 3).forEach(m => {
+        const v = m.viaj, dur = Math.max(1, v.horas * v.ratio * 60000), u = Math.min(1, Math.max(0, (Date.now() - v.inicio) / dur));
+        if (u >= 1 && Date.now() - v.inicio - dur > 6 * 3600000) return;
+        chips.push(`<a class="hj-chip" href="#/atlas/${slugM(v.b)}"><span>🧭</span><b>${esc(m.nome)}</b><small>${u >= 1 ? 'chegou a ' + esc(v.b) : Math.round(u * 100) + '% até ' + esc(v.b)}</small></a>`);
+    });
     const car = typeof carCont === 'function' ? carCont() : 0;
     if (car) chips.push(`<a class="hj-chip" href="#/loja"><span>🛒</span><b>${car}</b><small>no carrinho</small></a>`);
     if (des.length) chips.push(`<a class="hj-chip" href="#/loja"><span>♥</span><b>${des.length}</b><small>nos desejos</small></a>`);

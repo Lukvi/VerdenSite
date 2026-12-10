@@ -670,7 +670,8 @@ function wireInfo(){const b=$('info');
   else if(t.dataset.eo){const f=t.dataset.eo,ov=(store.d.eraOv[era]=store.d.eraOv[era]||{}),o=(ov[l.id]=ov[l.id]||{});o[f]=f==='existe'?t.checked:t.value;saveSoon();applyEra()}});}
 /* ---------- busca ---------- */
 function visibleLoc(l){return !l.hidden&&!l.nosearch&&!(l.mk&&l.mk.segredo&&!master)&&!(l.fogHid)}
-function search(q){const n=norm(q.trim());if(!n)return[];const r=[];LOCS.forEach(l=>{if(!visibleLoc(l))return;const nm=norm(eraName(l)),i=nm.indexOf(n);if(i>=0)r.push([i,nm.length,l])});r.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return r.slice(0,9).map(x=>x[2])}
+function search(q){const n=norm(q.trim());if(!n)return[];const r=[];LOCS.forEach(l=>{if(!visibleLoc(l))return;const nm=norm(eraName(l)),i=nm.indexOf(n);if(i>=0)r.push([i,nm.length,l])});r.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const out=r.slice(0,9).map(x=>x[2]);
+ if(SITE.on&&SITE.ctx&&SITE.ctx.catalogo){const ach=new Set(SITE.ctx.achados||[]);SITE.ctx.catalogo.forEach(it=>{if(out.length<12&&(master||ach.has(it.nome))&&norm(it.nome).indexOf(n)>=0)out.push({id:'rec:'+it.nome,nome:'Onde achar: '+it.nome,cat:'especial'})})}return out}
 function wireSearch(){const q=$('q'),box=$('qres');let sel=-1,cur=[];
  const render=()=>{cur=search(q.value);sel=cur.length?0:-1;if(!q.value.trim()){box.hidden=true;return}
   box.innerHTML=cur.length?cur.map((l,i)=>'<div class="qi'+(i===sel?' on':'')+'" data-id="'+l.id+'"><i style="background:'+(CAT[l.cat]||CAT.especial).cor+'"></i>'+esc(eraName(l))+'<small>'+esc(SING[l.cat]||'')+'</small></div>').join(''):'<div class="qi none">Nenhuma localidade encontrada</div>';box.hidden=false};
@@ -1040,7 +1041,11 @@ AT.captura=function(){try{renderer.render(scene,cam);const o=document.createElem
  const l=BYID[selId],tx='Atlas de Verden'+(l?' · '+eraName(l):''),f=Math.max(16,Math.round(o.height/38));x.font='bold '+f+'px Georgia,serif';const w=x.measureText(tx).width+f*1.4;x.fillStyle='rgba(24,16,8,.65)';x.fillRect(f*.6,o.height-f*2.4,w,f*1.7);x.fillStyle='#f3e2bd';x.fillText(tx,f*1.3,o.height-f*1.15);
  o.toBlob(b=>{if(!b){toast('Não consegui gerar a imagem.');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='atlas-verden.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Imagem salva.')})}catch(e){toast('Não consegui capturar a imagem neste navegador.')}};
 AT.apresentar=function(on){document.body.classList.toggle('apresenta',on);if(on){closeDrawer&&closeDrawer();ctl.autoRotate=true;$('rot').textContent='Parar giro';toast('Modo apresentação. Toque em Sair ou aperte Esc.')}else{ctl.autoRotate=false;$('rot').textContent='Girar sozinho'}};
+function mostrarOnde(nome){const it=((SITE.ctx||{}).catalogo||[]).find(i=>i.nome===nome);if(!it)return;
+ const cats=Object.keys(RECUR).filter(c=>RECUR[c].some(k=>(it.onde||[]).some(o=>o.indexOf(k)>=0))),ls=LOCS.filter(l=>!l.mk&&cats.includes(l.cat)&&visibleLoc(l)).sort((a,b)=>eraName(a).localeCompare(eraName(b),'pt-BR'));
+ modal(it.emoji+' '+it.nome,'<p class="small">'+esc(it.cat)+(it.raro?' (raro)':'')+'. Costuma ser encontrado em: '+esc(cats.map(c=>SING[c]||c).join(', ')||'lugares variados')+'.</p><div class="rec">'+(ls.slice(0,60).map(l=>'<a class="rc" href="#" data-cf="'+esc(l.id)+'">'+esc(eraName(l))+'</a>').join('')||'<span class="rc">Nenhum lugar conhecido ainda</span>')+'</div><p class="small">Toque num lugar para ir até ele.</p>',()=>{$('mBody').querySelectorAll('[data-cf]').forEach(a=>a.onclick=e=>{e.preventDefault();$('modal').hidden=true;AT.select(a.dataset.cf,true)})})}
 function siteLink(){
+ if(!AT._selOrig){AT._selOrig=AT.select;AT.select=function(id,fl){if(String(id).indexOf('rec:')===0){mostrarOnde(String(id).slice(4));return}return AT._selOrig.apply(this,arguments)}}
  if(window.parent===window){const dev=location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname)||/mestre/.test(location.hash);if(!dev)$('sec-mestre').style.display='none';irLugar();return}
  SITE.on=true;siteUI(false);
  const sv=store.save.bind(store);store.save=function(){sv();siteEnviar()};
