@@ -110,6 +110,7 @@ button.on{background:linear-gradient(#a24a24,#8a3b1c);color:#fbefcf}
 .lab.c-rio,.lab.c-lago{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:13px;letter-spacing:.08em;color:#bfe3fa;-webkit-text-stroke:3px rgba(4,20,40,.7)}
 .lab.c-floresta,.lab.c-pantano,.lab.c-campo,.lab.c-montanha,.lab.c-caverna{font-size:11px;font-weight:500;color:var(--c,#fff);letter-spacing:.12em}
 .lab.c-especial{font-size:12px;color:var(--c,#ffd66b)}
+.lab.c-bairro{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:13px;letter-spacing:.08em;color:#fff1cf;-webkit-text-stroke:3px rgba(12,8,4,.78);opacity:.95;pointer-events:none}
 .lab.reino{font-family:var(--disp);font-weight:600;font-size:24px;letter-spacing:.5em;opacity:.8}
 .lab:hover,.lab:focus-visible,.lab.sel{-webkit-text-stroke:0;paint-order:normal;background:var(--glass)!important;box-shadow:0 0 0 1px var(--c,#c9a35d),0 4px 14px #000a!important;border-radius:999px;padding:1px 11px;color:#fff6dc;text-shadow:none;outline:none;z-index:5}
 .lab.sel{box-shadow:0 0 0 1.5px #ffd27a,0 0 18px #ffd27a88!important}
@@ -381,7 +382,7 @@ fixRios();
 const roadPaths=[];guard('estradas',()=>buildRoads(roadPaths));for(let i=0;i<N;i++)if(roadM[i]){const ix=i%GW,iy=(i/GW)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)roadN[(iy+dy)*GW+ix+dx]=1}updateHW();
 const tmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});terrainize(tmat);const terrain=new THREE.Mesh(geo,tmat);terrain.rotation.x=-Math.PI/2;terrain.castShadow=terrain.receiveShadow=true;scene.add(terrain);window._t=terrain;
 guard('agua',buildWater);guard('mar',buildSea);
-guard('cidades',buildPlaces);guard('natureza',buildNature);guard('florestas',buildForests);guard('ripario',buildRiparian);guard('misterios',buildMisc);guard('campos',buildFields);guard('especiais',buildSpecials);guard('ruinas',buildRuins);guard('ar',buildAir);guard('montanhas',buildMountains);guard('vida',()=>buildLife(roadPaths));
+guard('cidades',buildPlaces);guard('natureza',buildNature);guard('florestas',buildForests);guard('ripario',buildRiparian);guard('misterios',buildMisc);guard('campos',buildFields);guard('especiais',buildSpecials);guard('ruinas',buildRuins);guard('ar',buildAir);guard('vida',buildVida);guard('montanhas',buildMountains);guard('vida',()=>buildLife(roadPaths));
 guard('instancias',()=>finalize());guard('luzes-init',buildNightLights);relief(rel);(function runAtlas(){if(window.AtlasInit)guard('atlas',AtlasInit);else setTimeout(runAtlas,30)})();
 const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),500)});
 function fixRios(){const SD=new Int16Array(N).fill(99),q=[];for(let i=0;i<N;i++)if(Cl[i]===8){SD[i]=0;q.push(i)}
@@ -423,7 +424,7 @@ const dt=new Uint8Array(N*4);for(let i=0;i<N;i++){const o=Cl[i]===8;dt[i*4]=o?Ma
 const dtx=new THREE.DataTexture(dt,GW,GH,THREE.RGBAFormat);dtx.magFilter=dtx.minFilter=THREE.LinearFilter;dtx.needsUpdate=true;WU.uDepth.value=dtx;
 const smat=new THREE.MeshStandardMaterial({color:0x1b86ad,roughness:.08,metalness:.3,transparent:true,depthWrite:false});waterize(smat,true);const s=new THREE.Mesh(seaG,smat);s.renderOrder=1;s.receiveShadow=true;scene.add(s);
 {const sh=new THREE.Shape();sh.moveTo(-70,-70);sh.lineTo(70,-70);sh.lineTo(70,70);sh.lineTo(-70,70);sh.lineTo(-70,-70);const hl=new THREE.Path();hl.moveTo(-SWD/2,-SHT/2);hl.lineTo(-SWD/2,SHT/2);hl.lineTo(SWD/2,SHT/2);hl.lineTo(SWD/2,-SHT/2);hl.lineTo(-SWD/2,-SHT/2);sh.holes.push(hl);
-const fg=new THREE.ShapeGeometry(sh);fg.rotateX(-Math.PI/2);const far=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({color:lin(0x0c5a82),roughness:.1,metalness:.25}));far.position.y=-.004;scene.add(far);window._far=far}}
+const fg=new THREE.ShapeGeometry(sh);fg.rotateX(-Math.PI/2);const fm=new THREE.MeshStandardMaterial({color:0x1b86ad,roughness:.08,metalness:.3,transparent:true,depthWrite:false});waterize(fm,true);const far=new THREE.Mesh(fg,fm);far.renderOrder=1;far.receiveShadow=true;far.position.y=-.0005;scene.add(far);window._far=far}}
 /* cidades */
 const CFG={cap:{R:.22,nw:32,n:110,out:120,civ:6,civs:.06,civd:true,r0:.095,r1:.2,hs:1.15,pe:10,kmod:.14,dome:true,ban:[1.8,.35,.3]},castle:{R:.13,nw:20,n:36,out:14,civ:2,civs:.045,r0:.055,r1:.11,hs:1,pe:5,tint:[1.15,.85,.95],elf:true,kmod:.09,ban:[1.8,.6,1.1]},
 fort:{R:.15,nw:22,n:40,out:16,civ:1,civs:.045,r0:.06,r1:.13,hs:1,pe:6,kmod:.1,ban:[.4,.8,1.6]},spire:{R:.17,nw:24,n:34,out:12,r0:.09,r1:.15,hs:1,pe:5,tint:[.55,.5,.6],kit:spireKit},
@@ -452,7 +453,7 @@ function rotl(lx,lz,ry){return[lx*Math.cos(ry)+lz*Math.sin(ry),-lx*Math.sin(ry)+
 function coast(cx,cz){let best=null;for(let k=0;k<24;k++){const a=k/24*6.283;for(let d=.03;d<.5;d+=.015){if(clAt(cx+Math.cos(a)*d,cz+Math.sin(a)*d)===8){if(!best||d<best.d)best={a,d};break}}}return best}
 function ringWall(cx,cz,R,nw,T,RT,GT,BAN,ng){const L=2*R*Math.sin(Math.PI/nw),g0=Math.round(nw/4),n=ng||1,gs=new Set();for(let g=0;g<n;g++)gs.add((g0+Math.round(g*nw/n))%nw);
 for(let i=0;i<nw;i++){const th=i/nw*6.2832,tm=th+Math.PI/nw,tx=cx+Math.cos(th)*R,tz=cz+Math.sin(th)*R,wx=cx+Math.cos(tm)*R,wz=cz+Math.sin(tm)*R;if(clAt(tx,tz)===8||clAt(wx,wz)===8)continue;
-add('cas__Tower_Mid',tx,tz,L*1.1,-th,T);add('cas__Roof_Cone',tx,tz,L*1.1,0,RT,.5*L*1.1);if(BAN&&i%3===0)add('av__cas_banner_01',tx,tz,1.3,-th,BAN,1.05*L*1.1);add(gs.has(i)?'cas__Gate_2x4':'cas__Wall_2x4',wx,wz,L*1.02,-tm,gs.has(i)?GT:T)}}
+add('cas__Tower_Mid',tx,tz,L*1.1,-th,T);add('cas__Roof_Cone',tx,tz,L*1.1,0,RT,.5*L*1.1);if(i%4===0&&FLAGCOL[curSettle])FLAGS.push([tx,tz,1.02*L*1.1,curSettle]);if(BAN&&i%3===0)add('av__cas_banner_01',tx,tz,1.3,-th,BAN,1.05*L*1.1);add(gs.has(i)?'cas__Gate_2x4':'cas__Wall_2x4',wx,wz,L*1.02,-tm,gs.has(i)?GT:T)}}
 function boatG(sail,hull){const g=new THREE.Group();g.add(mk(new B(.05,.008,.016),hull,0,.004,0));const pr=mk(new K(.008,.016,4),hull,.03,.004,0);pr.rotation.z=-Math.PI/2;g.add(pr);g.add(mk(new Y(.0012,.0012,.04,5),0x3a2410,0,.026,0));g.add(mk(new B(.002,.03,.026),sail,0,.03,0));g.add(mk(new B(.002,.018,.016),sail,.014,.024,0));return g}
 function dock(cx,cz,co,sail,hull,nb){if(!co||co.d>.7)return null;const sx=cx+Math.cos(co.a)*(co.d-.012),sz=cz+Math.sin(co.a)*(co.d-.012),ry=1.5708-co.a,g=new THREE.Group();
 for(let i=0;i<8;i++)g.add(mk(new B(.012,.003,.02),0x6b4a2a,0,.003,i*.0115));
@@ -478,11 +479,46 @@ for(const a of[-1,1])twr(cx+a*.22*s,cz,.5*s,o.t2,o.c2,T,.55*s,Tc);
 twr(cx,cz,.6*s,o.t3,o.c3,T,.6*s,Tc);
 if(BAN)add('av__cas_banner_01',cx,cz+.8*s,1.3,0,BAN,.95*s);add('av__cas_brazier_01',cx+.3*s,cz+1.0*s,1,0);add('av__cas_brazier_01',cx-.3*s,cz+1.0*s,1,0)}
 function paintRoad(x0,z0,x1,z1,wide){const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/(CS*.8)));for(let s=0;s<=n;s++){const t=s/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,ix=Math.round(x/CS+(GW-1)/2),iy=Math.round(z/CS+(GH-1)/2);if(ix<2||iy<2||ix>=GW-2||iy>=GH-2)continue;const c=Cl[iy*GW+ix];if(c===8||c===9||c===6)continue;for(const[dx,dy]of wide?[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]:[[0,0],[1,0],[0,1]]){const k=(iy+dy)*GW+ix+dx;roadM[k]=1;roadN[k]=1}}}
+const DISTRITOS=[];
+/* ===== vida nas cidades: fumaça, bandeiras ao vento, pássaros ===== */
+const SETC={},FLAGS=[],FLAGCOL={Veroogh:0x7b3fb0,Nagdaar:0x2f6b3a,Jord:0x7a2228,Flerin:0xd9a43a};
+const VIDAU={uTime:{value:0},uNight:{value:0},uTex:{value:null}};
+let smokeP=null,smokeSrc=[],flagM=[],birdM=[];
+function buildVida(){
+ VIDAU.uTex.value=window._cloudTex||null;
+ const src=[];for(const n in REG){if(!/^house__|^elf__/.test(n))continue;REG[n].forEach(it=>{const cap=!!STY[it.loc];if(h2(it.x*37.1,it.z*53.7)<(cap?.3:.15))src.push(it)})}
+ src.length=Math.min(src.length,520);
+ const P=src.length*3,pos=new Float32Array(P*3),ph=new Float32Array(P),sz=new Float32Array(P);
+ src.forEach((it,i)=>{for(let k=0;k<3;k++){const j=i*3+k;ph[j]=k/3+h2(it.x*11,it.z*7+k)*.3;sz[j]=.7+h2(it.z*5,it.x*3+k)*.6}});
+ smokeSrc=src;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));g.setAttribute('aSz',new THREE.BufferAttribute(sz,1));
+ const m=new THREE.ShaderMaterial({uniforms:{uTime:VIDAU.uTime,uNight:VIDAU.uNight,uTex:VIDAU.uTex,uPx:GU.uPx},transparent:true,depthWrite:false,
+  vertexShader:'uniform float uTime,uPx;attribute float aPh,aSz;varying float vA;void main(){float t=fract(aPh+uTime*.14);vec3 p=position+vec3(t*.035+sin(t*7.+aPh*30.)*.003,t*.075,t*.012);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(.011*(.6+t*2.)*aSz*uPx/max(.05,-mv.z),1.,64.);vA=(1.-t)*smoothstep(0.,.1,t);}',
+  fragmentShader:'uniform sampler2D uTex;uniform float uNight;varying float vA;void main(){float a=texture2D(uTex,gl_PointCoord).a*vA*.5;if(a<.012)discard;gl_FragColor=vec4(mix(vec3(.85),vec3(.22,.23,.28),uNight),a);}'});
+ smokeP=new THREE.Points(g,m);smokeP.frustumCulled=false;smokeP.renderOrder=6;scene.add(smokeP);vidaRelief();
+ // bandeiras
+ const mats={},pg=new THREE.PlaneGeometry(.04,.022,6,1);pg.translate(.02,0,0);
+ FLAGS.forEach(([x,z,yo,loc])=>{const col=FLAGCOL[loc];if(!col)return;
+  const mt=mats[col]||(mats[col]=new THREE.ShaderMaterial({uniforms:{uTime:VIDAU.uTime,uNight:VIDAU.uNight,uCol:{value:new THREE.Color(col)}},side:THREE.DoubleSide,
+   vertexShader:'uniform float uTime;varying float vX;void main(){vX=position.x/.04;vec4 w=modelMatrix*vec4(position,1.);vec3 p=position;p.z+=sin(uTime*5.+position.x*45.+w.x*80.+w.z*60.)*.0045*vX;p.y+=sin(uTime*3.+position.x*30.+w.z*50.)*.0015*vX;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}',
+   fragmentShader:'uniform vec3 uCol;uniform float uNight;varying float vX;void main(){vec3 c=uCol*(1.-.35*vX*vX)*mix(1.,.45,uNight);gl_FragColor=vec4(c,1.);}'}));
+  const gr=new THREE.Group();gr.add(mk(new Y(.0012,.0012,.044,5),0x3a2410,0,.022,0));const f=new THREE.Mesh(pg,mt);f.position.set(.001,.034,0);gr.add(f);gr.userData={x,z,yo};scene.add(gr);flagM.push(gr)});
+ vidaRelief();
+ // pássaros
+ const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,.004,-.011,0,0,0,0,-.004,0,0,.004,.011,0,0,0,0,-.004]),3));
+ const dark={Nagdaar:1,Jord:1};
+ for(const nome in SETC){if(!STY[nome])continue;const[cx,cz,R]=SETC[nome],col=dark[nome]?0x16161c:0xf4f3ee,bm=new THREE.ShaderMaterial({uniforms:{uTime:VIDAU.uTime,uCol:{value:new THREE.Color(col)}},side:THREE.DoubleSide,
+   vertexShader:'uniform float uTime;void main(){vec3 p=position;vec4 w=modelMatrix*vec4(0.,0.,0.,1.);p.y+=abs(position.x)/.011*sin(uTime*11.+w.x*70.+w.z*40.)*.006;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}',fragmentShader:'uniform vec3 uCol;void main(){gl_FragColor=vec4(uCol,1.);}'});
+  for(let i=0;i<7;i++){const b=new THREE.Mesh(bg,bm);b.frustumCulled=false;b.userData={cx:cx+(h2(i,cx*9)-.5)*.1,cz:cz+(h2(i,cz*9)-.5)*.1,r:.12+h2(i*3,cx*5)*.2,w:(.25+h2(i*7,cz*5)*.2)*(i%2?1:-1),ph:i*.9+h2(i,cx)*6,y:.14+h2(i*5,cz*3)*.1};scene.add(b);birdM.push(b)}}}
+function vidaRelief(){if(smokeP){const a=smokeP.geometry.attributes.position;smokeSrc.forEach((it,i)=>{const y=hAtW(it.x,it.z)+.03*it.s*(it.sy||1)*.95;for(let k=0;k<3;k++)a.setXYZ(i*3+k,it.x,y,it.z)});a.needsUpdate=true}
+ flagM.forEach(g=>{g.position.set(g.userData.x,hAtW(g.userData.x,g.userData.z)+g.userData.yo,g.userData.z)})}
+function vidaTick(t){VIDAU.uTime.value=t;VIDAU.uNight.value=typeof NIGHT==='number'?NIGHT:0;const dia=(typeof NIGHT==='number'?NIGHT:0)<.6;
+ birdM.forEach(b=>{b.visible=dia;if(!dia)return;const u=b.userData,a=t*u.w+u.ph,x=u.cx+Math.cos(a)*u.r,z=u.cz+Math.sin(a)*u.r;b.position.set(x,hAtW(x,z)+u.y+Math.sin(t*.8+u.ph)*.01,z);b.rotation.y=-a+(u.w>0?-Math.PI/2:Math.PI/2)})}
 const PALST=[[1.6,.5,.4],[.5,.8,1.6],[1.5,1.3,.4],[.5,1.4,.6]];
 function urban(X){const{cx,cz,S,T,c,H,near,pl}=X,R=S.uR||c.R,nw=c.nw||40,SH=ELF.filter(n=>/smithy|alchemist|bakkery|herbalist|tavern|weaving|winery/i.test(n)),co=coast(cx,cz);
 const D=S.districts.map(d=>Object.assign({bs:.07,sp:.024,dens:.95,sc:1,k:1,pr:.07},d));
 D.forEach(d=>{d.x=cx+Math.cos(d.a)*d.r*R;d.z=cz+Math.sin(d.a)*d.r*R;if(d.ang===undefined)d.ang=d.a;
  if(d.t==='porto'){if(co&&co.d<R*2.3){const dd=co.d-.045;d.x=cx+Math.cos(co.a)*dd;d.z=cz+Math.sin(co.a)*dd;d.ang=co.a;d.porto=true;d.k=Math.max(d.k,1.4);paintRoad(cx,cz,d.x,d.z,true)}else d.t='res'}});
+D.forEach(d=>{if(d.nome)DISTRITOS.push({nome:d.nome,x:d.x,z:d.z,cidade:curSettle})});
 const which=(x,z)=>{let bi=0,bv=1e9;D.forEach((d,i)=>{const v=Math.hypot(x-d.x,z-d.z)/d.k;if(v<bv){bv=v;bi=i}});return bi};
 const gA=c.R?[0,1,2,3].map(g=>(Math.round(nw/4+g*nw/4)%nw)/nw*6.2832+Math.PI/nw):[];
 const onAve=(x,z)=>{const qx=x-cx,qz=z-cz;return gA.some(a=>Math.cos(a)*qx+Math.sin(a)*qz>0&&Math.abs(-Math.sin(a)*qx+Math.cos(a)*qz)<.019)};
@@ -513,23 +549,23 @@ const PAL_MAARIZ=[[1.6,1.4,.7],[1.6,.95,1],[.85,1.15,1.6],[.95,1.5,.95],[1.6,1.1
 const MARM=[[1.55,1.55,1.68],[1.45,1.5,1.72],[1.62,1.52,1.58],[1.4,1.46,1.55]];
 const STY={
 'Veroogh':{cfg:{R:.38,nw:52,kmod:0,civ:0,n:0,out:44,pe:30,hs:1.05,r0:.14,r1:.3},gates:4,wallT:[1.5,1.5,1.62],roofT:[.95,1,1.7],gateT:[1.7,1.15,.45],ban:[1.3,.35,1.7],pal:MARM,hsy:1.35,halo:[.17,.08,.26],lightH:[.78,.42,1],lightT:[.7,.3,1],dome:true,chu:{W:[1.6,1.6,1.75],RF:[.95,1,1.7]},
- districts:[{t:'real',a:0,r:0,k:1.1,bs:.1,dens:.5,sc:1.15,sy:1.5,pr:.15,mr:.2},{t:'mercado',a:1.5708,r:.58,k:1,dens:.95,shop:.3,sy:1.3,pr:.075},{t:'tribunal',a:-.9,r:.6,k:.85,dens:.7},{t:'res',a:.5,r:.65,k:1,sy:1.4},{t:'pobre',a:-2.4,r:.68,k:.85,bs:.065,sp:.021,sc:.75,dens:1,sy:1.2,pal:[[.9,.85,1.1],[.8,.8,.95],[1,.8,1.15]]},{t:'religioso',a:2.5,r:.6,k:.9,dens:.85},{t:'res',a:-1.57,r:.62,k:1,dens:.75,sc:1.1,sy:1.5,pr:.07},{t:'parque',a:2.1,r:.3,k:.45,dens:.8}],
+ districts:[{nome:'Distrito do Partenon',t:'real',a:0,r:0,k:1.1,bs:.1,dens:.5,sc:1.15,sy:1.5,pr:.15,mr:.2},{nome:'Avenida Comercial',t:'mercado',a:1.5708,r:.58,k:1,dens:.95,shop:.3,sy:1.3,pr:.075},{nome:'Tribunal',t:'tribunal',a:-.9,r:.6,k:.85,dens:.7},{nome:'Distrito de Rosaux',t:'res',a:.5,r:.65,k:1,sy:1.4},{nome:'Distrito de Cypries',t:'pobre',a:-2.4,r:.68,k:.85,bs:.065,sp:.021,sc:.75,dens:1,sy:1.2,pal:[[.9,.85,1.1],[.8,.8,.95],[1,.8,1.15]]},{nome:'Bairro dos Templos',t:'religioso',a:2.5,r:.6,k:.9,dens:.85},{nome:'Bairro Nobre',t:'res',a:-1.57,r:.62,k:1,dens:.75,sc:1.1,sy:1.5,pr:.07},{nome:'Jardim das Fontes',t:'parque',a:2.1,r:.3,k:.45,dens:.8}],
  kit(cx,cz,T,BAN){keepGrand(cx,cz,.12,T,true,BAN);for(const a of[-1,1])keepGrand(cx+a*.15,cz-.01,.06,T,true,BAN)},
  pre(cx,cz,c,T,H){H.reserve(cx,cz,.13);H.reserve(cx-.15,cz-.01,.06);H.reserve(cx+.15,cz-.01,.06)}},
 'Nagdaar':{cfg:{R:.34,nw:47,kmod:0,civ:0,n:0,out:40,pe:26,hs:.85,r0:.12,r1:.27},gates:4,wallT:[.4,.41,.43],roofT:[.22,.22,.26],gateT:[.3,.3,.32],ban:[.25,.85,.35],pal:[[.6,.62,.55],[.5,.52,.5],[.52,.62,.45],[.45,.47,.45]],hsy:.85,chaos:1.2,jit:.5,halo:[.04,.16,.07],lightH:[.9,.9,.45],lightT:[.4,1,.5],dome:false,inner:{r:.12,nw:20},
- districts:[{t:'real',a:0,r:0,k:.8,bs:.09,dens:.55,sc:1.1,sy:1,pr:.1,mr:.1,pal:[[.55,.56,.58],[.5,.5,.55]]},{t:'pobre',a:.6,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{t:'pobre',a:2.3,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{t:'pobre',a:4.2,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{t:'militar',a:-1.1,r:.6,k:.7},{t:'mercado',a:3.1,r:.55,k:.65,shop:.35,dens:.9,pr:.06},{t:'oficios',a:1.6,r:.58,k:.6}],
+ districts:[{nome:'Distrito Real',t:'real',a:0,r:0,k:.8,bs:.09,dens:.55,sc:1.1,sy:1,pr:.1,mr:.1,pal:[[.55,.56,.58],[.5,.5,.55]]},{nome:'Cidade Baixa',t:'pobre',a:.6,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{nome:'Os Becos',t:'pobre',a:2.3,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{nome:'Bairro da Lama',t:'pobre',a:4.2,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{nome:'Quartel e Masmorras',t:'militar',a:-1.1,r:.6,k:.7},{nome:'Mercado Cinzento',t:'mercado',a:3.1,r:.55,k:.65,shop:.35,dens:.9,pr:.06},{nome:'As Forjas',t:'oficios',a:1.6,r:.58,k:.6}],
  kit(cx,cz,T,BAN){palacio(cx,cz,T,BAN,{s:.085,t1:2.6,c1:2.4,t2:3.4,c2:3,t3:4.6,c3:4,Tc:[.3,.3,.34]})},
  pre(cx,cz,c,T,H){H.reserve(cx,cz,.1)},
  extra(cx,cz,c,T,H){espetos(cx,cz,.34,76)}},
 'Jord':{cfg:{R:.36,nw:50,civ:0,n:0,out:40,pe:30,hs:.9,r0:.14,r1:.29},gates:4,wallT:[.36,.34,.42],roofT:[.24,.22,.28],gateT:[.3,.28,.34],pal:[[.38,.36,.44],[.34,.33,.4],[.42,.37,.4],[.32,.34,.4]],hsy:1.55,halo:[.18,.11,.04],lightH:[1,.8,.35],lightT:[1,.7,.3],dome:false,chu:{W:[.4,.38,.46],RF:[.22,.2,.26]},sail:0xd9d2c0,hull:0x3a2a22,
- districts:[{t:'real',a:0,r:0,k:1,bs:.09,dens:.5,sc:1.1,sy:1.3,pr:.1,mr:.17},{t:'porto',a:1.5708,r:.8,k:1,dens:.9,sy:1.3},{t:'militar',a:.7,r:.6,k:.8},{t:'mercado',a:2.4,r:.55,k:.9,shop:.3,pr:.07},{t:'religioso',a:-2.2,r:.6,k:.8},{t:'res',a:-.7,r:.62,k:1,sy:1.7},{t:'oficios',a:3.6,r:.6,k:.7},{t:'pobre',a:2.9,r:.78,k:.7,bs:.065,sp:.021,sc:.75,dens:1,sy:1.6}],
+ districts:[{nome:'Distrito Real',t:'real',a:0,r:0,k:1,bs:.09,dens:.5,sc:1.1,sy:1.3,pr:.1,mr:.17},{nome:'Baía de Jord',t:'porto',a:1.5708,r:.8,k:1,dens:.9,sy:1.3},{nome:'Quartel',t:'militar',a:.7,r:.6,k:.8},{nome:'Mercado Noturno',t:'mercado',a:2.4,r:.55,k:.9,shop:.3,pr:.07},{nome:'Bairro das Catedrais',t:'religioso',a:-2.2,r:.6,k:.8},{nome:'Distrito Alto',t:'res',a:-.7,r:.62,k:1,sy:1.7},{nome:'As Forjas',t:'oficios',a:3.6,r:.6,k:.7},{nome:'Becos Sombrios',t:'pobre',a:2.9,r:.78,k:.7,bs:.065,sp:.021,sc:.75,dens:1,sy:1.6}],
  kit(cx,cz,T,BAN){spireKit(cx,cz,T,BAN)},pre(cx,cz,c,T,H){H.reserve(cx,cz,.1)}},
 'Flerin':{cfg:{R:.38,nw:52,kmod:0,civ:0,n:0,out:40,pe:30,hs:1,r0:.16,r1:.3},gates:4,wallT:[1.38,1.12,.82],roofT:[1.55,1.2,.6],gateT:[1.2,.9,.55],pal:[[1.42,1.15,.85],[1.3,1.05,.75],[1.52,1.22,.9],[1.2,.95,.7],[1.35,1.1,.9]],hsy:.78,halo:[.2,.12,.04],lightH:[1,.62,.28],lightT:[1,.55,.2],dome:true,chu:{W:[1.4,1.15,.85],RF:[.35,.7,1.3]},sail:0xf1e6c8,hull:0x6a4a2a,
- districts:[{t:'real',a:0,r:0,k:1,bs:.09,dens:.5,sc:1.1,pr:.15,mr:.2},{t:'pobre',a:3.1416,r:.8,k:.8,bs:.06,sp:.02,sc:.62,sy:1.4,dens:1,tree:0,pal:[[1.1,1.05,.95],[1,.95,.88]]},{t:'mercado',a:.8,r:.62,k:1,shop:.25,dens:.95,pr:.075},{t:'religioso',a:-2.2,r:.6,k:.9},{t:'res',a:-.8,r:.58,k:.9,sc:1.1,tree:.6},{t:'porto',a:1.9,r:.8,k:.8}],
+ districts:[{nome:'Distrito Real',t:'real',a:0,r:0,k:1,bs:.09,dens:.5,sc:1.1,pr:.15,mr:.2},{nome:'Distrito de Lóros',t:'pobre',a:3.1416,r:.8,k:.8,bs:.06,sp:.02,sc:.62,sy:1.4,dens:1,tree:0,pal:[[1.1,1.05,.95],[1,.95,.88]]},{nome:'Distrito de Akhen',t:'mercado',a:.8,r:.62,k:1,shop:.25,dens:.95,pr:.075},{nome:'Distrito de Djar',t:'religioso',a:-2.2,r:.6,k:.9},{nome:'Distrito de Khemi',t:'res',a:-.8,r:.58,k:.9,sc:1.1,tree:.6},{nome:'Porto de Flerin',t:'porto',a:1.9,r:.8,k:.8}],
  kit(cx,cz,T,BAN){zigurate(cx,cz,.13);obelisco(cx-.045,cz+.075,.13);obelisco(cx+.045,cz+.075,.13);add('elf___fontan_1',cx,cz+.1,1.5,0,[1.4,1.2,.9]);for(let i=0;i<7;i++){const a=i/7*6.283;add(pick(PALM),cx+Math.cos(a)*.035,cz+.1+Math.sin(a)*.018,.9+rnd()*.3,rnd()*6)}},
  pre(cx,cz,c,T,H){H.reserve(cx,cz,.14)}},
 'Maariz':{cfg:{R:0,nw:0,kmod:0,civ:0,n:0,out:0,r0:.02,r1:.115,hs:.85,pe:14,ban:null,tint:null,elf:false},uR:.2,wallT:null,pal:PAL_MAARIZ,hsy:1.15,chaos:.5,jit:.35,halo:[.2,.12,.05],lightH:[1,.74,.4],lightT:[1,.6,.3],chu:{W:[1.6,1.55,1.45],RF:[1.5,.62,.4]},sail:0x1a1a1a,hull:0x2a1a10,
- districts:[{t:'religioso',a:0,r:0,k:1,bs:.07,dens:.95,sc:.9,pr:.09},{t:'porto',a:1.2,r:.8,k:1,bs:.07,dens:.9,sc:.9},{t:'res',a:3.1,r:.6,k:1,bs:.07,dens:.95,sc:.9,tree:.2},{t:'mercado',a:-1.2,r:.5,k:.7,shop:.3,pr:.06,bs:.07},{t:'res',a:-2.4,r:.7,k:.9,bs:.07,dens:.9,sc:.9}],
+ districts:[{nome:'Pelourinho',t:'religioso',a:0,r:0,k:1,bs:.07,dens:.95,sc:.9,pr:.09},{nome:'Cidade Baixa e Mercado Modelo',t:'porto',a:1.2,r:.8,k:1,bs:.07,dens:.9,sc:.9},{nome:'Cidade Alta',t:'res',a:3.1,r:.6,k:1,bs:.07,dens:.95,sc:.9,tree:.2},{nome:'Feira de São Joaquim',t:'mercado',a:-1.2,r:.5,k:.7,shop:.3,pr:.06,bs:.07},{nome:'Barra',t:'res',a:-2.4,r:.7,k:.9,bs:.07,dens:.9,sc:.9}],
  pre(cx,cz,c,T,H){const co=coast(cx,cz);if(co){const a=co.a,d=co.d;const fx=cx+Math.cos(a)*(d-.025),fz=cz+Math.sin(a)*(d-.025);farol(fx,fz,.085);H.reserve(fx,fz,.02);
    const mx=cx+Math.cos(a+.7)*(d-.03),mz=cz+Math.sin(a+.7)*(d-.03);if(landOK(mx,mz)){add('cas__Building_Shape_Beveled_rectangle',mx,mz,.035,-a,[1.6,1.4,.7]);add('cas__Roof_rectangle',mx,mz,.035,-a,[1.5,.62,.4],.018);H.reserve(mx,mz,.03)}}
   const ex=cx+.075,ez=cz-.05;if(landOK(ex,ez)){elevador(ex,ez,.11,.4);H.reserve(ex,ez,.025)}},
@@ -540,7 +576,7 @@ if(n){const d=document.createElement('div');d.className='lab';d.tabIndex=0;d.tex
 const go=()=>fly(cx,cz);d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}}
 guard('local '+n,()=>{curSettle=n;settle(cx,cz,c,TINT[n],BANOVR[n]);if(t==='arena')buildArena(cx,cz);if(n.startsWith('Maariz'))buildPirates(cx,cz)})});
 F.forEach(([n,px,py,k])=>{const d=document.createElement('div');d.className='lab '+k;d.tabIndex=0;d.textContent=n;document.body.appendChild(d);const x=wx(px),z=wz(py);labels.push({d,x,z,lh:n==='Templo Yak'?.26:(k==='mar'||k==='regiao'?.18:.08),k});const go=()=>fly(x,z);d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}})}
-function settle(cx,cz,c0,tn,bo){const S=STY[curSettle]||{},c=S.cfg?Object.assign({},c0,S.cfg):c0,BAN=S.ban||bo||c.ban,T=S.wallT||tn||c.tint||null,RT=S.roofT||T,GT=S.gateT||T;if(S.kit)S.kit(cx,cz,T,BAN,c);else if(c.kit)c.kit(cx,cz,T,BAN);else if(c.keep)put(c.keep(),cx,cz);if(c.kmod)keepMod(cx,cz,c.kmod,T,c.dome,BAN,true);
+function settle(cx,cz,c0,tn,bo){const S=STY[curSettle]||{},c=S.cfg?Object.assign({},c0,S.cfg):c0,BAN=S.ban||bo||c.ban,T=S.wallT||tn||c.tint||null,RT=S.roofT||T,GT=S.gateT||T;SETC[curSettle]=[cx,cz,c.R||.1];if(S.kit)S.kit(cx,cz,T,BAN,c);else if(c.kit)c.kit(cx,cz,T,BAN);else if(c.keep)put(c.keep(),cx,cz);if(c.kmod)keepMod(cx,cz,c.kmod,T,c.dome,BAN,true);
 if(c.R)ringWall(cx,cz,c.R,c.nw,T,RT,GT,BAN,S.gates);
 if(c.R&&S.inner)ringWall(cx,cz,S.inner.r,S.inner.nw,T,RT,GT,BAN,2);
 const pl=[],RR0=c.R||.05,dmin=.024*c.hs,near=(x,z,d)=>pl.some(q=>Math.hypot(q[0]-x,q[1]-z)<Math.max(d,q[2])),H={reserve:(x,z,r)=>pl.push([x,z,r])};
@@ -688,7 +724,7 @@ if(Math.hypot(nx-m.cx,nz-m.cz)>m.r||!m.ok(nx,nz)){m.ang+=Math.PI;m.tt=1}else{it.
 it.yo=m.bob?.0012*Math.abs(Math.sin(performance.now()*.008+it.i)):0;setInst(it);seen.add(it.mesh)});seen.forEach(m=>m.instanceMatrix.needsUpdate=true)}
 let pend=null;
 function relief(k){rel=k;updateHW();const p=geo.attributes.position;for(let i=0;i<N;i++)p.setZ(i,HW[i]);p.needsUpdate=true;paint();guard('agua2',updWater);
-items.forEach(it=>it.o.position.y=hAtW(it.x,it.z));guard('posicionar',placeAll);guard('luzes',updLights);if(window.Atlas&&Atlas.onRelief)guard('atlas-rel',Atlas.onRelief)}
+items.forEach(it=>it.o.position.y=hAtW(it.x,it.z));guard('posicionar',placeAll);guard('luzes',updLights);guard('vida-rel',vidaRelief);if(window.Atlas&&Atlas.onRelief)guard('atlas-rel',Atlas.onRelief)}
 let goalT=null,goalP=null;
 function fly(x,z,d){d=d||.55;goalT=new THREE.Vector3(x,hAtW(x,z),z);goalP=new THREE.Vector3(x,d*.78+.05,z+d);ctl.autoRotate=false}
 cv.addEventListener('pointerdown',()=>{goalT=goalP=null});
@@ -706,6 +742,7 @@ skyU.uTime.value=t;WU.uTime.value=t;VU.uTime.value=t;GU.uTime.value=t;sky.positi
 sun.target.position.copy(ctl.target);sun.position.copy(ctl.target).addScaledVector(LIGHT_DIR,2.8);{const hf=Math.min(5.2,Math.max(1.2,cam.position.distanceTo(ctl.target)*.85)),sc=sun.shadow.camera;sc.left=-hf;sc.right=hf;sc.top=hf;sc.bottom=-hf;sc.updateProjectionMatrix()}
 if(movers.length&&window._t){try{stepMovers(dt)}catch(e){movers.length=0}}
 boats.forEach(b=>{const u=b.userData,a=t*u.s*.3+u.ph;b.position.set(u.x+Math.cos(a)*u.rr,Math.sin(t*1.5+u.ph)*.002,u.z+Math.sin(a)*u.rr);b.rotation.y=-(a+Math.PI/2);b.rotation.z=Math.sin(t*1.2+u.ph)*.05});
+try{vidaTick(t)}catch(e){}
 clouds.forEach(c=>{c.position.x+=c.userData.v*dt;if(c.position.x>SWD/2+.4)c.position.x=-SWD/2-.4});
 ctl.update();if(window.Atlas&&Atlas.ready)Atlas.tick(dt,t);renderer.render(scene,cam);
 labels.forEach(b=>{if(!showN||!window._t||Math.hypot(cam.position.x-b.x,cam.position.y,cam.position.z-b.z)>(LMAX[b.k]||7)){b.d.style.display='none';return}v.set(b.x,hAtW(b.x,b.z)+b.lh,b.z).project(cam);
@@ -777,7 +814,7 @@ const ATLAS_DESC={
 
 /* ===== Atlas de Verden: módulos de exploração (localidades, busca, camadas, mestre, névoa, viagem, eras) ===== */
 (function(){'use strict';
-const AT=window.Atlas={ready:false};
+const AT=window.Atlas={ready:false,get DIST(){return typeof DISTRITOS!=='undefined'?DISTRITOS:[]}};
 const $=id=>document.getElementById(id);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -808,7 +845,7 @@ function buildLocs(){LOCS=[];
  LOCS.forEach(l=>{l.id=slug(l.nome);if(ov[l.nome])l.cat=ov[l.nome];l.x=wx(l.px);l.z=wz(l.py);l.y=0;const d=ATLAS_DESC[l.nome];
   l.reino=d?d[0]:null;l.desc=d?d[1]||'':'';l.nota=d?d[2]||'':'';l.pri=l.sub==='cap'?100:(PRI[l.cat]||40)});
  BYID=Object.fromEntries(LOCS.map(l=>[l.id,l]))}
-const LMAXC={cidade:99,regiao:99,mar:99,reino:99,vilarejo:8,rio:6.5,lago:6.5,floresta:7,pantano:6.5,campo:5.5,ilha:9,caverna:4,especial:8,montanha:12,marcador:99};
+const LMAXC={cidade:99,regiao:99,mar:99,reino:99,vilarejo:8,rio:6.5,lago:6.5,floresta:7,pantano:6.5,campo:5.5,ilha:9,caverna:4,especial:8,montanha:12,marcador:99,bairro:1.7};
 /* ---------- rótulos ---------- */
 const SEMNOME=new Set(['Muros de Terror','Lóros','Pilares de Pedra e Corais']);
 function makeLabel(l){const d=document.createElement('div');d.className='lab c-'+l.cat;d.textContent=l.nome;d.tabIndex=0;const c=CAT[l.cat];if(c)d.style.setProperty('--c',c.cor);
@@ -1042,6 +1079,7 @@ AT.onRelief=function(){if(selId&&BYID[selId])setRing(BYID[selId]);if(routeData){
 /* ---------- inicialização ---------- */
 AT.init=function(){store.load();buildLocs();
  labels.forEach(b=>{if(b.d&&b.d.remove)b.d.remove()});labels.length=0;LOCS.forEach(makeLabel);
+ try{(AT.DIST||[]).forEach(d=>{const l={id:'bairro-'+slug(d.cidade+'-'+d.nome),nome:d.nome,cat:'bairro',sub:'bairro',x:d.x,z:d.z,lh:.03,pri:20,px:0,py:0,reino:null,desc:'',nota:'',nosearch:true};LOCS.push(l);makeLabel(l);l.el.onclick=null;l.el.onkeydown=null;l.el.tabIndex=-1;l.el.style.pointerEvents='none'})}catch(e){}
  store.d.markers.forEach(makeMarker);scene.add(ringG);
  buildChips();buildLegend();wireSearch();wireInfo();wirePointer();wireTravel();wireMaster();buildEraUI();
  fogInit();$('fogOn').checked=!!store.d.fog.on;$('kmIn').value=store.d.km||'';['pe','cavalo','carroca','barco'].forEach(k=>$('sp_'+k).value=store.d.speeds[k]);
@@ -1230,7 +1268,7 @@ AT.siteAcao=function(act,l){if(act==='link'){try{parent.postMessage({atlas:'link
 function conferir(){const c=SITE.ctx;if(!c){toast('Os dados do site ainda não chegaram. Tente de novo em instantes.');return}
  const ver=c.verbetes||{},locais=c.locaisWiki||[],mapa=LOCS.filter(l=>!l.mk&&l.cat!=='regiao');
  const nomes=new Set();mapa.forEach(l=>{nomes.add(nw(l.nome));nomes.add(nw(eraName(l)))});
- const semVerbete=mapa.filter(l=>!ver[nw(l.nome)]).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+ const semVerbete=mapa.filter(l=>l.cat!=='bairro'&&!ver[nw(l.nome)]).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  const semPonto=locais.filter(v=>!nomes.has(nw(v.nome))).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  modal('Conferência com a Enciclopédia','<p class="small">Compara o que existe no mapa com os verbetes da categoria Local.</p><h3>No mapa, sem verbete ('+semVerbete.length+')</h3><div class="rec">'+(semVerbete.map(l=>'<a class="rc" href="#" data-cf="p:'+esc(l.id)+'">'+esc(l.nome)+'</a>').join('')||'<span class="rc">Tudo coberto 🎉</span>')+'</div><h3>Verbetes de Local sem ponto no mapa ('+semPonto.length+')</h3><div class="rec">'+(semPonto.map(v=>'<a class="rc" href="#" data-cf="v:'+esc(v.id)+'">'+esc(v.nome)+'</a>').join('')||'<span class="rc">Nenhum</span>')+'</div><p class="small">Toque num nome para ir até ele (no mapa ou na Enciclopédia).</p>',()=>{
   $('mBody').querySelectorAll('[data-cf]').forEach(a=>a.onclick=e=>{e.preventDefault();const [t,id]=a.dataset.cf.split(':');if(t==='p'){$('modal').hidden=true;AT.select(id,true)}else siteIr('#/post/'+id)})})}
