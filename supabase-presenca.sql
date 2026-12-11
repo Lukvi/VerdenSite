@@ -8,6 +8,7 @@ create table if not exists public.presenca_config (
   personagem text,                 -- null = o último que falou
   codigo_hash text unique
 );
+alter table public.presenca_config add column if not exists visto_programa timestamptz;
 create table if not exists public.bot_presenca (
   id text primary key,             -- "dono:chave"
   discord_id text not null,
@@ -27,18 +28,25 @@ grant select, insert, update, delete on public.presenca_config, public.bot_prese
 -- O programa do jogador chama isto com o código dele. O que está desligado nem sai do banco.
 create or replace function public.presenca_atual(codigo text) returns json
 language plpgsql security definer set search_path = public as $$
-declare c presenca_config; p bot_presenca;
+declare c presenca_config; p bot_presenca; foto text;
 begin
   select * into c from presenca_config
    where codigo_hash = encode(sha256(convert_to(codigo, 'UTF8')), 'hex');
   if not found then return json_build_object('erro', 'codigo'); end if;
+  update presenca_config set visto_programa = now() where discord_id = c.discord_id;
   if not c.ativo then return null; end if;
   select * into p from bot_presenca
    where discord_id = c.discord_id and (c.personagem is null or id = c.personagem)
    order by visto desc nulls last limit 1;
   if not found then return null; end if;
+  -- foto da ficha do site (mesmo nome, ou mesmo primeiro nome); senão a do bot, se não for a padrão do Discord
+  select s.avatar into foto from personagens s join profiles f on f.id = s.dono_id
+   where f.discord_id::text = c.discord_id and s.avatar like 'https://%'
+     and split_part(lower(trim(s.nome)), ' ', 1) = split_part(lower(trim(p.nome)), ' ', 1)
+   order by (lower(trim(s.nome)) = lower(trim(p.nome))) desc limit 1;
+  if foto is null and p.avatar not like '%/embed/avatars/%' then foto := p.avatar; end if;
   return json_build_object(
-    'nome', p.nome, 'avatar', p.avatar, 'visto', p.visto,
+    'nome', p.nome, 'avatar', foto, 'visto', p.visto,
     'local', case when c.mostrar_local then p.local end,
     'inicio', case when c.mostrar_tempo then p.inicio end,
     'hp_atual', case when c.mostrar_hp then p.hp_atual end,

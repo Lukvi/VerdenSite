@@ -8,6 +8,7 @@ permissions:
 jobs:
   exe:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,6 +17,8 @@ jobs:
       - run: pip install pypresence==4.3.0 pyinstaller==6.10.0 pystray==0.19.5 pillow==10.4.0
       - run: (Get-Content verden_presenca.py -Encoding utf8) -replace '^VERSAO = 0', 'VERSAO = ${{ github.run_number }}' | Set-Content verden_presenca.py -Encoding utf8
       - run: pyinstaller --onefile --noconsole --add-data "logo.png;." verden_presenca.py
+      - run: exit (Start-Process dist/verden_presenca.exe -ArgumentList "--teste" -Wait -PassThru).ExitCode
+        timeout-minutes: 3
       - run: gh release create presenca-${{ github.run_number }} dist/verden_presenca.exe --title "Presença Verden" --notes "Programa de presença" --latest
         env:
           GH_TOKEN: ${{ github.token }}

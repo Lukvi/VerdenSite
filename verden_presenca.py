@@ -1,6 +1,7 @@
-import ctypes, json, os, shutil, subprocess, sys, threading, urllib.request, winreg
+import ctypes, hashlib, json, logging, os, re, shutil, subprocess, sys, threading, urllib.request, winreg
 import tkinter
-from tkinter import simpledialog
+from logging.handlers import RotatingFileHandler
+from tkinter import messagebox, simpledialog
 from datetime import datetime
 from pathlib import Path
 
@@ -18,12 +19,16 @@ CHAVE = "sb_publishable_kBjG_lSsLgAOtmxSgJiNBw__lIoqPla"   # chave pública, a m
 PASTA = Path(os.environ["APPDATA"]) / "VerdenRPG"
 EXE = PASTA / "VerdenPresenca.exe"
 CODIGO = PASTA / "codigo.txt"
+LOG = PASTA / "registro.txt"
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 parar, pausado, reabrir = threading.Event(), threading.Event(), threading.Event()
 
 
-def abrir(caminho):
-    subprocess.Popen([str(caminho)], env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
+LIMPO = {"PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+
+def abrir(caminho, *args):
+    subprocess.Popen([str(caminho), *args], env={**os.environ, **LIMPO})
 
 
 def instalar():
@@ -38,7 +43,7 @@ def instalar():
         shutil.copy(sys.executable, EXE)
     except OSError:
         pass   # já está aberto
-    abrir(EXE)
+    abrir(EXE, *sys.argv[1:])
     sys.exit()
 
 
@@ -52,16 +57,46 @@ def atualizar():
         if not rel["tag_name"].startswith("presenca-") or int(rel["tag_name"].split("-")[1]) <= VERSAO:
             return False
         arq = rel["assets"][0]
-        novo, velho = EXE.with_suffix(".new"), EXE.with_suffix(".old")
+        novo, velho = PASTA / "VerdenPresenca-novo.exe", EXE.with_suffix(".old")
         urllib.request.urlretrieve(arq["browser_download_url"], novo)
-        if novo.stat().st_size != arq["size"]:
+        if arq.get("digest") != "sha256:" + hashlib.sha256(novo.read_bytes()).hexdigest():
+            logging.warning("Atualização descartada: arquivo não confere")
             return False
+        # só troca se a versão nova conseguir abrir
+        subprocess.run([str(novo), "--teste"], env={**os.environ, **LIMPO}, timeout=90, check=True)
         velho.unlink(missing_ok=True)
         EXE.rename(velho)
-        novo.rename(EXE)
+        try:
+            novo.rename(EXE)
+        except OSError:
+            velho.rename(EXE)
+            raise
         return True
     except Exception:
+        logging.exception("Falha ao atualizar")
         return False
+
+
+def registrar_link():
+    """Faz o botão "Conectar programa" do site abrir este programa."""
+    if not getattr(sys, "frozen", False):
+        return
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\verdenrpg") as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "URL:Verden RPG")
+        winreg.SetValueEx(k, "URL Protocol", 0, winreg.REG_SZ, "")
+        with winreg.CreateKey(k, r"shell\open\command") as cmd:
+            winreg.SetValueEx(cmd, "", 0, winreg.REG_SZ, f'"{EXE}" "%1"')
+
+
+def receber_link():
+    m = re.fullmatch(r"verdenrpg://conectar/([0-9a-f]{32})/?", sys.argv[1] if len(sys.argv) > 1 else "")
+    if not m:
+        return
+    janela = tkinter.Tk()
+    janela.withdraw()
+    if messagebox.askyesno("Verden RPG", "Conectar o programa à conta do site que você acabou de usar?", parent=janela):
+        CODIGO.write_text(m[1])   # o programa já aberto lê o arquivo a cada volta
+    janela.destroy()
 
 
 def buscar(codigo):
@@ -98,7 +133,7 @@ def pedir_codigo():
 
 def trabalhar(icone):
     icone.visible = True
-    rpc, voltas = None, 0
+    rpc, voltas, estado = None, 0, None
     while not parar.is_set():
         try:
             if voltas % 240 == 0 and atualizar():   # ao abrir e a cada hora
@@ -115,9 +150,15 @@ def trabalhar(icone):
                 rpc.connect()
             rpc.update(**montar(d)) if d else rpc.clear()
             icone.title = "Verden RPG: pausado" if pausado.is_set() else "Verden RPG: conectado"
-        except Exception:
+        except Exception as e:
             rpc = None
             icone.title = "Verden RPG: tentando conectar"
+            if str(e) != estado:
+                logging.warning("Erro: %r", e)
+        novo_estado = icone.title
+        if "tentando" not in novo_estado and novo_estado != estado:
+            logging.info(novo_estado)
+        estado = novo_estado
         parar.wait(15)
     try:
         rpc.clear()
@@ -152,7 +193,15 @@ def trocar_codigo():
 
 
 def main():
+    if "--teste" in sys.argv:
+        Image.open(Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "logo.png").load()
+        montar({"nome": "Teste"})
+        return
     instalar()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
+                        handlers=[RotatingFileHandler(LOG, maxBytes=200_000, backupCount=1, encoding="utf-8")])
+    registrar_link()
+    receber_link()
     trava = ctypes.windll.kernel32.CreateMutexW(None, False, "VerdenPresenca")
     if ctypes.windll.kernel32.GetLastError() == 183:   # já está aberto
         return
@@ -168,6 +217,7 @@ def main():
              checked=lambda _: pausado.is_set()),
         item("Abrir junto com o Windows", alternar_inicio, checked=inicia_com_windows),
         item("Trocar código", trocar_codigo),
+        item("Ver registro", lambda: os.startfile(LOG)),
         item("Sair", lambda: parar.set()),
     )).run(setup=trabalhar)
     ctypes.windll.kernel32.CloseHandle(trava)

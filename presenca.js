@@ -29,16 +29,29 @@
         sel.value = cfg.personagem || '';
         sel.onchange = () => salvar({ personagem: sel.value || null });
         const rotulo = document.createElement('label'); rotulo.append('Personagem: ', sel);
-        const btn = document.createElement('button'); btn.className = 'btn btn-primario'; btn.textContent = 'Gerar código do programa';
+        const btn = document.createElement('button'); btn.className = 'btn btn-primario'; btn.textContent = 'Conectar programa';
         btn.onclick = async () => {
             const codigo = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
             const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo));
             const hash = Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
-            if (await salvar({ codigo_hash: hash })) aviso.textContent = 'Copie agora, ele não aparece de novo (o anterior deixa de valer): ' + codigo;
+            if (!await salvar({ codigo_hash: hash, visto_programa: null })) return;
+            const link = document.createElement('a'); link.href = 'verdenrpg://conectar/' + codigo; link.textContent = 'Abrir o programa';
+            aviso.replaceChildren(link, ' (instale e abra o programa uma vez antes). Se não abrir, cole este código nele: ' + codigo);
         };
         const baixar = document.createElement('a'); baixar.className = 'btn'; baixar.textContent = 'Baixar programa (Windows)';
         baixar.href = 'https://github.com/Lukvi/VerdenSite/releases/latest/download/verden_presenca.exe';
-        sec.append(caixas, rotulo, document.createElement('br'), baixar, ' ', btn, aviso);
+        const status = document.createElement('p');
+        const ver = async () => {
+            if (!sec.isConnected) return;
+            const r = await sb.from('presenca_config').select('visto_programa').eq('discord_id', id).maybeSingle();
+            const t = r.data && r.data.visto_programa;
+            const min = t ? Math.max(0, Math.floor((Date.now() - new Date(t)) / 60000)) : null;
+            status.textContent = r.error ? '' : min === null ? '❌ O programa ainda não conectou.'
+                : min < 2 ? '✅ Programa conectado.' : `⚠️ Programa sem contato há ${min} min (fechado ou pausado).`;
+            setTimeout(ver, 15000);
+        };
+        ver();
+        sec.append(status, caixas, rotulo, document.createElement('br'), baixar, ' ', btn, aviso);
     }
 
     new MutationObserver(() => {
