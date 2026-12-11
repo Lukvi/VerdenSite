@@ -361,7 +361,7 @@ const MI={};META.m.forEach(m=>MI[m.n]=m);const names=p=>META.m.filter(m=>m.n.sta
 const GC={};function geoOf(n){if(GC[n])return GC[n];const m=MI[n],pa=new Float32Array(m.nv*3),ca=new Float32Array(m.nv*3);
 for(let i=0;i<m.nv*3;i++){pa[i]=POS[m.v*3+i]/8192;ca[i]=Math.pow(COL[m.v*3+i]/255,2.2)}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pa,3));g.setAttribute('color',new THREE.BufferAttribute(ca,3));g.setIndex(new THREE.BufferAttribute(IDX.slice(m.i,m.i+m.ni),1));return GC[n]=g}
-const HOUSES=names('house__'),ELF=names('elf__').filter(n=>!/lamp|tent|bridge/.test(n)),PPL=names('ppl__'),ANI=names('ani__'),TREES=names('tree__'),PALM=names('palm__'),DESP=names('desp__'),BUSH=names('shr__bush'),FLOW=names('shr__flower'),MUSH=names('shr__mash'),GRASS=names('shr__grass'),BUSHW=names('bushw__'),STB=names('stoneb__'),STM=names('stonem__'),STL=names('stonel__'),MTW=names('mtnw__'),MTD=names('mtnd__'),HLW=names('hillw__'),HLD=names('hilld__');
+const HOUSES=names('house__'),ELF=names('elf__').filter(n=>!/lamp|tent|bridge|statue|fontan/.test(n)),PPL=names('ppl__'),ANI=names('ani__'),TREES=names('tree__'),PALM=names('palm__'),DESP=names('desp__'),BUSH=names('shr__bush'),FLOW=names('shr__flower'),MUSH=names('shr__mash'),GRASS=names('shr__grass'),BUSHW=names('bushw__'),STB=names('stoneb__'),STM=names('stonem__'),STL=names('stonel__'),MTW=names('mtnw__'),MTD=names('mtnd__'),HLW=names('hillw__'),HLD=names('hilld__');
 const SZ={tree:.05,palm:.05,ppl:.018,desp:.02,shr:.014,bushw:.014,crop:.012,prop:.014,env:.013,stoneb:.03,stonem:.02,stonel:.012,house:.03,elf:.045,mtnw:.34,mtnd:.34,hillw:.2,hilld:.2,ani:.02,cas:1};
 const AVS={'av__vil_cottage_01':.03,'av__vil_stall_01':.02,'av__vil_well_01':.016,'av__far_apple_tree_01':.035,'av__far_beehive_01':.01,'av__far_chicken_coop_01':.016,'av__far_scarecrow_01':.02,'av__far_hay_bale_01':.012,'av__far_haystack_02':.018,'av__nat_oak_01':.05,'av__nat_birch_01':.05,'av__nat_pine_01':.055,'av__nat_deadtree_01':.04,'av__nat_fern_01':.012,'av__nat_lilypad_01':.014,'av__nat_log_01':.03,'av__nat_stump_01':.012,'av__nat_boulder_01':.02,'av__nat_rocks_01':.016,'av__nat_rock_mossy_01':.02,'av__nat_mushrooms_01':.014,'av__nat_flowers_01':.01,'av__nat_bush_01':.014,'av__nat_grass_01':.012,'av__cas_banner_01':.03,'av__nat_cave_01':.09,'av__cas_brazier_01':.014,'av__dun_arch_01':.03,'av__dun_pillar_01':.03,'av__dun_rubble_01':.02,'av__dun_vault_01':.03,'av__dun_wall_01':.03,'av__pro_signpost_01':.02,'av__pro_cart_wheel_01':.01,'av__pro_wheelbarrow_01':.014,'av__pro_public_bench_01':.014,'av__pro_fence_wood_01':.012,'av__pro_tombstone_01':.01,'av__pro_grave_marker_01':.01,'av__pro_wall_stone_01':.02,'av__pro_water_trough_01':.012};
 const AVT=['av__nat_oak_01','av__nat_birch_01','av__nat_pine_01'],TREESX=TREES.concat(AVT,AVT,AVT),boats=[],clouds=[];
@@ -445,7 +445,9 @@ else add('cas__Roof_Cube',cx,cz,.7*s,0,T,.85*s)}
 /* ===== estilos arquitetônicos por reino ===== */
 function rotl(lx,lz,ry){return[lx*Math.cos(ry)+lz*Math.sin(ry),-lx*Math.sin(ry)+lz*Math.cos(ry)]}
 function coast(cx,cz){let best=null;for(let k=0;k<24;k++){const a=k/24*6.283;for(let d=.03;d<.5;d+=.015){if(clAt(cx+Math.cos(a)*d,cz+Math.sin(a)*d)===8){if(!best||d<best.d)best={a,d};break}}}return best}
-function ringWall(cx,cz,R,nw,T,RT,GT,BAN,tw){const L=2*R*Math.sin(Math.PI/nw),gate=Math.round(nw/4);for(let i=0;i<nw;i++){const th=i/nw*6.2832,tm=th+Math.PI/nw,tx=cx+Math.cos(th)*R,tz=cz+Math.sin(th)*R;add('cas__Tower_Mid',tx,tz,L*1.1,-th,T);add('cas__Roof_Cone',tx,tz,L*1.1,0,RT,.5*L*1.1);if(BAN&&i%3===0)add('av__cas_banner_01',tx,tz,1.3,-th,BAN,1.05*L*1.1);add(i===gate?'cas__Gate_2x4':'cas__Wall_2x4',cx+Math.cos(tm)*R,cz+Math.sin(tm)*R,L*1.02,-tm,i===gate?GT:T)}}
+function ringWall(cx,cz,R,nw,T,RT,GT,BAN,ng){const L=2*R*Math.sin(Math.PI/nw),g0=Math.round(nw/4),n=ng||1,gs=new Set();for(let g=0;g<n;g++)gs.add((g0+Math.round(g*nw/n))%nw);
+for(let i=0;i<nw;i++){const th=i/nw*6.2832,tm=th+Math.PI/nw,tx=cx+Math.cos(th)*R,tz=cz+Math.sin(th)*R,wx=cx+Math.cos(tm)*R,wz=cz+Math.sin(tm)*R;if(clAt(tx,tz)===8||clAt(wx,wz)===8)continue;
+add('cas__Tower_Mid',tx,tz,L*1.1,-th,T);add('cas__Roof_Cone',tx,tz,L*1.1,0,RT,.5*L*1.1);if(BAN&&i%3===0)add('av__cas_banner_01',tx,tz,1.3,-th,BAN,1.05*L*1.1);add(gs.has(i)?'cas__Gate_2x4':'cas__Wall_2x4',wx,wz,L*1.02,-tm,gs.has(i)?GT:T)}}
 function boatG(sail,hull){const g=new THREE.Group();g.add(mk(new B(.05,.008,.016),hull,0,.004,0));const pr=mk(new K(.008,.016,4),hull,.03,.004,0);pr.rotation.z=-Math.PI/2;g.add(pr);g.add(mk(new Y(.0012,.0012,.04,5),0x3a2410,0,.026,0));g.add(mk(new B(.002,.03,.026),sail,0,.03,0));g.add(mk(new B(.002,.018,.016),sail,.014,.024,0));return g}
 function dock(cx,cz,co,sail,hull,nb){if(!co||co.d>.45)return null;const sx=cx+Math.cos(co.a)*(co.d-.012),sz=cz+Math.sin(co.a)*(co.d-.012),ry=1.5708-co.a,g=new THREE.Group();
 for(let i=0;i<8;i++)g.add(mk(new B(.012,.003,.02),0x6b4a2a,0,.003,i*.0115));
@@ -453,7 +455,7 @@ for(const s of[-1,1])for(let i=0;i<4;i++)g.add(mk(new Y(.0012,.0012,.014,5),0x3a
 g.rotation.y=ry;put(g,sx,sz);
 for(let i=0;i<(nb||2);i++){const[ox,oz]=rotl((i%2?1:-1)*.03,.075+i*.03,ry),b=boatG(sail,hull);b.userData={x:sx+ox,z:sz+oz,s:.05,ph:rnd()*6,rr:.004};scene.add(b);boats.push(b)}
 return{x:sx,z:sz,ry}}
-function igreja(x,z,s,ry,T){const W=[1.6,1.55,1.45],RF=[1.5,.62,.4];add('cas__Building_Shape_Beveled_rectangle',x,z,s,ry,W);add('cas__Roof_rectangle',x,z,s,ry,RF,.52*s);
+function igreja(x,z,s,ry,W,RF){W=W||[1.6,1.55,1.45];RF=RF||[1.5,.62,.4];add('cas__Building_Shape_Beveled_rectangle',x,z,s,ry,W);add('cas__Roof_rectangle',x,z,s,ry,RF,.52*s);
 for(const a of[-1,1]){const[ox,oz]=rotl(a*.3*s,.5*s,ry);twr(x+ox,z+oz,.42*s,1.5,1,W,0,RF)}
 const[fx,fz]=rotl(0,.56*s,ry);add('cas__Building_Shape_Beveled_cube',x+fx,z+fz,.4*s,ry,W,0)}
 function elevador(x,z,s,ry){const g=new THREE.Group();for(const a of[-1,1])g.add(mk(new B(.012*s,.9*s,.012*s),0xece3cc,a*.012*s,.45*s,0));g.add(mk(new B(.05*s,.05*s,.02*s),0xd8cdb0,0,.9*s,0));g.add(mk(new B(.07*s,.012*s,.03*s),0xb0442a,0,.94*s,0));g.add(mk(new B(.01*s,.1*s,.01*s),0x6a5a48,0,.82*s,0));g.rotation.y=ry;put(g,x,z)}
@@ -470,46 +472,72 @@ for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])twr(cx+a*.45*s,cz+b*.72*s,.75*s,o.
 for(const a of[-1,1])twr(cx+a*.22*s,cz,.5*s,o.t2,o.c2,T,.55*s,Tc);
 twr(cx,cz,.6*s,o.t3,o.c3,T,.6*s,Tc);
 if(BAN)add('av__cas_banner_01',cx,cz+.8*s,1.3,0,BAN,.95*s);add('av__cas_brazier_01',cx+.3*s,cz+1.0*s,1,0);add('av__cas_brazier_01',cx-.3*s,cz+1.0*s,1,0)}
+function paintRoad(x0,z0,x1,z1,wide){const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/(CS*.8)));for(let s=0;s<=n;s++){const t=s/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,ix=Math.round(x/CS+(GW-1)/2),iy=Math.round(z/CS+(GH-1)/2);if(ix<2||iy<2||ix>=GW-2||iy>=GH-2)continue;const c=Cl[iy*GW+ix];if(c===8||c===9||c===6)continue;for(const[dx,dy]of wide?[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]:[[0,0],[1,0],[0,1]]){const k=(iy+dy)*GW+ix+dx;roadM[k]=1;roadN[k]=1}}}
+const PALST=[[1.6,.5,.4],[.5,.8,1.6],[1.5,1.3,.4],[.5,1.4,.6]];
+function urban(X){const{cx,cz,S,T,c,H,near,pl}=X,R=S.uR||c.R,nw=c.nw||40,SH=ELF.filter(n=>/smithy|alchemist|bakkery|herbalist|tavern|weaving|winery/i.test(n)),co=coast(cx,cz);
+const D=S.districts.map(d=>Object.assign({bs:.07,sp:.024,dens:.95,sc:1,k:1,pr:.07},d));
+D.forEach(d=>{d.x=cx+Math.cos(d.a)*d.r*R;d.z=cz+Math.sin(d.a)*d.r*R;if(d.ang===undefined)d.ang=d.a;
+ if(d.t==='porto'){if(co&&co.d<R*1.4){const dd=Math.min(co.d-.035,R*.82);d.x=cx+Math.cos(co.a)*dd;d.z=cz+Math.sin(co.a)*dd;d.ang=co.a}else d.t='res'}});
+const which=(x,z)=>{let bi=0,bv=1e9;D.forEach((d,i)=>{const v=Math.hypot(x-d.x,z-d.z)/d.k;if(v<bv){bv=v;bi=i}});return bi};
+const gA=c.R?[0,1,2,3].map(g=>(Math.round(nw/4+g*nw/4)%nw)/nw*6.2832+Math.PI/nw):[];
+const onAve=(x,z)=>{const qx=x-cx,qz=z-cz;return gA.some(a=>Math.cos(a)*qx+Math.sin(a)*qz>0&&Math.abs(-Math.sin(a)*qx+Math.cos(a)*qz)<.019)};
+gA.forEach(a=>paintRoad(cx,cz,cx+Math.cos(a)*R*1.12,cz+Math.sin(a)*R*1.12,true));
+if(c.R)for(let k=0;k<48;k++){const a0=k/48*6.2832,a1=(k+1)/48*6.2832;paintRoad(cx+Math.cos(a0)*R*.92,cz+Math.sin(a0)*R*.92,cx+Math.cos(a1)*R*.92,cz+Math.sin(a1)*R*.92,false)}
+const chu=S.chu||{};
+D.forEach(d=>{const x=d.x,z=d.z,pr=d.pr;switch(d.t){
+ case'mercado':H.reserve(x,z,pr*.9);add('elf___fontan_1',x,z,1.2,0);for(let i=0;i<14;i++){const a=i/14*6.283;add('av__vil_stall_01',x+Math.cos(a)*pr*.8,z+Math.sin(a)*pr*.8,1.1,-a,PALST[i%4])}break;
+ case'religioso':H.reserve(x,z,.06);igreja(x,z,.07,-d.ang,chu.W,chu.RF);for(const a of[1.3,-1.3]){const xx=x+Math.cos(d.ang+a)*.12,zz=z+Math.sin(d.ang+a)*.12;if(landOK(xx,zz)){H.reserve(xx,zz,.035);igreja(xx,zz,.04,rnd()*6.28,chu.W,chu.RF)}}break;
+ case'real':for(let i=0;i<4;i++){const a=i/4*6.283+.4,xx=x+Math.cos(a)*(d.mr||.15),zz=z+Math.sin(a)*(d.mr||.15);if(landOK(xx,zz)){H.reserve(xx,zz,.04);keepMod(xx,zz,.04,T,i<2&&!!S.dome)}}break;
+ case'porto':{dock(cx,cz,co,S.sail||0xd9d2c0,S.hull||0x3a2a22,3);const a=d.ang,px=-Math.sin(a),pz=Math.cos(a);for(let k=-2;k<=2;k++){const xx=x+px*k*.055-Math.cos(a)*.04,zz=z+pz*k*.055-Math.sin(a)*.04;if(landOK(xx,zz)){H.reserve(xx,zz,.032);add('cas__Building_Shape_Beveled_rectangle',xx,zz,.03,-a,[1.25,1.05,.75]);add('cas__Roof_rectangle',xx,zz,.03,-a,[.95,.55,.4],.016)}}H.reserve(x,z,.04);for(let i=0;i<8;i++)add(pick(['prop__Barrel','prop__Box','prop__Chest']),x+(rnd()-.5)*.05,z+(rnd()-.5)*.05,1,rnd()*6);break}
+ case'militar':H.reserve(x,z,.085);for(let i=0;i<3;i++){const a=d.ang+i*2.1,xx=x+Math.cos(a)*.075,zz=z+Math.sin(a)*.075;add('cas__Building_Shape_Beveled_rectangle',xx,zz,.032,-a-1.5708,T);add('cas__Roof_rectangle',xx,zz,.032,-a-1.5708,RTX(S,T),.017)}for(const a of[.6,3.7])twr(x+Math.cos(a)*.09,z+Math.sin(a)*.09,.03,2.2,1.4,T,0,RTX(S,T));add('av__cas_banner_01',x,z,1.4,0,S.ban||null,.02);for(let i=0;i<6;i++)add(pick(['prop__Barrel','prop__Box','prop__Haystack_01']),x+(rnd()-.5)*.07,z+(rnd()-.5)*.07,1,rnd()*6);break;
+ case'oficios':H.reserve(x,z,.045);for(let i=0;i<3;i++){const a=i*2.1+d.ang;if(SH.length)add(pick(SH),x+Math.cos(a)*.04,z+Math.sin(a)*.04,1.3,-a)}for(let i=0;i<3;i++)add('av__cas_brazier_01',x+(rnd()-.5)*.08,z+(rnd()-.5)*.08,1,0);break;
+ case'parque':H.reserve(x,z,.06);add('elf___fontan_1',x,z,1.3,0);for(let i=0;i<14;i++){const a=i/14*6.283+rnd()*.2,r=.05+rnd()*.015;if(TREES.length)add(pick(TREES),x+Math.cos(a)*r,z+Math.sin(a)*r,.6+rnd()*.3,rnd()*6)}for(let i=0;i<4;i++)add('prop__Bench',x+Math.cos(i*1.57)*.03,z+Math.sin(i*1.57)*.03,1,-i*1.57);break;
+ case'tribunal':H.reserve(x,z,.06);colunata(x,z,.05,14,S.wallT);add('cas__Building_Shape_Beveled_cube',x,z,.04,0,S.wallT);add('cas__Roof_Cube',x,z,.04,0,S.wallT,.05);break}});
+const ELFSH=SH.length?SH:HOUSES,RS=pl.slice();
+D.forEach((d,di)=>{const ca=Math.cos(d.ang),sa=Math.sin(d.ang),bs=d.bs,N=Math.ceil(R*1.15/bs)+1,W=(u,v)=>[d.x+u*ca-v*sa,d.z+u*sa+v*ca];
+ for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){const[mx,mz]=W((i+.5)*bs,(j+.5)*bs);if(Math.hypot(mx-cx,mz-cz)>R*.88||which(mx,mz)!==di||!landOK(mx,mz)||RS.some(q=>Math.hypot(q[0]-mx,q[1]-mz)<q[2]*.85))continue;
+  const c4=[[0,0],[1,0],[1,1],[0,1]].map(([a,b])=>W((i+a)*bs,(j+b)*bs));for(let k=0;k<4;k++)paintRoad(c4[k][0],c4[k][1],c4[(k+1)%4][0],c4[(k+1)%4][1],false);
+  const jit=S.jit?(rnd()-.5)*S.jit:0;
+  for(let s=0;s<4;s++){const hor=s<2,off=.0165,mg=off+.0015,nS=Math.max(1,Math.floor((bs-2*mg)/d.sp)+1);for(let m=0;m<nS;m++){const t=mg+m*d.sp+(rnd()-.5)*.004;let u,v;if(s===0){u=i*bs+t;v=j*bs+off}else if(s===1){u=i*bs+t;v=(j+1)*bs-off}else if(s===2){u=i*bs+off;v=j*bs+t}else{u=(i+1)*bs-off;v=j*bs+t}
+   const[x,z]=W(u,v);if(rnd()>d.dens||onAve(x,z)||Math.hypot(x-cx,z-cz)>R*.9||!landOK(x,z)||which(x,z)!==di||near(x,z,d.sp*.78))continue;
+   const b=.85+rnd()*.3,pa=d.pal||S.pal,tt=pa?pa[(rnd()*pa.length)|0].map(q=>q*b):[b,b,b],ry=-(d.ang+(hor?0:1.5708))+(s%2?3.1416:0)+(rnd()-.5)*(S.chaos||.12)+jit,shop=rnd()<(d.shop||0);
+   const it=add(shop?pick(ELFSH):pick(S.mods||HOUSES),x,z,c.hs*d.sc*(.85+rnd()*.3)*(shop?1.1:1),ry,shop?[b,b,b]:tt);if(!shop&&(d.sy||S.hsy))it.sy=(d.sy||S.hsy)*(.9+rnd()*.25);pl.push([x,z,d.sp*.78])}}
+  if(rnd()<(d.tree===undefined?.4:d.tree)&&TREES.length&&d.t!=='pobre'){add(pick(TREES),mx,mz,.45+rnd()*.25,rnd()*6);pl.push([mx,mz,.012])}}})}
+function RTX(S,T){return S.roofT||T}
 const PAL_MAARIZ=[[1.6,1.4,.7],[1.6,.95,1],[.85,1.15,1.6],[.95,1.5,.95],[1.6,1.1,.6],[1.5,1.5,1.45],[1.3,.8,1.4],[.7,1.4,1.4]];
+const MARM=[[1.55,1.55,1.68],[1.45,1.5,1.72],[1.62,1.52,1.58],[1.4,1.46,1.55]];
 const STY={
-'Veroogh':{cfg:{kmod:0,nw:36,hs:1.05,r0:.125,r1:.2},wallT:[1.5,1.5,1.62],roofT:[.95,1,1.7],gateT:[1.7,1.15,.45],ban:[1.3,.35,1.7],pal:[[1.55,1.55,1.68],[1.45,1.5,1.72],[1.62,1.52,1.58],[1.4,1.46,1.55]],hsy:1.35,halo:[.17,.08,.26],lightH:[.78,.42,1],lightT:[.7,.3,1],
- kit(cx,cz,T,BAN){keepGrand(cx,cz,.12,T,true,BAN);for(const a of[-1,1])keepGrand(cx+a*.15,cz-.01,.06,T,true,BAN);
-  for(let i=0;i<3;i++)for(const a of[-1,1])add(i%2?'elf___statue_2':'elf___statue_1',cx+a*.011,cz+.13+i*.03,1.2,0,[1.6,1.6,1.7])
-  add('elf___fontan_1',cx,cz+.2,1.6,0,[1.6,1.6,1.7])},
- pre(cx,cz,c,T,H){colunata(cx+.13,cz-.1,.03,10,[1.6,1.6,1.7]);H.reserve(cx+.13,cz-.1,.05);H.reserve(cx-.15,cz-.01,.06);H.reserve(cx+.15,cz-.01,.06)},
- extra(cx,cz,c,T,H){H.dense(-.7,.09,16,{sp:.014,s:.7,sy:1.1,pal:[[.9,.9,1.1],[1,.85,1.2],[.8,.8,.95]],rad:.035})}},
-'Nagdaar':{cfg:{R:.16,nw:26,kmod:0,civ:1,civs:.04,n:46,out:22,r0:.1,r1:.145,hs:.85},wallT:[.78,.8,.78],roofT:[.5,.5,.52],gateT:[.5,.5,.5],ban:[.25,.85,.35],pal:[[.8,.82,.74],[.7,.72,.7],[.72,.85,.62],[.62,.64,.6]],hsy:.85,chaos:1.4,noAv:true,halo:[.04,.16,.07],lightH:[.9,.9,.45],lightT:[.4,1,.5],
- inner:{r:.09,nw:12},
- kit(cx,cz,T,BAN){palacio(cx,cz,T,BAN,{s:.085,t1:2.6,c1:2.4,t2:3.4,c2:3,t3:4.6,c3:4,Tc:[.45,.45,.5]})},
- pre(cx,cz,c,T,H){H.reserve(cx,cz,.07)},
- extra(cx,cz,c,T,H){espetos(cx,cz,.16,46);add('elf___statue_1',cx+.12,cz-.05,2.2,0,[.6,.6,.6]);add('elf___statue_2',cx+.12,cz+.0,2.2,0,[.6,.6,.6])}},
-'Jord':{cfg:{hs:.9,n:48,out:22,r0:.095,r1:.155},wallT:[.5,.47,.56],roofT:[.35,.32,.4],gateT:[.4,.38,.45],pal:[[.45,.42,.5],[.4,.38,.46],[.5,.44,.46],[.38,.4,.46]],hsy:1.55,halo:[.18,.11,.04],lightH:[1,.8,.35],lightT:[1,.7,.3],
- kit(cx,cz,T,BAN){spireKit(cx,cz,T,BAN)},pre(cx,cz,c,T,H){H.reserve(cx,cz,.09)},
- extra(cx,cz,c,T,H){const co=coast(cx,cz);dock(cx,cz,co,0xd9d2c0,0x3a2a22,3);for(let i=0;i<4;i++){const a=rnd()*6.28,r=.05+rnd()*.07;add('av__cas_brazier_01',cx+Math.cos(a)*r,cz+Math.sin(a)*r,1,0)}}},
-'Flerin':{cfg:{r0:.125,r1:.155,hs:1,n:46,out:20,kmod:0},wallT:[1.38,1.12,.82],roofT:[1.55,1.2,.6],gateT:[1.2,.9,.55],pal:[[1.42,1.15,.85],[1.3,1.05,.75],[1.52,1.22,.9],[1.2,.95,.7],[1.35,1.1,.9]],hsy:.78,halo:[.2,.12,.04],lightH:[1,.62,.28],lightT:[1,.55,.2],
- kit(cx,cz,T,BAN){zigurate(cx,cz,.13);obelisco(cx-.045,cz+.075,.13);obelisco(cx+.045,cz+.075,.13);add('elf___fontan_1',cx,cz+.1,1.5,0,[1.4,1.2,.9]);for(let i=0;i<7;i++){const a=i/7*6.283;add(pick(PALM),cx+Math.cos(a)*.035,cz+.1+Math.sin(a)*.018,.9+rnd()*.3,rnd()*6)}
-  keepMod(cx-.1,cz-.07,.06,[1.4,1.15,.85],true,null,true)},
- pre(cx,cz,c,T,H){H.reserve(cx,cz,.1);H.reserve(cx-.1,cz-.07,.05)},
- extra(cx,cz,c,T,H){H.dense(Math.PI,.13,26,{sp:.011,s:.62,sy:1.4,pal:[[1.1,1.05,.95],[1.0,.95,.88]],rad:.04});for(let i=0;i<8;i++){const a=rnd()*6.28,r=.03+rnd()*.05;add('av__vil_stall_01',cx+Math.cos(a)*r*1.2,cz+Math.sin(a)*r+.0,1.1,rnd()*6,[1.5,.7,.5])}
-  dock(cx,cz,coast(cx,cz),0xf1e6c8,0x6a4a2a,2)}},
-'Maariz':{cfg:{R:0,nw:0,kmod:0,civ:0,n:130,out:0,r0:.02,r1:.115,hs:.85,pe:12,ban:null,tint:null,elf:false},wallT:null,pal:PAL_MAARIZ,hsy:1.15,chaos:.9,halo:[.2,.12,.05],lightH:[1,.74,.4],lightT:[1,.6,.3],
- pre(cx,cz,c,T,H){igreja(cx,cz,.045,.35);H.reserve(cx,cz,.055);const co=coast(cx,cz);if(co){const a=co.a,d=co.d;const fx=cx+Math.cos(a)*(d-.025),fz=cz+Math.sin(a)*(d-.025);farol(fx,fz,.085);H.reserve(fx,fz,.02);
+'Veroogh':{cfg:{R:.38,nw:52,kmod:0,civ:0,n:0,out:44,pe:30,hs:1.05,r0:.14,r1:.3},gates:4,wallT:[1.5,1.5,1.62],roofT:[.95,1,1.7],gateT:[1.7,1.15,.45],ban:[1.3,.35,1.7],pal:MARM,hsy:1.35,halo:[.17,.08,.26],lightH:[.78,.42,1],lightT:[.7,.3,1],dome:true,chu:{W:[1.6,1.6,1.75],RF:[.95,1,1.7]},
+ districts:[{t:'real',a:0,r:0,k:1.1,bs:.1,dens:.5,sc:1.15,sy:1.5,pr:.15,mr:.2},{t:'mercado',a:1.5708,r:.58,k:1,dens:.95,shop:.3,sy:1.3,pr:.075},{t:'tribunal',a:-.9,r:.6,k:.85,dens:.7},{t:'res',a:.5,r:.65,k:1,sy:1.4},{t:'pobre',a:-2.4,r:.68,k:.85,bs:.065,sp:.021,sc:.75,dens:1,sy:1.2,pal:[[.9,.85,1.1],[.8,.8,.95],[1,.8,1.15]]},{t:'religioso',a:2.5,r:.6,k:.9,dens:.85},{t:'res',a:-1.57,r:.62,k:1,dens:.75,sc:1.1,sy:1.5,pr:.07},{t:'parque',a:2.1,r:.3,k:.45,dens:.8}],
+ kit(cx,cz,T,BAN){keepGrand(cx,cz,.12,T,true,BAN);for(const a of[-1,1])keepGrand(cx+a*.15,cz-.01,.06,T,true,BAN)},
+ pre(cx,cz,c,T,H){H.reserve(cx,cz,.13);H.reserve(cx-.15,cz-.01,.06);H.reserve(cx+.15,cz-.01,.06)}},
+'Nagdaar':{cfg:{R:.34,nw:47,kmod:0,civ:0,n:0,out:40,pe:26,hs:.85,r0:.12,r1:.27},gates:4,wallT:[.4,.41,.43],roofT:[.22,.22,.26],gateT:[.3,.3,.32],ban:[.25,.85,.35],pal:[[.6,.62,.55],[.5,.52,.5],[.52,.62,.45],[.45,.47,.45]],hsy:.85,chaos:1.2,jit:.5,halo:[.04,.16,.07],lightH:[.9,.9,.45],lightT:[.4,1,.5],dome:false,inner:{r:.12,nw:20},
+ districts:[{t:'real',a:0,r:0,k:.8,bs:.09,dens:.55,sc:1.1,sy:1,pr:.1,mr:.1,pal:[[.55,.56,.58],[.5,.5,.55]]},{t:'pobre',a:.6,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{t:'pobre',a:2.3,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{t:'pobre',a:4.2,r:.7,k:1,bs:.06,sp:.02,sc:.7,dens:1,tree:.05},{t:'militar',a:-1.1,r:.6,k:.7},{t:'mercado',a:3.1,r:.55,k:.65,shop:.35,dens:.9,pr:.06},{t:'oficios',a:1.6,r:.58,k:.6}],
+ kit(cx,cz,T,BAN){palacio(cx,cz,T,BAN,{s:.085,t1:2.6,c1:2.4,t2:3.4,c2:3,t3:4.6,c3:4,Tc:[.3,.3,.34]})},
+ pre(cx,cz,c,T,H){H.reserve(cx,cz,.1)},
+ extra(cx,cz,c,T,H){espetos(cx,cz,.34,76)}},
+'Jord':{cfg:{R:.36,nw:50,civ:0,n:0,out:40,pe:30,hs:.9,r0:.14,r1:.29},gates:4,wallT:[.36,.34,.42],roofT:[.24,.22,.28],gateT:[.3,.28,.34],pal:[[.38,.36,.44],[.34,.33,.4],[.42,.37,.4],[.32,.34,.4]],hsy:1.55,halo:[.18,.11,.04],lightH:[1,.8,.35],lightT:[1,.7,.3],dome:false,chu:{W:[.4,.38,.46],RF:[.22,.2,.26]},sail:0xd9d2c0,hull:0x3a2a22,
+ districts:[{t:'real',a:0,r:0,k:1,bs:.09,dens:.5,sc:1.1,sy:1.3,pr:.1,mr:.17},{t:'porto',a:1.5708,r:.8,k:1,dens:.9,sy:1.3},{t:'militar',a:.7,r:.6,k:.8},{t:'mercado',a:2.4,r:.55,k:.9,shop:.3,pr:.07},{t:'religioso',a:-2.2,r:.6,k:.8},{t:'res',a:-.7,r:.62,k:1,sy:1.7},{t:'oficios',a:3.6,r:.6,k:.7},{t:'pobre',a:2.9,r:.78,k:.7,bs:.065,sp:.021,sc:.75,dens:1,sy:1.6}],
+ kit(cx,cz,T,BAN){spireKit(cx,cz,T,BAN)},pre(cx,cz,c,T,H){H.reserve(cx,cz,.1)}},
+'Flerin':{cfg:{R:.38,nw:52,kmod:0,civ:0,n:0,out:40,pe:30,hs:1,r0:.16,r1:.3},gates:4,wallT:[1.38,1.12,.82],roofT:[1.55,1.2,.6],gateT:[1.2,.9,.55],pal:[[1.42,1.15,.85],[1.3,1.05,.75],[1.52,1.22,.9],[1.2,.95,.7],[1.35,1.1,.9]],hsy:.78,halo:[.2,.12,.04],lightH:[1,.62,.28],lightT:[1,.55,.2],dome:true,chu:{W:[1.4,1.15,.85],RF:[.35,.7,1.3]},sail:0xf1e6c8,hull:0x6a4a2a,
+ districts:[{t:'real',a:0,r:0,k:1,bs:.09,dens:.5,sc:1.1,pr:.15,mr:.2},{t:'pobre',a:3.1416,r:.8,k:.8,bs:.06,sp:.02,sc:.62,sy:1.4,dens:1,tree:0,pal:[[1.1,1.05,.95],[1,.95,.88]]},{t:'mercado',a:.8,r:.62,k:1,shop:.25,dens:.95,pr:.075},{t:'religioso',a:-2.2,r:.6,k:.9},{t:'res',a:-.8,r:.58,k:.9,sc:1.1,tree:.6},{t:'porto',a:1.9,r:.8,k:.8}],
+ kit(cx,cz,T,BAN){zigurate(cx,cz,.13);obelisco(cx-.045,cz+.075,.13);obelisco(cx+.045,cz+.075,.13);add('elf___fontan_1',cx,cz+.1,1.5,0,[1.4,1.2,.9]);for(let i=0;i<7;i++){const a=i/7*6.283;add(pick(PALM),cx+Math.cos(a)*.035,cz+.1+Math.sin(a)*.018,.9+rnd()*.3,rnd()*6)}},
+ pre(cx,cz,c,T,H){H.reserve(cx,cz,.14)}},
+'Maariz':{cfg:{R:0,nw:0,kmod:0,civ:0,n:0,out:0,r0:.02,r1:.115,hs:.85,pe:14,ban:null,tint:null,elf:false},uR:.2,wallT:null,pal:PAL_MAARIZ,hsy:1.15,chaos:.5,jit:.35,halo:[.2,.12,.05],lightH:[1,.74,.4],lightT:[1,.6,.3],chu:{W:[1.6,1.55,1.45],RF:[1.5,.62,.4]},sail:0x1a1a1a,hull:0x2a1a10,
+ districts:[{t:'religioso',a:0,r:0,k:1,bs:.07,dens:.95,sc:.9,pr:.09},{t:'porto',a:1.2,r:.8,k:1,bs:.07,dens:.9,sc:.9},{t:'res',a:3.1,r:.6,k:1,bs:.07,dens:.95,sc:.9,tree:.2},{t:'mercado',a:-1.2,r:.5,k:.7,shop:.3,pr:.06,bs:.07},{t:'res',a:-2.4,r:.7,k:.9,bs:.07,dens:.9,sc:.9}],
+ pre(cx,cz,c,T,H){const co=coast(cx,cz);if(co){const a=co.a,d=co.d;const fx=cx+Math.cos(a)*(d-.025),fz=cz+Math.sin(a)*(d-.025);farol(fx,fz,.085);H.reserve(fx,fz,.02);
    const mx=cx+Math.cos(a+.7)*(d-.03),mz=cz+Math.sin(a+.7)*(d-.03);if(landOK(mx,mz)){add('cas__Building_Shape_Beveled_rectangle',mx,mz,.035,-a,[1.6,1.4,.7]);add('cas__Roof_rectangle',mx,mz,.035,-a,[1.5,.62,.4],.018);H.reserve(mx,mz,.03)}}
-  const ex=cx+.055,ez=cz-.03;if(landOK(ex,ez)){elevador(ex,ez,.11,.4);H.reserve(ex,ez,.025)}},
- extra(cx,cz,c,T,H){dock(cx,cz,coast(cx,cz),0x1a1a1a,0x2a1a10,3);let n=0;for(let t=0;t<400&&n<26;t++){const a=rnd()*6.28,r=.03+rnd()*.12,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(!landOK(x,z))continue;if(![[.012,0],[-.012,0],[0,.012],[0,-.012]].some(([dx,dz])=>clAt(x+dx,z+dz)===8))continue;n++;add(pick(PALM),x,z,.9+rnd()*.4,rnd()*6)}
-  for(let i=0;i<10;i++){const a=rnd()*6.28,r=.015+rnd()*.07;add('av__vil_stall_01',cx+Math.cos(a)*r,cz+Math.sin(a)*r,1.05,rnd()*6,[1.6,.9,.5])}}}
+  const ex=cx+.075,ez=cz-.05;if(landOK(ex,ez)){elevador(ex,ez,.11,.4);H.reserve(ex,ez,.025)}},
+ extra(cx,cz,c,T,H){let n=0;for(let t=0;t<500&&n<30;t++){const a=rnd()*6.28,r=.03+rnd()*.17,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(!landOK(x,z))continue;if(![[.012,0],[-.012,0],[0,.012],[0,-.012]].some(([dx,dz])=>clAt(x+dx,z+dz)===8))continue;n++;add(pick(PALM),x,z,.9+rnd()*.4,rnd()*6)}}}
 };
-function buildPlaces(){P.forEach(([n,px,py,t])=>{const cx=wx(px),cz=wz(py),c=CFG[t];nearP.push([cx,cz,(c.R||.05)*(c.out?1.5:1)+.03,n]);
+function buildPlaces(){P.forEach(([n,px,py,t])=>{const cx=wx(px),cz=wz(py),c=CFG[t];nearP.push([cx,cz,((STY[n]&&STY[n].uR)||(STY[n]&&STY[n].cfg&&STY[n].cfg.R)||c.R||.05)*((STY[n]&&STY[n].cfg&&STY[n].cfg.out)||c.out?1.3:1)+.04,n]);
 if(n){const d=document.createElement('div');d.className='lab';d.tabIndex=0;d.textContent=n;if(KING[n])d.title=KING[n];document.body.appendChild(d);labels.push({d,x:cx,z:cz,lh:{cap:.3,castle:.2,fort:.22,spire:.34,pyr:.28,town:.14,vil:.11,spirem:.2}[t],k:(['cap','fort','castle','spire','pyr'].includes(t)?'city':'vil')});
 const go=()=>fly(cx,cz);d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}}
 guard('local '+n,()=>{curSettle=n;settle(cx,cz,c,TINT[n],BANOVR[n]);if(t==='arena')buildArena(cx,cz);if(n.startsWith('Maariz'))buildPirates(cx,cz)})});
 F.forEach(([n,px,py,k])=>{const d=document.createElement('div');d.className='lab '+k;d.tabIndex=0;d.textContent=n;document.body.appendChild(d);const x=wx(px),z=wz(py);labels.push({d,x,z,lh:n==='Templo Yak'?.26:(k==='mar'||k==='regiao'?.18:.08),k});const go=()=>fly(x,z);d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}})}
 function settle(cx,cz,c0,tn,bo){const S=STY[curSettle]||{},c=S.cfg?Object.assign({},c0,S.cfg):c0,BAN=S.ban||bo||c.ban,T=S.wallT||tn||c.tint||null,RT=S.roofT||T,GT=S.gateT||T;if(S.kit)S.kit(cx,cz,T,BAN,c);else if(c.kit)c.kit(cx,cz,T,BAN);else if(c.keep)put(c.keep(),cx,cz);if(c.kmod)keepMod(cx,cz,c.kmod,T,c.dome,BAN,true);
-if(c.R){const L=2*c.R*Math.sin(Math.PI/c.nw),gate=Math.round(c.nw/4);
-for(let i=0;i<c.nw;i++){const th=i/c.nw*6.2832,tm=th+Math.PI/c.nw,tx=cx+Math.cos(th)*c.R,tz=cz+Math.sin(th)*c.R;
-add('cas__Tower_Mid',tx,tz,L*1.1,-th,T);add('cas__Roof_Cone',tx,tz,L*1.1,0,RT,.5*L*1.1);if(BAN&&i%3===0)add('av__cas_banner_01',tx,tz,1.3,-th,BAN,1.05*L*1.1);
-add(i===gate?'cas__Gate_2x4':'cas__Wall_2x4',cx+Math.cos(tm)*c.R,cz+Math.sin(tm)*c.R,L*1.02,-tm,i===gate?GT:T)}}
-if(c.R&&S.inner)ringWall(cx,cz,S.inner.r,S.inner.nw,T,RT,GT,BAN);
+if(c.R)ringWall(cx,cz,c.R,c.nw,T,RT,GT,BAN,S.gates);
+if(c.R&&S.inner)ringWall(cx,cz,S.inner.r,S.inner.nw,T,RT,GT,BAN,2);
 const pl=[],RR0=c.R||.05,dmin=.024*c.hs,near=(x,z,d)=>pl.some(q=>Math.hypot(q[0]-x,q[1]-z)<Math.max(d,q[2])),H={reserve:(x,z,r)=>pl.push([x,z,r])};
 H.dense=(ang,rr,n,o)=>{const sp=o.sp||dmin*.7,px=cx+Math.cos(ang)*rr,pz=cz+Math.sin(ang)*rr,rad=o.rad||.05;let k=0;for(let t=0;k<n&&t<n*14;t++){const a=rnd()*6.283,r=Math.sqrt(rnd())*rad,x=px+Math.cos(a)*r,z=pz+Math.sin(a)*r;if(!landOK(x,z)||near(x,z,sp))continue;k++;pl.push([x,z,sp]);const b=.85+rnd()*.3,pa=o.pal||S.pal,tt=pa?pa[(rnd()*pa.length)|0].map(q=>q*b):[b,b,b],it=add(pick(S.mods||HOUSES),x,z,(o.s||1)*c.hs*(.8+rnd()*.4),rnd()*6.28,tt);if(o.sy)it.sy=o.sy*(.9+rnd()*.3)}return k};
 if(S.pre)S.pre(cx,cz,c,T,H);
@@ -523,6 +551,7 @@ rs.forEach((r,ri)=>{const m=Math.floor(6.283*r/(dmin*1.08)),ph=rnd()*6.283,fall=
 const got=rings(c.n,c.r0,c.r1);if(got<c.n*.85)placeH(c.n-got,c.r0,c.r1);
 if(c.out){let o=0;const sp=c.R?[0,.7854,1.5708,2.3562,3.1416,3.927,4.7124,5.4978]:[];for(const a of sp)for(let r=RR0*1.12;r<=RR0*1.6&&o<c.out;r+=dmin*1.15)for(const sd of[-1,1]){const off=sd*(gw*1.1+rnd()*.004),x=cx+Math.cos(a)*r-Math.sin(a)*off,z=cz+Math.sin(a)*r+Math.cos(a)*off;if(rnd()<.2||o>=c.out||!landOK(x,z)||near(x,z,dmin))continue;o++;pl.push([x,z,dmin]);mkH(x,z,-a+(sd>0?0:3.1416))}
 if(o<c.out)placeH(c.out-o,RR0*1.08,RR0*1.5)}
+if(S.districts)urban({cx,cz,S,T,c,H,near,pl});
 if(S.extra)S.extra(cx,cz,c,T,H);
 const R=c.R||.05;add('prop__Well',cx+R*.12,cz+R*.1,1.4);for(let i=0;i<3;i++)add(pick(['prop__Haystack_01','prop__Haystack_02','prop__Haystack_03']),cx+(rnd()-.5)*R*1.6,cz+(rnd()-.5)*R*1.6,1,rnd()*6);
 for(let i=0;i<4;i++)add(pick(['prop__Barrel','prop__Box','prop__Chest','prop__Firewood']),cx+(rnd()-.5)*R*1.5,cz+(rnd()-.5)*R*1.5,1,rnd()*6);
