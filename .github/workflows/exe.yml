@@ -1,0 +1,20 @@
+name: Gerar programa de presença
+on:
+  workflow_dispatch:
+  push:
+    paths: [verden_presenca.py, .github/workflows/exe.yml]
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pypresence==4.3.0 pyinstaller==6.10.0
+      - run: pyinstaller --onefile verden_presenca.py
+      - run: gh release create presenca-${{ github.run_number }} dist/verden_presenca.exe --title "Presença Verden" --notes "Programa de presença" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}

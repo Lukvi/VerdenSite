@@ -36,7 +36,9 @@
             const hash = Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
             if (await salvar({ codigo_hash: hash })) aviso.textContent = 'Copie agora, ele não aparece de novo (o anterior deixa de valer): ' + codigo;
         };
-        sec.append(caixas, rotulo, document.createElement('br'), btn, aviso);
+        const baixar = document.createElement('a'); baixar.className = 'btn'; baixar.textContent = 'Baixar programa (Windows)';
+        baixar.href = 'https://github.com/Lukvi/VerdenSite/releases/latest/download/verden_presenca.exe';
+        sec.append(caixas, rotulo, document.createElement('br'), baixar, ' ', btn, aviso);
     }
 
     new MutationObserver(() => {
