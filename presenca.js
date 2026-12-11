@@ -1,0 +1,50 @@
+/* Seção "Presença no Discord" dentro de #/config */
+(function () {
+    'use strict';
+    const OPCOES = [['ativo', 'Ativar minha presença'], ['mostrar_hp', 'Mostrar HP'], ['mostrar_local', 'Mostrar local'],
+        ['mostrar_tempo', 'Mostrar cronômetro'], ['mostrar_detalhes', 'Mostrar raça, classe e nível ao passar o mouse']];
+
+    async function montar(sec) {
+        const sb = window.API && window.API.sb;
+        if (!sb) { sec.append('Entre com sua conta para configurar.'); return; }
+        const ok = r => { if (r.error) throw r.error; return r.data; };
+        const id = ok(await sb.rpc('meu_discord_id'));
+        const cfg = ok(await sb.from('presenca_config').select('*').eq('discord_id', id).maybeSingle()) || {};
+        const chars = ok(await sb.from('bot_personagens').select('id,nome').eq('discord_id', id));
+        const aviso = document.createElement('p'); aviso.className = 'dica';
+        const salvar = async dados => {
+            try { ok(await sb.from('presenca_config').upsert({ discord_id: id, ...dados })); if (!dados.codigo_hash) aviso.textContent = 'Salvo.'; return true; }
+            catch (e) { aviso.textContent = 'Não consegui salvar: ' + e.message; return false; }
+        };
+        const caixas = document.createElement('div'); caixas.className = 'cfg-blocos';
+        OPCOES.forEach(([k, nome]) => {
+            const l = document.createElement('label'); l.className = 'cfg-bloco';
+            const i = document.createElement('input'); i.type = 'checkbox';
+            i.checked = k in cfg ? cfg[k] : k !== 'ativo';
+            i.onchange = () => salvar({ [k]: i.checked });
+            l.append(i, ' ' + nome); caixas.append(l);
+        });
+        const sel = document.createElement('select');
+        sel.append(new Option('O último que falou', ''), ...chars.map(c => new Option(c.nome, c.id)));
+        sel.value = cfg.personagem || '';
+        sel.onchange = () => salvar({ personagem: sel.value || null });
+        const rotulo = document.createElement('label'); rotulo.append('Personagem: ', sel);
+        const btn = document.createElement('button'); btn.className = 'btn btn-primario'; btn.textContent = 'Gerar código do programa';
+        btn.onclick = async () => {
+            const codigo = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+            const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo));
+            const hash = Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
+            if (await salvar({ codigo_hash: hash })) aviso.textContent = 'Copie agora, ele não aparece de novo (o anterior deixa de valer): ' + codigo;
+        };
+        sec.append(caixas, rotulo, document.createElement('br'), btn, aviso);
+    }
+
+    new MutationObserver(() => {
+        const previa = document.querySelector('.cfg-previa');
+        if (!previa || document.getElementById('cfg-presenca')) return;
+        const sec = document.createElement('section'); sec.className = 'cfg-sec'; sec.id = 'cfg-presenca';
+        sec.innerHTML = '<h2>Presença no Discord</h2><p class="dica">Quem vê seu perfil no Discord vê o que estiver marcado.</p>';
+        previa.before(sec);
+        montar(sec).catch(e => sec.append('Erro ao carregar: ' + e.message));
+    }).observe(document.body, { childList: true, subtree: true });
+})();
