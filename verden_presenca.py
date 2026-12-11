@@ -32,6 +32,8 @@ def montar(d):
     if str(d.get("avatar") or "").startswith("https://") and len(d["avatar"]) <= 256:
         a["small_image"] = d["avatar"]
         a["small_text"] = (" · ".join(x for x in ficha if x) or d["nome"])[:128].ljust(2)
+    elif any(ficha):
+        a["large_text"] = " · ".join(x for x in ficha if x)[:128]
     if d.get("inicio"):
         a["start"] = int(datetime.fromisoformat(d["inicio"]).timestamp())
     return a
@@ -40,6 +42,7 @@ def montar(d):
 codigo = arquivo.read_text().strip() if arquivo.exists() else input("Cole o código do site: ").strip()
 arquivo.write_text(codigo)
 rpc = None
+anterior = {}
 print("Verden RPG ligado. Deixe esta janela aberta.")
 while True:
     try:
@@ -51,8 +54,13 @@ while True:
         if rpc is None:
             rpc = Presence(APP_ID)
             rpc.connect()
-        rpc.update(**montar(d)) if d else rpc.clear()
+        atual = montar(d) if d else None
+        rpc.update(**atual) if atual else rpc.clear()
+        if atual != anterior:
+            anterior = atual
+            print(datetime.now().strftime("%H:%M:%S"), "atualizado:",
+                  f"{atual['details']} {atual.get('state', '')}" if atual else "nada para mostrar")
     except Exception as e:
         print("Tentando de novo:", e)
         rpc = None
-    time.sleep(20)
+    time.sleep(15)
