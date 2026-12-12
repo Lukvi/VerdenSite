@@ -406,9 +406,9 @@ const ilhota=(cx,cy,r)=>disc(cx,cy,r,(i,t)=>{if(Cl[i]!==8)return;Dp[i]=0;if(t<.5
 ilhota(676,250,4);ilhota(630,290,6)}
 function fixYak(){const cx=Math.round(300*666/999)+85,cy=Math.round(108*499/749)+85,h0=Hn[cy*GW+cx];for(let y=cy-14;y<=cy+14;y++)for(let x=cx-14;x<=cx+14;x++){const d=Math.hypot(x-cx,y-cy);if(d>14)continue;const i=y*GW+x,w=d<8?1:1-(d-8)/6;Hn[i]=Hn[i]*(1-w)+h0*w}}
 function fixAndens(){const cx=Math.round(385*666/999)+85,cy=Math.round(45*499/749)+85,R=48;
- for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){const d=Math.hypot(x-cx,y-cy);if(d>=R)continue;const i=y*GW+x;if(Cl[i]===8)continue;const k=1-d/R,rg=.85+.15*Math.sin(x*.21+Math.sin(y*.17)*2);Hn[i]+=2.1*Math.pow(k,1.55)*rg;if(Cl[i]!==9&&Cl[i]!==5)Cl[i]=6;if(Hn[i]>1.15&&Cl[i]===6&&k>.35)Cl[i]=5}
+ for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){const d=Math.hypot(x-cx,y-cy);if(d>=R)continue;const i=y*GW+x;if(Cl[i]===8)continue;const k=1-d/R,rg=.72+.28*Math.abs(Math.sin(x*.13+Math.sin(y*.11)*2)*Math.cos(y*.09+x*.02));Hn[i]+=2.1*Math.pow(k,1.55)*rg;if(Cl[i]!==9)Cl[i]=k>.2?5:6}
  const tx=Math.round(411*666/999)+85,ty=Math.round(74*499/749)+85,hh=Hn[ty*GW+tx];for(let y=ty-4;y<=ty+4;y++)for(let x=tx-4;x<=tx+4;x++)if(Math.hypot(x-tx,y-ty)<=4){const i=y*GW+x;Hn[i]=hh;if(Cl[i]!==8)Cl[i]=5}
- for(let y=85;y<215;y++)for(let x=430;x<600;x++){const i=y*GW+x;if(Cl[i]!==5)continue;const nf=Math.max(0,Math.min(1,(205-y)/85));if(nf<=0)continue;const r=1-Math.abs(Math.sin(x*.045+Math.sin(y*.05)*1.8)*Math.cos(y*.04+x*.012)),dh=.62*r*r*nf;Hn[i]+=dh;if(dh>.22)Cl[i]=6}}
+ for(let y=85;y<215;y++)for(let x=430;x<600;x++){const i=y*GW+x;if(Cl[i]!==5)continue;const nf=Math.max(0,Math.min(1,(205-y)/85));if(nf<=0)continue;const r=1-Math.abs(Math.sin(x*.045+Math.sin(y*.05)*1.8)*Math.cos(y*.04+x*.012)),dh=.6*r*r*nf;Hn[i]+=dh}}
 function fixFlerin(){const cx=Math.round(730*666/999)+85,cy=Math.round(405*499/749)+85;let A=null,bd=1e9;
 for(let y=cy-80;y<=cy+80;y++)for(let x=cx-80;x<=cx+80;x++){const i=y*GW+x;if(Cl[i]===9||Cl[i]===8){const d=Math.hypot(x-cx,y-cy);if(d<bd){bd=d;A=[x,y]}}}
 if(!A)return;const u=Math.atan2(A[1]-cy,A[0]-cx),R=27,pts=[A];const B=[cx+Math.cos(u)*R,cy+Math.sin(u)*R];for(let t=1;t<=8;t++)pts.push([A[0]+(B[0]-A[0])*t/8,A[1]+(B[1]-A[1])*t/8]);
