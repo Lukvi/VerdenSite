@@ -141,15 +141,7 @@ alter table public.bot_forja enable row level security;
 drop policy if exists "forja: ver" on public.bot_forja;
 create policy "forja: ver" on public.bot_forja for select to authenticated using (public.eh_membro());
 
--- tipos de pedido (o Mestre cria: contrato, forjar, apagar, dar item, editar item, ajustar HP)
-alter table public.bot_pedidos drop constraint if exists bot_pedidos_tipo_check;
-alter table public.bot_pedidos add constraint bot_pedidos_tipo_check check (tipo in
-    ('comprar','comprar_magia','vender','pagar_jogador','usar','presenca','descartar','aplicar_rank','pagar_contrato','forjar','forjar_apagar','dar_item','editar_item','ajustar_hp','dar_moneters','dar_xp','dar_pontos_rank','editar_rank','resetar_rank'));
-drop policy if exists "pedidos: criar" on public.bot_pedidos;
-create policy "pedidos: criar" on public.bot_pedidos for insert to authenticated
-    with check (public.eh_membro() and solicitante = auth.uid() and status = 'pendente'
-        and ((tipo in ('comprar','comprar_magia','vender','pagar_jogador','usar','presenca','descartar','aplicar_rank') and discord_id = public.meu_discord_id())
-             or (tipo in ('pagar_contrato','forjar','forjar_apagar','dar_item','editar_item','ajustar_hp','dar_moneters','dar_xp','dar_pontos_rank','editar_rank','resetar_rank') and public.eh_mestre())));
+-- (os tipos de pedido ja sao definidos pelos SQLs mais novos; nada a mexer aqui)
 
 do $$
 begin
