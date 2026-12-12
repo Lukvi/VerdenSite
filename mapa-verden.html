@@ -167,7 +167,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 #modal{background:rgba(8,5,2,.72);backdrop-filter:blur(3px)}
 #load{background:radial-gradient(90% 70% at 50% 40%,#1d2c38,#0b1218);font-family:var(--disp);letter-spacing:.2em;font-size:18px;color:#e8d3a2;align-content:center;gap:18px}
 #load small{font-family:"IM Fell English",Georgia,serif;letter-spacing:.05em;font-style:italic;opacity:.7;font-size:14px}
-#load::after{content:'';width:200px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e8c981,transparent);background-size:200% 100%;animation:ldb 1.6s linear infinite}
+#load #lbw{width:220px;height:3px;border-radius:3px;background:rgba(232,201,129,.18);overflow:hidden;justify-self:center}#load #lbar{display:block;height:100%;width:4%;background:linear-gradient(90deg,#b8893a,#f1d08f);border-radius:3px;transition:width .35s ease}
+#load::after{display:none;content:'';width:200px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#e8c981,transparent);background-size:200% 100%;animation:ldb 1.6s linear infinite}
 @keyframes ldb{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){#load::after{animation:none}}
 @media (max-width:760px){
@@ -176,7 +177,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
  #atmoCard{padding:8px 24px}.brand{letter-spacing:.1em}
 }
 </style></head><body>
-<canvas id="c"></canvas><div id="load">Povoando o mundo…<br><small>carregando modelos</small></div>
+<canvas id="c"></canvas><div id="load">Povoando o mundo…<br><small id="ltx">carregando modelos</small><div id="lbw"><i id="lbar"></i></div></div>
 <div id="err"></div>
 <div id="topbar">
 <div class="brand"><span class="crest">❖</span> <b>Atlas de Verden</b></div>
@@ -209,6 +210,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </details>
 <details class="sec" id="sec-visao"><summary>Visão</summary>
 <label>Altura do relevo<input id="rel" type="range" min="0.05" max="0.8" step="0.01" value="0.34"></label>
+<div class="row" id="qual"><span style="align-self:center;font-size:13px;margin-right:4px">Qualidade</span><button type="button" data-q="baixa">Baixa</button><button type="button" data-q="media">Média</button><button type="button" data-q="alta" class="on">Alta</button></div>
 <div class="row"><button id="tilt" type="button">Vista inclinada</button><button id="top" type="button">Vista de cima</button><button id="rot" type="button">Girar sozinho</button></div>
 </details>
 <details class="sec" id="sec-viagem"><summary>Planejador de viagem</summary>
@@ -286,7 +288,8 @@ const LMAX={city:99,regiao:99,mar:99,vil:8,rio:6.5,lago:6.5,floresta:7,pantano:6
 const wx=p=>(p/IW-.5)*WCW,wz=p=>(p/IH-.5)*WCH,gx=i=>(i-(GW-1)/2)*CS,gz=i=>(i-(GH-1)/2)*CS;
 const h2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[(rnd()*a.length)|0];
-const errs=[];const guard=(n,f)=>{try{f()}catch(e){console.error(n,e);errs.push(n+': '+e.message);document.getElementById('err').textContent='Falhou: '+errs.join(' | ')}};
+const LTXT={mar:'Moldando o mar',cidades:'Erguendo as cidades',ar:'Soprando as nuvens',vida:'Dando vida aos povoados',estradas:'Abrindo estradas',instancias:'Posicionando os modelos','luzes-init':'Acendendo as luzes'};let PROGN=0;const setProg=(p,t)=>{const b=document.getElementById('lbar'),x=document.getElementById('ltx');if(b)b.style.width=Math.round(Math.min(1,p)*100)+'%';if(x&&t)x.textContent=t};
+const guard=(n,f)=>{PROGN++;setProg(.12+Math.min(.8,PROGN/34*.8),(LTXT[n.split(' ')[0]]||(n.startsWith('local')?'Erguendo as cidades':null)));try{f()}catch(e){console.error(n,e);errs.push(n+': '+e.message);document.getElementById('err').textContent='Falhou: '+errs.join(' | ')}};
 const MOB=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&innerWidth<1000);
 const cv=document.getElementById('c'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor(0x9fc7d6);
@@ -295,6 +298,8 @@ const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAng
 const hemi=new THREE.HemisphereLight(0xcfe6ff,0x6a5a42,1.05);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6bd,1.5);sun.castShadow=true;sun.shadow.mapSize.set(MOB?2048:4096,MOB?2048:4096);
 Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.1,far:40});sun.shadow.bias=-.0002;sun.shadow.normalBias=.01;scene.add(sun);scene.add(sun.target);
+const QUAL={baixa:{pr:1,sh:false,ms:1024,vida:false},media:{pr:1.5,sh:true,ms:2048,vida:true},alta:{pr:MOB?1.5:2,sh:true,ms:MOB?2048:4096,vida:true}};let QV=true,QCUR='alta';
+function setQual(q,save){const Q=QUAL[q];if(!Q)return;QCUR=q;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));sun.castShadow=Q.sh;if(sun.shadow.mapSize.x!==Q.ms){sun.shadow.mapSize.set(Q.ms,Q.ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}QV=Q.vida;if(typeof smokeP!=='undefined'&&smokeP)smokeP.visible=QV;if(typeof resize==='function')resize();document.querySelectorAll('#qual button').forEach(b=>b.classList.toggle('on',b.dataset.q===q));if(save){try{localStorage.setItem('verden-qual',q)}catch(e){}}}
 let showRoads=true,azDeg=0,TOD=13,autoDay=false,NIGHT=0,curSettle='',MVV=null;
 const LIGHT_DIR=new THREE.Vector3(),SUN_DIR=new THREE.Vector3(),MOON_DIR=new THREE.Vector3();
 const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
@@ -387,7 +392,7 @@ const tmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});ter
 guard('agua',buildWater);guard('mar',buildSea);
 guard('cidades',buildPlaces);guard('natureza',buildNature);guard('florestas',buildForests);guard('ripario',buildRiparian);guard('misterios',buildMisc);guard('campos',buildFields);guard('especiais',buildSpecials);guard('ruinas',buildRuins);guard('ar',buildAir);guard('vida',buildVida);guard('montanhas',buildMountains);guard('vida',()=>buildLife(roadPaths));
 guard('instancias',()=>finalize());guard('luzes-init',buildNightLights);relief(rel);(function runAtlas(){if(window.AtlasInit)guard('atlas',AtlasInit);else setTimeout(runAtlas,30)})();
-const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),500)});
+setProg(1,'Pronto');const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),500)});
 function fixMaariz(){const disc=(cx,cy,r,f)=>{for(let y=cy-r-1;y<=cy+r+1;y++)for(let x=cx-r-1;x<=cx+r+1;x++){const d=Math.hypot(x-cx,y-cy);if(d<=r)f(y*GW+x,d/r)}};
 disc(664,298,9,(i,t)=>{Cl[i]=8;Hn[i]=0;Dp[i]=.03+(1-t)*.05});
 disc(697,301,4,(i,t)=>{Cl[i]=8;Hn[i]=0;Dp[i]=.02+(1-t)*.03});
@@ -520,7 +525,7 @@ function buildVida(){
 function vidaRelief(){if(smokeP){const a=smokeP.geometry.attributes.position;smokeSrc.forEach((it,i)=>{const y=hAtW(it.x,it.z)+.03*it.s*(it.sy||1)*.95;for(let k=0;k<3;k++)a.setXYZ(i*3+k,it.x,y,it.z)});a.needsUpdate=true}
  flagM.forEach(g=>{g.position.set(g.userData.x,hAtW(g.userData.x,g.userData.z)+g.userData.yo,g.userData.z)})}
 function vidaTick(t){VIDAU.uTime.value=t;VIDAU.uNight.value=typeof NIGHT==='number'?NIGHT:0;const dia=(typeof NIGHT==='number'?NIGHT:0)<.6;
- birdM.forEach(b=>{b.visible=dia;if(!dia)return;const u=b.userData,a=t*u.w+u.ph,x=u.cx+Math.cos(a)*u.r,z=u.cz+Math.sin(a)*u.r;b.position.set(x,hAtW(x,z)+u.y+Math.sin(t*.8+u.ph)*.01,z);b.rotation.y=-a+(u.w>0?-Math.PI/2:Math.PI/2)})}
+ if(smokeP)smokeP.visible=QV;birdM.forEach(b=>{b.visible=dia&&QV;if(!dia||!QV)return;const u=b.userData,a=t*u.w+u.ph,x=u.cx+Math.cos(a)*u.r,z=u.cz+Math.sin(a)*u.r;b.position.set(x,hAtW(x,z)+u.y+Math.sin(t*.8+u.ph)*.01,z);b.rotation.y=-a+(u.w>0?-Math.PI/2:Math.PI/2)})}
 const PALST=[[1.6,.5,.4],[.5,.8,1.6],[1.5,1.3,.4],[.5,1.4,.6]];
 function urban(X){const{cx,cz,S,T,c,H,near,pl}=X,R=S.uR||c.R,nw=c.nw||40,SH=ELF.filter(n=>/smithy|alchemist|bakkery|herbalist|tavern|weaving|winery/i.test(n)),co=coast(cx,cz);
 const D=S.districts.map(d=>Object.assign({bs:.07,sp:.024,dens:.95,sc:1,k:1,pr:.07},d));
@@ -748,6 +753,7 @@ function resize(){const w=innerWidth,h=innerHeight;GU.uPx.value=h/(2*Math.tan(20
 const $=id=>document.getElementById(id);let showN=true;
 $('rel').oninput=e=>{if(!window._t)return;const v=+e.target.value;clearTimeout(pend);pend=setTimeout(()=>relief(v),30)};$('sun').oninput=e=>setSun(+e.target.value);$('nm').onchange=e=>showN=e.target.checked;$('tod').oninput=e=>{TOD=+e.target.value;applyTime()};$('auto').onchange=e=>{autoDay=e.target.checked};$('bday').onclick=()=>{TOD=13;applyTime();$('tod').value=13};$('bnight').onclick=()=>{TOD=23.5;applyTime();$('tod').value=23.5};
 const home=(x,y,z)=>{goalT=goalP=null;cam.position.set(x,y,z);ctl.target.set(0,0,0);ctl.update()};
+document.querySelectorAll('#qual button').forEach(b=>b.onclick=()=>setQual(b.dataset.q,true));{let sq=null;try{sq=localStorage.getItem('verden-qual')}catch(e){}setQual(QUAL[sq]?sq:(MOB?'media':'alta'),false)}
 $('tilt').onclick=()=>home(0,5.6,6.6);$('top').onclick=()=>home(0,10,.001);
 $('rot').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent=ctl.autoRotate?'Parar giro':'Girar sozinho'};
 const v=new THREE.Vector3(),clk=new THREE.Clock();let fr=0,last=0;
