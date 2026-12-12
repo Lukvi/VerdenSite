@@ -405,7 +405,8 @@ disc(697,301,4,(i,t)=>{Cl[i]=8;Hn[i]=0;Dp[i]=.02+(1-t)*.03});
 const ilhota=(cx,cy,r)=>disc(cx,cy,r,(i,t)=>{if(Cl[i]!==8)return;Dp[i]=0;if(t<.55){Cl[i]=0;Hn[i]=.025+.05*(1-t)}else{Cl[i]=3;Hn[i]=.02}});
 ilhota(676,250,4);ilhota(630,290,6)}
 function fixYak(){const cx=Math.round(300*666/999)+85,cy=Math.round(108*499/749)+85,h0=Hn[cy*GW+cx];for(let y=cy-14;y<=cy+14;y++)for(let x=cx-14;x<=cx+14;x++){const d=Math.hypot(x-cx,y-cy);if(d>14)continue;const i=y*GW+x,w=d<8?1:1-(d-8)/6;Hn[i]=Hn[i]*(1-w)+h0*w}}
-function fixAndens(){const cx=Math.round(385*666/999)+85,cy=Math.round(45*499/749)+85,R=62;
+let ANDEX=null;
+function fixAndens(){ANDEX=[Math.round(385*666/999)+85,Math.round(45*499/749)+85,62];const cx=Math.round(385*666/999)+85,cy=Math.round(45*499/749)+85,R=62;
  const SD=new Int16Array(N).fill(999),q=[];for(let i=0;i<N;i++)if(Cl[i]===8){SD[i]=0;q.push(i)}for(let a=0;a<q.length;a++){const i=q[a],d=SD[i];if(d>=45)continue;const x=i%GW;for(const j of[i-1,i+1,i-GW,i+GW]){if(j<0||j>=N||(j===i-1&&x===0)||(j===i+1&&x===GW-1))continue;if(SD[j]>d+1){SD[j]=d+1;q.push(j)}}}
  const sea=i=>{const t=Math.min(1,SD[i]/42);return t*t*(3-2*t)};
  for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){const d=Math.hypot(x-cx,y-cy);if(d>=R)continue;const i=y*GW+x;if(Cl[i]===8)continue;const k=1-d/R,rg=.72+.28*Math.abs(Math.sin(x*.13+Math.sin(y*.11)*2)*Math.cos(y*.09+x*.02));Hn[i]+=2.1*Math.pow(k,1.7)*rg*sea(i);if(Cl[i]!==9&&k>.12&&sea(i)>.15)Cl[i]=5}
@@ -806,7 +807,7 @@ g.position.set((rnd()-.5)*SWD,.95+rnd()*.35,(rnd()-.5)*SHT);g.userData={v:.012+r
 function buildMountains(){const nr=(x,z)=>nearP.some(q=>Math.hypot(q[0]-x,q[1]-z)<.17),acc=[];
 const tryz=(cls,cond,list,sz,gap,maxN)=>{const cand=[];for(let iy=6;iy<GH-6;iy+=3)for(let ix=6;ix<GW-6;ix+=3){const i=iy*GW+ix;if(Cl[i]===cls&&cond(Hn[i]))cand.push([ix,iy])}
 for(let k=cand.length-1;k>0;k--){const j=(rnd()*(k+1))|0;[cand[k],cand[j]]=[cand[j],cand[k]]}let n=0;
-for(const[ix,iy]of cand){if(n>=maxN)break;const x=gx(ix),z=gz(iy);if(nr(x,z)||acc.some(a=>Math.hypot(a[0]-x,a[1]-z)<Math.max(gap,a[2]*.55+sz*.55)))continue;const s=sz*(.8+rnd()*.5);acc.push([x,z,s]);add(pick(list),x,z,s/.34,rnd()*6.28,null,-.006);n++}};
+for(const[ix,iy]of cand){if(n>=maxN)break;const x=gx(ix),z=gz(iy);if(ANDEX&&((Math.hypot(ix-ANDEX[0],iy-ANDEX[1])<ANDEX[2]+14)||(ix>420&&ix<610&&iy<215)))continue;if(nr(x,z)||acc.some(a=>Math.hypot(a[0]-x,a[1]-z)<Math.max(gap,a[2]*.55+sz*.55)))continue;const s=sz*(.8+rnd()*.5),rr=Math.max(3,Math.round(s/CS*.4)),c=Hn[iy*GW+ix]*rel;let m=c,bad=false;for(let a=0;a<12;a++){const an=a*.5236,fx=Math.round(ix+Math.cos(an)*rr),fy=Math.round(iy+Math.sin(an)*rr),fi=fy*GW+fx;if(Cl[fi]===8){bad=true;break}m=Math.min(m,Hn[fi]*rel)}if(bad)continue;acc.push([x,z,s]);add(pick(list),x,z,s/.34,rnd()*6.28,null,-.006+Math.max(-.3,m-c-.01));n++}};
 tryz(5,h=>h>.25,MTW,.26,.17,22);tryz(5,h=>h<=.25,HLW,.17,.12,34);tryz(6,h=>true,MTD,.3,.17,34);tryz(6,h=>true,MTW,.28,.2,14);tryz(3,h=>h>.02,HLD,.19,.15,26)}
 function buildLife(paths){const bi=names('elf__bridge');bridgeIts.forEach(b=>{if(bi.length)add('elf__bridge_full',b.x,b.z,1.15,-b.a,null,.003)});
 const ok2=(x,z)=>{const c=clAt(x,z);return c<8&&c!==9&&c!==5};
