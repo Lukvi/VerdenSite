@@ -42,7 +42,7 @@ Object.assign(ACOES_EDITOR, {
 });
 
 /* ---------- Capa viva (hora do dia) e clima de Verden ---------- */
-const CLIMAS = { nenhum: ['Sem clima', '·'], inverno: ['Inverno', '❄️', 'rgba(150,190,255,.20)'], outono: ['Outono', '🍂', 'rgba(220,130,50,.18)'], primavera: ['Primavera', '🌸', 'rgba(240,150,190,.16)'], guerra: ['Guerra', '⚔️', 'rgba(170,30,30,.24)'], festival: ['Festival', '🎪', 'rgba(255,200,70,.18)'], tempestade: ['Tempestade', '⛈️', 'rgba(60,80,120,.30)'], chuva: ['Chuva', '🌧️', 'rgba(90,120,170,.22)'], verao: ['Verão', '☀️', 'rgba(255,190,60,.18)'] };
+const CLIMAS = { nenhum: ['Sem clima', '·'], inverno: ['Inverno', '❄️', 'rgba(150,190,255,.20)'], outono: ['Outono', '🍂', 'rgba(220,130,50,.18)'], primavera: ['Primavera', '🌸', 'rgba(240,150,190,.16)'], guerra: ['Guerra', '⚔️', 'rgba(170,30,30,.24)'], festival: ['Festival', '🎪', 'rgba(255,200,70,.18)'], tempestade: ['Tempestade', '⛈️', 'rgba(60,80,120,.30)'], chuva: ['Chuva', '🌧️', 'rgba(90,120,170,.22)'], neblina: ['Neblina', '🌫️', 'rgba(200,205,215,.22)'], verao: ['Verão', '☀️', 'rgba(255,190,60,.18)'] };
 let _clima = 'nenhum', _climaT = 0;
 function fasaDia() { const h = new Date().getHours(); return h >= 5 && h < 8 ? 'amanhecer' : h >= 8 && h < 17 ? 'dia' : h >= 17 && h < 19 ? 'entardecer' : 'noite'; }
 function capaMontar() {
