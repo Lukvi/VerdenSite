@@ -279,7 +279,8 @@ const F=[['Rio Real',300,365,'rio'],['Rio Úrdrio',490,340,'rio'],['Rio Mak',548
 ['Mar Hojre',860,255,'mar'],['Mar Venstre',150,583,'mar'],['Aslogy',205,118,'ilha'],['Enseadas',815,45,'ilha'],['Motry',85,680,'ilha'],
 ['Muros de Terror',262,330,'especial'],['Templo Yak',300,108,'especial'],['Torre de Vigilância',338,396,'especial'],['Lóros',698,415,'vil'],['Pilares de Pedra e Corais',950,382,'especial'],
 ['Caverna Frajorn',130,88,'caverna'],['Caverna Gelada',580,142,'caverna'],['Caverna Orrig',385,347,'caverna'],['Caverna Fulys',60,492,'caverna']];
-F.push(['Barba D\'Ouro',922,281,'zona'],['Tortuga',880,293,'zona'],['Manari',980,300,'zona'],['Bahabas',918,323,'zona'],['Sancarib',886,344,'zona'],['Sodom',965,344,'zona'],['Golfo de Davy',862,320,'mar'],['Norona',886,248,'ilha'],['Ilhabela',817,308,'ilha']);
+F.push(['Golfo de Davy',862,320,'mar'],['Norona',886,248,'ilha'],['Ilhabela',817,308,'ilha']);
+P.push(["Barba D'Ouro",923,281,'town'],['Tortuga',881,293,'town'],['Manari',985,293,'town'],['Bahabas',919,344,'town'],['Sancarib',881,350,'town'],['Sodom',965,344,'town']);
 P=P.filter(p=>!p[4]);
 const LMAX={city:99,regiao:99,mar:99,vil:8,rio:6.5,lago:6.5,floresta:7,pantano:6.5,campo:5.5,ilha:9,caverna:4,especial:8},TINT={'Villaes':[1.1,.95,.8],'Oerr':[1.15,1.15,1.2],'Cambehy':[1.15,1.15,1.2]},BANOVR={'Maariz':[.12,.12,.12],'Nagdaar':[1.8,.35,.3]},KING={'Veroogh':'Capital do Reino de Veroogh, região congelante','Nagdaar':'Capital do Reino de Nagdaar, fortificada, com os Muros de Terror','Jord':'Capital do Reino de Jord, reino industrial e militar','Flerin':'Capital do Reino de Flerin, árido, dominado pelo Deserto Yettus','Maariz':'Ilha dos Piratas, no Mar Hojre','Chronyth':'Arena Chronyth, no Mar Hojre'};
 const wx=p=>(p/IW-.5)*WCW,wz=p=>(p/IH-.5)*WCH,gx=i=>(i-(GW-1)/2)*CS,gz=i=>(i-(GH-1)/2)*CS;
@@ -578,6 +579,14 @@ const STY={
   const ex=cx+.075,ez=cz-.05;if(landOK(ex,ez)){elevador(ex,ez,.11,.4);H.reserve(ex,ez,.025)}},
  extra(cx,cz,c,T,H){let n=0;for(let t=0;t<500&&n<30;t++){const a=rnd()*6.28,r=.03+rnd()*.17,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(!landOK(x,z))continue;if(![[.012,0],[-.012,0],[0,.012],[0,-.012]].some(([dx,dz])=>clAt(x+dx,z+dz)===8))continue;n++;add(pick(PALM),x,z,.9+rnd()*.4,rnd()*6)}}}
 };
+{const MB=(ds,o)=>Object.assign({cfg:{R:0,nw:0,kmod:0,civ:0,n:0,out:0,r0:.01,r1:.07,hs:.85,pe:4,ban:null,tint:null,elf:false},uR:.1,wallT:null,pal:PAL_MAARIZ,hsy:1.15,chaos:.5,jit:.35,halo:[.2,.12,.05],lightH:[1,.74,.4],lightT:[1,.6,.3],sail:0x1a1a1a,hull:0x2a1a10,districts:ds},o||{}),
+ D=(nome,t,a,r,x)=>Object.assign({nome,t,a,r,k:1,bs:.046,sp:.02,dens:1,sc:.9,pr:.04},x||{});
+STY["Barba D'Ouro"]=MB([D('Praça dos Capitães','mercado',0,0,{shop:.3}),D('Alto da Barba','res',2.3,.6)]);
+STY['Tortuga']=MB([D('Porto de Tortuga','porto',3.1,.7),D('Vila Velha','res',0,.4)]);
+STY['Manari']=MB([D('Porto de Manari','porto',0,.7),D('Feira de Manari','mercado',2.5,.4,{shop:.3})]);
+STY['Bahabas']=MB([D('Beira do Lago','res',-1.6,.5),D('Feira de Bahabas','mercado',1.2,.3,{shop:.3})]);
+STY['Sancarib']=MB([D('Porto de Sancarib','porto',2.4,.7),D('Rua das Tavernas','oficios',0,.4)]);
+STY['Sodom']=MB([D('Porto de Sodom','porto',1.2,.7),D('Rua das Tavernas','oficios',3.9,.4)])}
 function buildPlaces(){P.forEach(([n,px,py,t])=>{const cx=wx(px),cz=wz(py),c=CFG[t];nearP.push([cx,cz,((STY[n]&&STY[n].uR)||(STY[n]&&STY[n].cfg&&STY[n].cfg.R)||c.R||.05)*((STY[n]&&STY[n].cfg&&STY[n].cfg.out)||c.out?1.3:1)+.04,n]);
 if(n){const d=document.createElement('div');d.className='lab';d.tabIndex=0;d.textContent=n;if(KING[n])d.title=KING[n];document.body.appendChild(d);labels.push({d,x:cx,z:cz,lh:{cap:.3,castle:.2,fort:.22,spire:.34,pyr:.28,town:.14,vil:.11,spirem:.2}[t],k:(['cap','fort','castle','spire','pyr'].includes(t)?'city':'vil')});
 const go=()=>fly(cx,cz);d.onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}}
@@ -766,12 +775,12 @@ const ATLAS_KINGS={flerin:{nome:'Reino de Flerin',cor:'#e6a23c',dir:'Leste'},jor
 const ATLAS_FONTE='Guia de Cartografia e compêndio de Verden, enviados pelo mestre';
 /* nome: [reino, descrição, nota do atlas] */
 const ATLAS_DESC={
-'Barba D\'Ouro':['maariz','Região norte da Ilha de Maariz, de colinas altas e sede de antigos capitães piratas.'],
-'Tortuga':['maariz','Região a noroeste da Ilha de Maariz, ao norte do Golfo de Davy.'],
-'Manari':['maariz','Região leste da Ilha de Maariz.'],
-'Bahabas':['maariz','Região central da Ilha de Maariz, com um lago interior.'],
-'Sancarib':['maariz','Região sudoeste da Ilha de Maariz, ao sul do Golfo de Davy.'],
-'Sodom':['maariz','Região sudeste da Ilha de Maariz, de praias e enseadas.'],
+'Barba D\'Ouro':['maariz','Cidade menor ao norte da Ilha de Maariz, de colinas altas e sede de antigos capitães piratas.'],
+'Tortuga':['maariz','Cidade menor a noroeste da Ilha de Maariz, ao norte do Golfo de Davy.'],
+'Manari':['maariz','Cidade menor ao leste da Ilha de Maariz.'],
+'Bahabas':['maariz','Cidade menor no centro-sul da Ilha de Maariz, junto a um lago interior.'],
+'Sancarib':['maariz','Cidade menor a sudoeste da Ilha de Maariz, ao sul do Golfo de Davy.'],
+'Sodom':['maariz','Cidade menor a sudeste da Ilha de Maariz, de praias e enseadas.'],
 'Golfo de Davy':[null,'Grande baía que recorta o lado oeste da Ilha de Maariz, rota de navios piratas.'],
 'Norona':[null,'Pequena ilha ao norte da Ilha de Maariz.'],
 'Ilhabela':[null,'Pequena ilha a oeste da Ilha de Maariz.'],
