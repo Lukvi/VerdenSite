@@ -104,6 +104,7 @@ button.on{background:linear-gradient(#a24a24,#8a3b1c);color:#fbefcf}
 .lab.c-cidade::before{content:'';display:block;width:7px;height:7px;margin:0 auto 2px;transform:rotate(45deg);background:var(--c,#ffd27a);border:1.5px solid #170f08;box-shadow:0 0 6px var(--c,#ffd27a)}
 .lab.c-vilarejo{font-size:11px;font-weight:500;color:var(--c,#ead2ae);letter-spacing:.05em}
 .lab.c-vilarejo::before{content:'';display:inline-block;width:4px;height:4px;margin-right:4px;vertical-align:middle;border-radius:50%;background:var(--c,#ead2ae);border:1px solid #170f08}
+.lab.c-zona{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#f1d08f;-webkit-text-stroke:3px rgba(12,8,4,.7);opacity:.92;font-weight:500}
 .lab.c-regiao{font-size:17px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--c,#e0b266);-webkit-text-stroke:3px rgba(12,8,4,.7);color:#f1d08f;opacity:.95}
 .lab.c-mar{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:19px;letter-spacing:.18em;color:#cdeaff;-webkit-text-stroke:4px rgba(4,20,40,.7)}
 .lab.c-ilha{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-weight:400;font-size:14px;letter-spacing:.06em;color:#f3d9a4}
@@ -278,6 +279,7 @@ const F=[['Rio Real',300,365,'rio'],['Rio Úrdrio',490,340,'rio'],['Rio Mak',548
 ['Mar Hojre',860,255,'mar'],['Mar Venstre',150,583,'mar'],['Aslogy',205,118,'ilha'],['Enseadas',815,45,'ilha'],['Motry',85,680,'ilha'],
 ['Muros de Terror',262,330,'especial'],['Templo Yak',300,108,'especial'],['Torre de Vigilância',338,396,'especial'],['Lóros',698,415,'vil'],['Pilares de Pedra e Corais',950,382,'especial'],
 ['Caverna Frajorn',130,88,'caverna'],['Caverna Gelada',580,142,'caverna'],['Caverna Orrig',385,347,'caverna'],['Caverna Fulys',60,492,'caverna']];
+F.push(['Barba D\'Ouro',922,281,'zona'],['Tortuga',880,293,'zona'],['Manari',980,300,'zona'],['Bahabas',918,323,'zona'],['Sancarib',886,344,'zona'],['Sodom',965,344,'zona'],['Golfo de Davy',862,320,'mar'],['Norona',886,248,'ilha'],['Ilhabela',817,308,'ilha']);
 P=P.filter(p=>!p[4]);
 const LMAX={city:99,regiao:99,mar:99,vil:8,rio:6.5,lago:6.5,floresta:7,pantano:6.5,campo:5.5,ilha:9,caverna:4,especial:8},TINT={'Villaes':[1.1,.95,.8],'Oerr':[1.15,1.15,1.2],'Cambehy':[1.15,1.15,1.2]},BANOVR={'Maariz':[.12,.12,.12],'Nagdaar':[1.8,.35,.3]},KING={'Veroogh':'Capital do Reino de Veroogh, região congelante','Nagdaar':'Capital do Reino de Nagdaar, fortificada, com os Muros de Terror','Jord':'Capital do Reino de Jord, reino industrial e militar','Flerin':'Capital do Reino de Flerin, árido, dominado pelo Deserto Yettus','Maariz':'Ilha dos Piratas, no Mar Hojre','Chronyth':'Arena Chronyth, no Mar Hojre'};
 const wx=p=>(p/IW-.5)*WCW,wz=p=>(p/IH-.5)*WCH,gx=i=>(i-(GW-1)/2)*CS,gz=i=>(i-(GH-1)/2)*CS;
@@ -378,13 +380,18 @@ const L=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s});
 const px2=(img,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0);return x.getImageData(0,0,w,h).data};
 Promise.all([L(DW),L(DL),L(DA)]).then(([a,b,c])=>{const d=px2(a,GW,GH),l=px2(b,GW,GH);AL=px2(c,FW,FH);
 for(let i=0;i<N;i++){Hn[i]=d[i*4]/255;Cl[i]=d[i*4+1];Dp[i]=d[i*4+2]/255;LV[i]=l[i*4]/255}
-fixRios();
+fixRios();fixMaariz();
 const roadPaths=[];guard('estradas',()=>buildRoads(roadPaths));for(let i=0;i<N;i++)if(roadM[i]){const ix=i%GW,iy=(i/GW)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)roadN[(iy+dy)*GW+ix+dx]=1}updateHW();
 const tmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});terrainize(tmat);const terrain=new THREE.Mesh(geo,tmat);terrain.rotation.x=-Math.PI/2;terrain.castShadow=terrain.receiveShadow=true;scene.add(terrain);window._t=terrain;
 guard('agua',buildWater);guard('mar',buildSea);
 guard('cidades',buildPlaces);guard('natureza',buildNature);guard('florestas',buildForests);guard('ripario',buildRiparian);guard('misterios',buildMisc);guard('campos',buildFields);guard('especiais',buildSpecials);guard('ruinas',buildRuins);guard('ar',buildAir);guard('vida',buildVida);guard('montanhas',buildMountains);guard('vida',()=>buildLife(roadPaths));
 guard('instancias',()=>finalize());guard('luzes-init',buildNightLights);relief(rel);(function runAtlas(){if(window.AtlasInit)guard('atlas',AtlasInit);else setTimeout(runAtlas,30)})();
 const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),500)});
+function fixMaariz(){const disc=(cx,cy,r,f)=>{for(let y=cy-r-1;y<=cy+r+1;y++)for(let x=cx-r-1;x<=cx+r+1;x++){const d=Math.hypot(x-cx,y-cy);if(d<=r)f(y*GW+x,d/r)}};
+disc(664,298,9,(i,t)=>{Cl[i]=8;Hn[i]=0;Dp[i]=.03+(1-t)*.05});
+disc(697,301,4,(i,t)=>{Cl[i]=8;Hn[i]=0;Dp[i]=.02+(1-t)*.03});
+const ilhota=(cx,cy,r)=>disc(cx,cy,r,(i,t)=>{if(Cl[i]!==8)return;Dp[i]=0;if(t<.55){Cl[i]=0;Hn[i]=.025+.05*(1-t)}else{Cl[i]=3;Hn[i]=.02}});
+ilhota(676,250,4);ilhota(630,290,6)}
 function fixRios(){const SD=new Int16Array(N).fill(99),q=[];for(let i=0;i<N;i++)if(Cl[i]===8){SD[i]=0;q.push(i)}
 for(let a=0;a<q.length;a++){const k=q[a],x=k%GW,y=(k/GW)|0;if(SD[k]>=30)continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=(y+dy)*GW+x+dx;if(j>=0&&j<N&&SD[j]===99){SD[j]=SD[k]+1;q.push(j)}}}
 const ends=[];for(let i=0;i<N;i++){if(Cl[i]!==9||SD[i]<2||SD[i]>16||Hn[i]>.04)continue;const x=i%GW,y=(i/GW)|0;let loc=true;for(let dy=-3;dy<=3&&loc;dy++)for(let dx=-3;dx<=3;dx++){const j=(y+dy)*GW+x+dx;if(j>=0&&j<N&&Cl[j]===9&&SD[j]<SD[i]){loc=false;break}}if(loc&&!ends.some(e=>Math.hypot(e%GW-x,((e/GW)|0)-y)<10))ends.push(i)}
@@ -750,7 +757,7 @@ if(v.z>1){b.d.style.display='none';return}b.d.style.display='block';b.d.style.tr
 </script><script>
 /* ===== Atlas de Verden: dados de localidades (somente o que consta no mapa, no guia e no compêndio enviados pelo mestre) ===== */
 const ATLAS_CATS=[
-{id:'cidade',nome:'Cidades',cor:'#ffd27a'},{id:'vilarejo',nome:'Vilarejos',cor:'#ead2ae'},{id:'regiao',nome:'Regiões',cor:'#e0b266'},
+{id:'cidade',nome:'Cidades',cor:'#ffd27a'},{id:'vilarejo',nome:'Vilarejos',cor:'#ead2ae'},{id:'regiao',nome:'Regiões',cor:'#e0b266'},{id:'zona',nome:'Divisões da ilha',cor:'#e8c98a'},
 {id:'mar',nome:'Mares',cor:'#7fc4ee'},{id:'ilha',nome:'Ilhas',cor:'#d9a35c'},{id:'floresta',nome:'Florestas',cor:'#8fd27a'},
 {id:'pantano',nome:'Pântanos',cor:'#c59be6'},{id:'campo',nome:'Campos',cor:'#d6d17a'},{id:'rio',nome:'Rios',cor:'#6fb3e0'},
 {id:'lago',nome:'Lagos',cor:'#5fd0e0'},{id:'montanha',nome:'Montanhas',cor:'#c9c0b6'},{id:'caverna',nome:'Cavernas',cor:'#b0b0b0'},
@@ -759,6 +766,15 @@ const ATLAS_KINGS={flerin:{nome:'Reino de Flerin',cor:'#e6a23c',dir:'Leste'},jor
 const ATLAS_FONTE='Guia de Cartografia e compêndio de Verden, enviados pelo mestre';
 /* nome: [reino, descrição, nota do atlas] */
 const ATLAS_DESC={
+'Barba D\'Ouro':['maariz','Região norte da Ilha de Maariz, de colinas altas e sede de antigos capitães piratas.'],
+'Tortuga':['maariz','Região a noroeste da Ilha de Maariz, ao norte do Golfo de Davy.'],
+'Manari':['maariz','Região leste da Ilha de Maariz.'],
+'Bahabas':['maariz','Região central da Ilha de Maariz, com um lago interior.'],
+'Sancarib':['maariz','Região sudoeste da Ilha de Maariz, ao sul do Golfo de Davy.'],
+'Sodom':['maariz','Região sudeste da Ilha de Maariz, de praias e enseadas.'],
+'Golfo de Davy':[null,'Grande baía que recorta o lado oeste da Ilha de Maariz, rota de navios piratas.'],
+'Norona':[null,'Pequena ilha ao norte da Ilha de Maariz.'],
+'Ilhabela':[null,'Pequena ilha a oeste da Ilha de Maariz.'],
 'Veroogh':['veroogh','Capital do Reino de Veroogh, o reino do Norte, descrito como região congelante.'],
 'Nagdaar':['nagdaar','Capital do Reino de Nagdaar, o fortificado reino do Oeste. O guia lista os Muros de Terror entre as estruturas do reino.'],
 'Jord':['jord','Capital do Reino de Jord, o reino industrial e militar do Sul. Segundo o compêndio, depois da Guerra Naval contra Maariz a população passou a trocar a noite pelo dia: sob o sol a cidade parece fantasma e só se movimenta à noite.'],
@@ -835,9 +851,9 @@ const isMob=()=>innerWidth<760;
 const v3=new THREE.Vector3();
 /* ---------- localidades ---------- */
 const PT={cap:'cidade',fort:'cidade',castle:'cidade',spire:'cidade',pyr:'cidade',town:'vilarejo',vil:'vilarejo',arena:'especial',spirem:'vilarejo',mil:'vilarejo'};
-const FT={rio:'rio',lago:'lago',floresta:'floresta',pantano:'pantano',campo:'campo',regiao:'regiao',mar:'mar',ilha:'ilha',especial:'especial',caverna:'caverna',vil:'vilarejo'};
+const FT={rio:'rio',lago:'lago',floresta:'floresta',pantano:'pantano',campo:'campo',regiao:'regiao',zona:'zona',mar:'mar',ilha:'ilha',especial:'especial',caverna:'caverna',vil:'vilarejo'};
 const LHT={cap:.3,castle:.2,fort:.22,spire:.34,pyr:.28,town:.14,vil:.11,arena:.14,mar:.18,regiao:.18};
-const PRI={cidade:90,regiao:80,mar:80,especial:70,montanha:65,ilha:60,floresta:55,pantano:52,vilarejo:50,rio:45,lago:45,campo:40,caverna:35,marcador:75};
+const PRI={cidade:90,regiao:80,zona:62,mar:80,especial:70,montanha:65,ilha:60,floresta:55,pantano:52,vilarejo:50,rio:45,lago:45,campo:40,caverna:35,marcador:75};
 function buildLocs(){LOCS=[];
  P.forEach(([n,px,py,t])=>{if(n)LOCS.push({nome:n,px,py,cat:PT[t]||'vilarejo',sub:t,lh:LHT[t]||.11})});
  F.forEach(([n,px,py,k])=>{LOCS.push({nome:n,px,py,cat:FT[k]||'especial',sub:k,lh:n==='Templo Yak'?.26:(LHT[k]||.08)})});
@@ -845,7 +861,7 @@ function buildLocs(){LOCS=[];
  LOCS.forEach(l=>{l.id=slug(l.nome);if(ov[l.nome])l.cat=ov[l.nome];l.x=wx(l.px);l.z=wz(l.py);l.y=0;const d=ATLAS_DESC[l.nome];
   l.reino=d?d[0]:null;l.desc=d?d[1]||'':'';l.nota=d?d[2]||'':'';l.pri=l.sub==='cap'?100:(PRI[l.cat]||40)});
  BYID=Object.fromEntries(LOCS.map(l=>[l.id,l]))}
-const LMAXC={cidade:99,regiao:99,mar:99,reino:99,vilarejo:8,rio:6.5,lago:6.5,floresta:7,pantano:6.5,campo:5.5,ilha:9,caverna:4,especial:8,montanha:12,marcador:99,bairro:1.7};
+const LMAXC={cidade:99,regiao:99,mar:99,reino:99,vilarejo:8,rio:6.5,lago:6.5,floresta:7,pantano:6.5,campo:5.5,ilha:9,caverna:4,especial:8,montanha:12,marcador:99,bairro:1.7,zona:3.6};
 /* ---------- rótulos ---------- */
 const SEMNOME=new Set(['Muros de Terror','Lóros','Pilares de Pedra e Corais']);
 function makeLabel(l){const d=document.createElement('div');d.className='lab c-'+l.cat;d.textContent=l.nome;d.tabIndex=0;const c=CAT[l.cat];if(c)d.style.setProperty('--c',c.cor);
