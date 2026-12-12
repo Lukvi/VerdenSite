@@ -199,8 +199,9 @@ async function _atlasContexto(f) {
     try { const w = await carregarWiki(); w.idx.forEach((p, k) => { verbetes[k] = p.id; if (meta(p).categoria === 'local') locaisWiki.push({ nome: p.titulo, id: p.id }); }); } catch (e) { }
     let cenas = []; try { cenas = (await API.cenasListar()).filter(c => c.publicada).map(c => ({ id: c.id, titulo: c.titulo || c.nome, sessao: c.sessao || '', locais: (c.ficha && c.ficha.locais) || [] })); } catch (e) { }
     let clima = 'nenhum'; try { clima = await API.clima(); } catch (e) { }
+    let estacao = 'auto'; try { estacao = await API.estacao(); } catch (e) { }
     const catalogo = (typeof DESC_ITENS !== 'undefined' ? DESC_ITENS : []).map(i => ({ nome: i.nome, cat: i.cat, emoji: i.emoji, onde: i.onde, raro: !!i.raro }));
-    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, cenas, catalogo, clima }, location.origin); } catch (e) { }
+    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, cenas, catalogo, clima, estacao }, location.origin); } catch (e) { }
 }
 let _atlasPoll = null;
 function _atlasFrame() { return document.getElementById('atlas-frame'); }

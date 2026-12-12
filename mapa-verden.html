@@ -206,6 +206,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <label>Hora do dia <span id="clk" style="float:right">13:00</span><input id="tod" type="range" min="0" max="24" step="0.05" value="13"></label>
 <label class="ck"><input id="auto" type="checkbox">Ciclo automático</label>
 <div class="row"><button id="bday" type="button">Dia</button><button id="bnight" type="button">Noite</button></div>
+<div class="row" id="seas"><span style="align-self:center;font-size:13px;margin-right:4px">Estação</span><button type="button" data-s="auto" class="on">Auto</button><button type="button" data-s="primavera">Primavera</button><button type="button" data-s="verao">Verão</button><button type="button" data-s="outono">Outono</button><button type="button" data-s="inverno">Inverno</button></div>
 <label>Rotação da trajetória do sol<input id="sun" type="range" min="0" max="360" step="1" value="0"></label>
 </details>
 <details class="sec" id="sec-visao"><summary>Visão</summary>
@@ -298,7 +299,7 @@ const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAng
 const hemi=new THREE.HemisphereLight(0xcfe6ff,0x6a5a42,1.05);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6bd,1.5);sun.castShadow=true;sun.shadow.mapSize.set(MOB?2048:4096,MOB?2048:4096);
 Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.1,far:40});sun.shadow.bias=-.0002;sun.shadow.normalBias=.01;scene.add(sun);scene.add(sun.target);
-const QUAL={baixa:{pr:1,sh:false,ms:1024,vida:false},media:{pr:1.5,sh:true,ms:2048,vida:true},alta:{pr:MOB?1.5:2,sh:true,ms:MOB?2048:4096,vida:true}};let QV=true,QCUR='alta';
+const QUAL={baixa:{pr:1,sh:false,ms:1024,vida:false},media:{pr:1.5,sh:true,ms:2048,vida:true},alta:{pr:MOB?1.5:2,sh:true,ms:MOB?2048:4096,vida:true}};let QV=true,QCUR='alta',SEAS='primavera',SEASSEL='auto';
 function setQual(q,save){const Q=QUAL[q];if(!Q)return;QCUR=q;renderer.setPixelRatio(Math.min(devicePixelRatio,Q.pr));sun.castShadow=Q.sh;if(sun.shadow.mapSize.x!==Q.ms){sun.shadow.mapSize.set(Q.ms,Q.ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}QV=Q.vida;if(typeof smokeP!=='undefined'&&smokeP)smokeP.visible=QV;if(typeof resize==='function')resize();document.querySelectorAll('#qual button').forEach(b=>b.classList.toggle('on',b.dataset.q===q));if(save){try{localStorage.setItem('verden-qual',q)}catch(e){}}}
 let showRoads=true,azDeg=0,TOD=13,autoDay=false,NIGHT=0,curSettle='',MVV=null;
 const LIGHT_DIR=new THREE.Vector3(),SUN_DIR=new THREE.Vector3(),MOON_DIR=new THREE.Vector3();
@@ -391,7 +392,7 @@ const roadPaths=[];guard('estradas',()=>buildRoads(roadPaths));for(let i=0;i<N;i
 const tmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});terrainize(tmat);const terrain=new THREE.Mesh(geo,tmat);terrain.rotation.x=-Math.PI/2;terrain.castShadow=terrain.receiveShadow=true;scene.add(terrain);window._t=terrain;
 guard('agua',buildWater);guard('mar',buildSea);
 guard('cidades',buildPlaces);guard('natureza',buildNature);guard('florestas',buildForests);guard('ripario',buildRiparian);guard('misterios',buildMisc);guard('campos',buildFields);guard('especiais',buildSpecials);guard('ruinas',buildRuins);guard('ar',buildAir);guard('vida',buildVida);guard('montanhas',buildMountains);guard('vida',()=>buildLife(roadPaths));
-guard('instancias',()=>finalize());guard('luzes-init',buildNightLights);relief(rel);(function runAtlas(){if(window.AtlasInit)guard('atlas',AtlasInit);else setTimeout(runAtlas,30)})();
+guard('instancias',()=>finalize());guard('estacao',()=>setSeason(SEASSEL,false));guard('luzes-init',buildNightLights);relief(rel);(function runAtlas(){if(window.AtlasInit)guard('atlas',AtlasInit);else setTimeout(runAtlas,30)})();
 setProg(1,'Pronto');const ld=document.getElementById('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),500)});
 function fixMaariz(){const disc=(cx,cy,r,f)=>{for(let y=cy-r-1;y<=cy+r+1;y++)for(let x=cx-r-1;x<=cx+r+1;x++){const d=Math.hypot(x-cx,y-cy);if(d<=r)f(y*GW+x,d/r)}};
 disc(664,298,9,(i,t)=>{Cl[i]=8;Hn[i]=0;Dp[i]=.03+(1-t)*.05});
@@ -417,6 +418,7 @@ else{C.copy(pal[c]);if(c===3){const qq=.5+.5*Math.sin(ix*.07+Math.sin(iy*.05)*2)
 if(c===2){const fl=Dp[i]>.5?2:(Dp[i]>.3?1:0);if(fl===2)C.copy(sfC);else if(fl===1)C.copy(grayS);const q=Math.sin(ix*.31)*Math.sin(iy*.27)+Math.sin(ix*.11+iy*.13);if(q>(fl===2?.55:1.05))C.copy(fl===1?pondG:(fl===2?pondP:pondC))}
 const sl=nr.getZ(i);if(sl<.88&&c!==9&&c!==2)C.lerp(rockC,Math.min(.85,(.88-sl)*4.5));
 if(roadM[i]&&showRoads&&c!==5&&c!==6)C.lerp(roadC,.85)}
+if(SEAS!=='primavera'&&c!==8&&c!==9&&c!==3&&c!==7&&c!==6&&c!==5){if(SEAS==='inverno')C.lerp(snowC,c===2?.45:.82);else if(SEAS==='outono')C.lerp(SEAC.aut,.45);else C.lerp(SEAC.ver,.2)}
 const v=(.88+.18*(.5+.5*Math.sin(ix*.13)*Math.sin(iy*.17)*.6+(h2(ix,iy)-.5)*.5))*(.93+.14*Math.sin(ix*.031+Math.cos(iy*.023)*2));
 colA[i*3]=C.r*v;colA[i*3+1]=C.g*v;colA[i*3+2]=C.b*v}geo.attributes.color.needsUpdate=true}
 let bridgeIts=[];
@@ -536,7 +538,18 @@ function buildVida(){
   for(let i=0;i<7;i++){const b=new THREE.Mesh(bg,bm);b.frustumCulled=false;b.userData={cx:cx+(h2(i,cx*9)-.5)*.1,cz:cz+(h2(i,cz*9)-.5)*.1,r:.12+h2(i*3,cx*5)*.2,w:(.25+h2(i*7,cz*5)*.2)*(i%2?1:-1),ph:i*.9+h2(i,cx)*6,y:.14+h2(i*5,cz*3)*.1};scene.add(b);birdM.push(b)}}}
 function vidaRelief(){if(smokeP){const a=smokeP.geometry.attributes.position;smokeSrc.forEach((it,i)=>{const y=hAtW(it.x,it.z)+.03*it.s*(it.sy||1)*.95;for(let k=0;k<3;k++)a.setXYZ(i*3+k,it.x,y,it.z)});a.needsUpdate=true}
  flagM.forEach(g=>{g.position.set(g.userData.x,hAtW(g.userData.x,g.userData.z)+g.userData.yo,g.userData.z)})}
-function vidaTick(t){VIDAU.uTime.value=t;VIDAU.uNight.value=typeof NIGHT==='number'?NIGHT:0;const dia=(typeof NIGHT==='number'?NIGHT:0)<.6;
+const SEAC={aut:new THREE.Color(.42,.19,.05),ver:new THREE.Color(.5,.45,.08)},SEU={uTime:{value:0},uC:{value:new THREE.Vector3()},uCol:{value:new THREE.Color(1,1,1)},uSz:{value:1},uW:{value:1},uOn:{value:0},uLeaf:{value:0}};let seasonP=null;
+function buildSeasonFX(){const n=2200,g=new THREE.BufferGeometry(),sd=new Float32Array(n*3);for(let i=0;i<n*3;i++)sd[i]=Math.random();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aS',new THREE.BufferAttribute(sd,3));
+ const m=new THREE.ShaderMaterial({uniforms:SEU,transparent:true,depthWrite:false,vertexShader:'uniform float uTime,uSz,uW,uOn,uLeaf;uniform vec3 uC;attribute vec3 aS;varying float vA;void main(){float H=uW*.9,sp=(.12+aS.z*.12)*uW*(1.+uLeaf*.3);float y=mod(aS.y*H-uTime*sp,H);float sw=sin(uTime*(.6+aS.z)+aS.x*40.)*.06*uW*(1.+uLeaf*2.);vec3 p=vec3(uC.x+(aS.x-.5)*2.*uW+sw,uC.y+y,uC.z+(aS.z-.5)*2.*uW+cos(uTime*.5+aS.y*30.)*.05*uW);vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uSz*(1.+uLeaf*.8)*(28.+aS.x*14.)/max(-mv.z,.05)*.12;vA=uOn*smoothstep(0.,.12*H,y)*(1.-smoothstep(.85*H,H,y));}',
+ fragmentShader:'uniform vec3 uCol;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5||vA<.01)discard;gl_FragColor=vec4(uCol,vA*(1.-d*1.7));}'});
+ seasonP=new THREE.Points(g,m);seasonP.frustumCulled=false;seasonP.renderOrder=7;scene.add(seasonP)}
+function seasonNow(){if(SEASSEL&&SEASSEL!=='auto')return SEASSEL;const mo=new Date().getMonth()+1;return mo>=12||mo<=2?'verao':(mo<=5?'outono':(mo<=8?'inverno':'primavera'))}
+function setSeason(sel,save){SEASSEL=sel||'auto';const s=seasonNow(),ch=s!==SEAS;SEAS=s;document.querySelectorAll('#seas button').forEach(b=>b.classList.toggle('on',b.dataset.s===SEASSEL));
+ if(MVV){const c={primavera:[1,1,1],verao:[1.05,1.1,.78],outono:[1.7,.9,.35],inverno:[1.3,1.42,1.6]}[s];MVV.color.setRGB(c[0],c[1],c[2])}
+ if(!seasonP)buildSeasonFX();SEU.uLeaf.value=s==='outono'?1:0;SEU.uCol.value.set(s==='outono'?0xd9822b:0xffffff);SEU.uSz.value=s==='outono'?1:.8;
+ if(ch&&typeof paint==='function')paint();if(save){try{localStorage.setItem('verden-seas',SEASSEL)}catch(e){}}}
+function seasonTick(t){if(!seasonP)return;const on=(SEAS==='inverno'||SEAS==='outono');const d=cam.position.distanceTo(ctl.target),W=Math.min(3,Math.max(.35,d*.55));SEU.uTime.value=t;SEU.uW.value=W;SEU.uC.value.set(ctl.target.x,Math.max(hAtW(ctl.target.x,ctl.target.z),0),ctl.target.z);SEU.uOn.value=on&&d<7?Math.min(1,(7-d)/2):0;seasonP.visible=SEU.uOn.value>0}
+function vidaTick(t){try{seasonTick(t)}catch(e){}VIDAU.uTime.value=t;VIDAU.uNight.value=typeof NIGHT==='number'?NIGHT:0;const dia=(typeof NIGHT==='number'?NIGHT:0)<.6;
  if(smokeP)smokeP.visible=QV;birdM.forEach(b=>{b.visible=dia&&QV;if(!dia||!QV)return;const u=b.userData,a=t*u.w+u.ph,x=u.cx+Math.cos(a)*u.r,z=u.cz+Math.sin(a)*u.r;b.position.set(x,hAtW(x,z)+u.y+Math.sin(t*.8+u.ph)*.01,z);b.rotation.y=-a+(u.w>0?-Math.PI/2:Math.PI/2)})}
 const PALST=[[1.6,.5,.4],[.5,.8,1.6],[1.5,1.3,.4],[.5,1.4,.6]];
 function urban(X){const{cx,cz,S,T,c,H,near,pl}=X,R=S.uR||c.R,nw=c.nw||40,SH=ELF.filter(n=>/smithy|alchemist|bakkery|herbalist|tavern|weaving|winery/i.test(n)),co=coast(cx,cz);
@@ -765,6 +778,7 @@ function resize(){const w=innerWidth,h=innerHeight;GU.uPx.value=h/(2*Math.tan(20
 const $=id=>document.getElementById(id);let showN=true;
 $('rel').oninput=e=>{if(!window._t)return;const v=+e.target.value;clearTimeout(pend);pend=setTimeout(()=>relief(v),30)};$('sun').oninput=e=>setSun(+e.target.value);$('nm').onchange=e=>showN=e.target.checked;$('tod').oninput=e=>{TOD=+e.target.value;applyTime()};$('auto').onchange=e=>{autoDay=e.target.checked};$('bday').onclick=()=>{TOD=13;applyTime();$('tod').value=13};$('bnight').onclick=()=>{TOD=23.5;applyTime();$('tod').value=23.5};
 const home=(x,y,z)=>{goalT=goalP=null;cam.position.set(x,y,z);ctl.target.set(0,0,0);ctl.update()};
+document.querySelectorAll('#seas button').forEach(b=>b.onclick=()=>setSeason(b.dataset.s,true));{let ss=null;try{ss=localStorage.getItem('verden-seas')}catch(e){}if(ss&&!/^(auto|primavera|verao|outono|inverno)$/.test(ss))ss=null;SEASSEL=ss||'auto';SEAS=seasonNow();document.querySelectorAll('#seas button').forEach(b=>b.classList.toggle('on',b.dataset.s===SEASSEL))}
 document.querySelectorAll('#qual button').forEach(b=>b.onclick=()=>setQual(b.dataset.q,true));{let sq=null;try{sq=localStorage.getItem('verden-qual')}catch(e){}setQual(QUAL[sq]?sq:(MOB?'media':'alta'),false)}
 $('tilt').onclick=()=>home(0,5.6,6.6);$('top').onclick=()=>home(0,10,.001);
 $('rot').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent=ctl.autoRotate?'Parar giro':'Girar sozinho'};
@@ -1330,7 +1344,7 @@ function siteLink(){
  SITE.on=true;siteUI(false);
  const sv=store.save.bind(store);store.save=function(){sv();siteEnviar()};
  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
-  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='contexto'){SITE.ctx=m;AT.setClima(m.clima);if(selId&&BYID[selId])renderInfo(BYID[selId])}else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
+  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='contexto'){SITE.ctx=m;AT.setClima(m.clima);if(m.estacao&&window.setSeason){try{if(!localStorage.getItem('verden-seas'))setSeason(m.estacao,false)}catch(e){setSeason(m.estacao,false)}}if(selId&&BYID[selId])renderInfo(BYID[selId])}else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
  try{parent.postMessage({atlas:'pronto'},location.origin)}catch(e){}}
 window.AtlasInit=AT.init;
 })();

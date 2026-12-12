@@ -105,3 +105,10 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
     if (k === 'lista' || k === 'livro') { try { localStorage.setItem('verden_ficha_livro', k === 'livro' ? '1' : '0'); } catch (e) { } rotear(true); } else livroIr(+k); });
 document.addEventListener('keydown', ev => { if (!document.querySelector('#vista article.ficha.livro') || /INPUT|TEXTAREA|SELECT/.test((ev.target || {}).tagName || '') || document.getElementById('lb2') && !document.getElementById('lb2').hidden) return; if (ev.key === 'ArrowRight') livroIr(1); else if (ev.key === 'ArrowLeft') livroIr(-1); });
 (function () { const _p = pintar; pintar = function () { _p.apply(this, arguments); setTimeout(() => { try { livroMontar(); } catch (e) { } }, 90); }; })();
+
+/* ---------- Estação do ano (Atlas) ---------- */
+const ESTACOES = { auto: ['Automática', '🔄'], primavera: ['Primavera', '🌱'], verao: ['Verão', '☀️'], outono: ['Outono', '🍂'], inverno: ['Inverno', '❄️'] };
+Object.assign(ACOES_EDITOR, { async 'estacao-set'(el) { await API.salvarEstacao(el.dataset.e); toast('Estação de Verden: ' + ESTACOES[el.dataset.e][0] + '. O Atlas mostra a mudança na próxima abertura.'); await rotear(true); } });
+(function () {
+    const _v = vPainelMestre; vPainelMestre = async function () { const r = await _v.apply(this, arguments); if (!r || !r.html || !ehMestre()) return r; const atual = await API.estacao().catch(() => 'auto');
+        r.html += `<section class="papel pm-estacao" style="padding:14px;margin-top:16px"><h2>Estação do ano</h2><p class="dica">Muda a paisagem do Atlas (neve, folhas de outono, verde de primavera e verão) para todos os jogadores.</p><div class="barra-acoes">${Object.entries(ESTACOES).map(([k, c]) => `<button class="btn ${atual === k ? 'btn-primario' : ''}" data-acao="estacao-set" data-e="${k}" aria-pressed="${atual === k}">${c[1]} ${esc(c[0])}</button>`).join('')}</div></section>`; return r; }; })();
