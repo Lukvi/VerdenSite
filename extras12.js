@@ -197,11 +197,12 @@ async function _atlasContexto(f) {
     let achados = [], verbetes = {}, locaisWiki = [];
     try { const me = await API.botJogador(perfil(S.me.id)); achados = (me && me.privado && me.privado.colecao && me.privado.colecao.nomes) || []; } catch (e) { }
     try { const w = await carregarWiki(); w.idx.forEach((p, k) => { verbetes[k] = p.id; if (meta(p).categoria === 'local') locaisWiki.push({ nome: p.titulo, id: p.id }); }); } catch (e) { }
-    let cenas = []; try { cenas = (await API.cenasListar()).filter(c => c.publicada).map(c => ({ id: c.id, titulo: c.titulo || c.nome, sessao: c.sessao || '', locais: (c.ficha && c.ficha.locais) || [] })); } catch (e) { }
+    let cenas = []; try { cenas = (await API.cenasListar()).filter(c => c.publicada).map(c => ({ id: c.id, titulo: c.titulo || c.nome, sessao: c.sessao || '', locais: (c.ficha && c.ficha.locais) || [], data: c.inicio || '' })); } catch (e) { }
+    let missoes = []; try { missoes = (await API.posts()).filter(p => p.tipo === 'missao' && !p.rascunho && p.meta && p.meta.local && p.meta.status !== 'concluida').map(p => ({ id: p.id, titulo: p.titulo || 'Missão', local: p.meta.local, status: p.meta.status || 'aberta' })); } catch (e) { }
     let clima = 'nenhum'; try { clima = await API.clima(); } catch (e) { }
     let estacao = 'auto'; try { estacao = await API.estacao(); } catch (e) { }
     const catalogo = (typeof DESC_ITENS !== 'undefined' ? DESC_ITENS : []).map(i => ({ nome: i.nome, cat: i.cat, emoji: i.emoji, onde: i.onde, raro: !!i.raro }));
-    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, cenas, catalogo, clima, estacao }, location.origin); } catch (e) { }
+    try { f.contentWindow.postMessage({ atlas: 'contexto', achados, verbetes, locaisWiki, cenas, catalogo, clima, estacao, missoes }, location.origin); } catch (e) { }
 }
 let _atlasPoll = null;
 function _atlasFrame() { return document.getElementById('atlas-frame'); }
@@ -238,9 +239,75 @@ async function vAtlas(lugar) {
     return {
         ativo: 'atlas', html: `<div class="cab-vista"><div><h1>Atlas de Verden em 3D</h1><p>Arraste para girar, role para aproximar. ${ehMestre() ? 'Como Mestre, o que você marcar e revelar aparece para todos.' : 'Os controles ficam no painel do mapa.'}</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-acao="atlas-tela-cheia">⛶ Tela cheia</button></div></div>
-        <div class="atlas-quadro"><iframe id="atlas-frame" src="atlas.html${lugar && /^[\w-]{1,80}$/.test(lugar) ? '#lugar=' + lugar : ''}" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
+        <div class="atlas-quadro"><iframe id="atlas-frame" src="atlas.html${lugar && /^[\w-]{1,80}$/.test(lugar) ? '#lugar=' + lugar : (lugar && /^rota~[\w-]{1,60}~[\w-]{1,60}$/.test(lugar) ? '#rota=' + lugar.slice(5) : '')}" title="Atlas de Verden em 3D" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div>`
     };
 }
 Object.assign(ACOES_EDITOR, {
     async 'atlas-tela-cheia'() { const f = $('#atlas-frame'); if (f && f.requestFullscreen) { try { await f.requestFullscreen(); } catch (e) { toast('Seu navegador não liberou a tela cheia. Use “Abrir em outra aba”.', true); } } else toast('Seu navegador não tem tela cheia para o mapa. Gire o celular para o modo horizontal.', true); },
 });
+
+/* ---------- “Ver no mapa” nos verbetes e missões ---------- */
+const _slugMapa = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+(function () {
+    const _vp = vPost;
+    vPost = async function (id) {
+        const r = await _vp.apply(this, arguments);
+        try {
+            const p = S._post && S._post.post; if (!p || !r || !r.html) return r;
+            const alvo = p.tipo === 'missao' ? _slugMapa(p.meta && p.meta.local) : (p.tipo === 'verbete' ? _slugMapa(p.titulo) : '');
+            if (!alvo || !LUGARES_IDS.has(alvo)) return r;
+            const nome = (LUGARES_MAPA.find(x => x[1] === alvo) || [alvo])[0];
+            const botao = `<a class="btn" href="#/atlas/${alvo}">🗺️ Ver no mapa${p.tipo === 'missao' ? ' · ' + esc(nome) : ''}</a>`;
+            r.html = r.html.replace('<button class="btn" data-acao="copiar-link">Copiar link</button>', '<button class="btn" data-acao="copiar-link">Copiar link</button>' + botao);
+        } catch (e) { }
+        return r;
+    };
+})();
+
+/* ---------- Viagens (usa o cálculo de rota do Atlas) ---------- */
+async function vViagem() {
+    const op = LUGARES_MAPA.filter(x => !/^(mar-|rio-|lago-)/.test(x[1])).map(x => `<option value="${esc(x[0])}"></option>`).join('');
+    return {
+        ativo: 'viagem', html: `<div class="cab-vista"><div><h1>Viagens</h1><p>Escolha de onde e para onde. O Atlas traça o caminho pelo terreno real, com rios, florestas e montanhas, e mostra a distância e o tempo a pé, a cavalo e de carroça.</p></div></div>
+        <section class="papel" style="padding:16px;max-width:560px"><datalist id="lista-viagem">${op}</datalist>
+        <div class="campo"><label for="vg-de">De</label><input id="vg-de" list="lista-viagem" placeholder="Ex.: Veroogh" autocomplete="off"></div>
+        <div class="campo"><label for="vg-para">Para</label><input id="vg-para" list="lista-viagem" placeholder="Ex.: Flerin" autocomplete="off"></div>
+        <div class="barra-acoes"><button class="btn btn-primario" data-acao="viagem-ir">🧭 Traçar no Atlas</button></div>
+        <p class="dica">Dica: o botão “Enviar viagem” no Atlas é só do Mestre. Qualquer pessoa pode traçar rotas e ver os tempos.</p></section>`
+    };
+}
+Object.assign(ACOES_EDITOR, {
+    async 'viagem-ir'() {
+        const a = _slugMapa($('#vg-de').value), b = _slugMapa($('#vg-para').value);
+        if (!LUGARES_IDS.has(a) || !LUGARES_IDS.has(b)) { toast('Escolha dois lugares da lista.', true); return; }
+        if (a === b) { toast('Origem e destino são o mesmo lugar.', true); return; }
+        location.hash = '#/atlas/rota~' + a + '~' + b;
+    },
+});
+
+/* ---------- Cartão do Atlas na página inicial ---------- */
+const CAPITAIS_MAPA = [['Veroogh', 480, 170], ['Nagdaar', 275, 300], ['Jord', 468, 552], ['Flerin', 730, 405], ['Montainezz', 330, 150], ['Maariz', 952, 312]];
+(function () {
+    const _vm = vMural;
+    vMural = async function () {
+        const r = await _vm.apply(this, arguments);
+        try {
+            if (!r || !r.html) return r;
+            let clima = 'nenhum', est = 'auto', ce = [];
+            try { clima = await API.clima(); } catch (e) { }
+            try { est = await API.estacao(); } catch (e) { }
+            try { ce = (await API.cenasListar()).filter(c => c.publicada).sort((a, b) => String(b.inicio).localeCompare(String(a.inicio))).slice(0, 2); } catch (e) { }
+            if (est === 'auto') { const m = new Date().getMonth() + 1; est = m >= 12 || m <= 2 ? 'verao' : m <= 5 ? 'outono' : m <= 8 ? 'inverno' : 'primavera'; }
+            const C = (typeof CLIMAS !== 'undefined' && CLIMAS[clima]) || null, E = ESTACOES[est] || ESTACOES.primavera;
+            const pontos = CAPITAIS_MAPA.map(c => `<span style="position:absolute;left:${c[1] / 10}%;top:${c[2] / 7.5}%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:#ffd27a;border:2px solid #2b1c0e;box-shadow:0 0 6px rgba(255,210,122,.9)" title="${esc(c[0])}"></span>`).join('');
+            const cartao = `<a href="#/atlas" class="papel" style="display:block;margin:0 0 18px;padding:0;overflow:hidden;text-decoration:none;color:inherit" aria-label="Abrir o Atlas de Verden em 3D">
+                <div style="position:relative;aspect-ratio:4/3;max-height:240px;background:#1c4a6a url(mini-mapa.jpg) center/cover">${pontos}</div>
+                <div style="padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>Atlas de Verden</b>
+                <span class="tag">${E[1]} ${esc(E[0] === 'Automática' ? 'Estação' : E[0])}</span>${C && clima !== 'nenhum' ? `<span class="tag">${esc(C[1] || '')} ${esc(C[0] || clima)}</span>` : ''}
+                ${ce.map(c => `<span class="tag" title="Última sessão">📖 ${esc(c.titulo || c.nome || 'Sessão')}</span>`).join('')}
+                <span style="margin-left:auto" class="btn btn-peq">Abrir o mapa 3D</span></div></a>`;
+            r.html = cartao + r.html;
+        } catch (e) { }
+        return r;
+    };
+})();

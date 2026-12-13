@@ -262,6 +262,7 @@ function desenharEditor() {
                     <option value="mestre" ${p.visibilidade === 'mestre' ? 'selected' : ''}>Só o Mestre</option></select></div>
             </div>${para}
             ${p.tipo === 'missao' ? `<div class="campo"><label for="ed-st">Estado da missão</label><select id="ed-st" data-ed="status">${Object.entries(ESTADOS_MISSAO).map(([k, v]) => `<option value="${k}" ${(p.meta.status || 'aberta') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
+            ${p.tipo === 'missao' ? `<div class="campo"><label for="ed-loc">Local no mapa (opcional)</label><input id="ed-loc" type="text" list="lista-lugares-mapa" maxlength="60" data-ed="localmapa" value="${esc((p.meta && p.meta.local) || '')}" placeholder="Ex.: Veroogh. Aparece como marcador no Atlas."><datalist id="lista-lugares-mapa">${LUGARES_MAPA.map(x => `<option value="${esc(x[0])}"></option>`).join('')}</datalist></div>` : ''}
             ${metaEditorHtml(p)}
             ${ehMestre() ? `<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-ed="fixado" ${p.fixado ? 'checked' : ''}> Fixar no topo do Mural</label>` : ''}
         </div>
@@ -414,6 +415,7 @@ document.addEventListener('input', ev => {
             else if (k === 'tags') ED.tagsTxt = t.value;
             else if (k === 'visibilidade') { ED.post.visibilidade = t.value; if (ev.type === 'input' && t.tagName === 'SELECT') desenharEditor(); }
             else if (k === 'status') ED.post.meta.status = t.value;
+            else if (k === 'localmapa') ED.post.meta.local = t.value.trim().slice(0, 60);
             else if (k.startsWith('m-')) metaInput(t);
         } else if (t.dataset.opc != null && t.dataset.b) {
             const b = ED.post.blocos.find(x => x.id === t.dataset.b); if (b && b.opcoes[+t.dataset.opc]) b.opcoes[+t.dataset.opc].texto = t.value;

@@ -176,7 +176,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
  #drawer{border-radius:16px 16px 0 0;border-left:1px solid #8a6b3a}#info{border-radius:16px 16px 0 0}
  #atmoCard{padding:8px 24px}.brand{letter-spacing:.1em}
 }
-</style></head><body>
+#descToast{position:fixed;left:50%;top:62px;transform:translate(-50%,-16px);z-index:60;max-width:min(92vw,460px);padding:10px 16px;border-radius:12px;background:linear-gradient(180deg,#f3e3bd,#e6cf9b);color:#2b1c0e;border:1px solid #8a6a2c;box-shadow:0 0 0 3px rgba(242,214,150,.35),0 10px 30px rgba(0,0,0,.45);font-family:var(--disp);opacity:0;pointer-events:none;transition:opacity .5s,transform .5s;text-align:center;font-size:14px;line-height:1.4}
+#descToast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#descToast button{margin:8px 4px 0;padding:5px 12px;border-radius:8px;border:1px solid #8a6a2c;background:#fff4d6;color:#2b1c0e;cursor:pointer;font:inherit;font-size:13px}
+</style></head><body><div id="descToast" role="status"></div>
 <canvas id="c"></canvas><div id="load">Povoando o mundo…<br><small id="ltx">carregando modelos</small><div id="lbw"><i id="lbar"></i></div></div>
 <div id="err"></div>
 <div id="topbar">
@@ -194,6 +196,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 </details>
 <details class="sec" id="sec-camadas"><summary>Camadas</summary>
 <label class="ck"><input id="ly_veg" type="checkbox" checked>Vegetação</label>
+<label class="ck"><input id="ly_eventos" type="checkbox" checked>Missões e eventos recentes</label>
 <label class="ck"><input id="ly_relief" type="checkbox" checked>Relevo (montanhas e rochas)</label>
 <label class="ck"><input id="ly_hydro" type="checkbox" checked>Hidrografia (rios e lagos)</label>
 <label class="ck"><input id="ly_roads" type="checkbox" checked>Estradas e pontes</label>
@@ -1020,7 +1023,7 @@ function renderInfo(l){const c=CAT[l.cat]||CAT.especial,k=l.reino&&ATLAS_KINGS[l
 function wireInfo(){const b=$('info');
  b.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const l=BYID[selId];const act=a.dataset.a;
   if(act==='close')AT.deselect();else if(l&&act==='go')fly(l.x,l.z,FD[l.cat]||.6);else if(l&&act==='from'){$('tfrom').value=l.nome;openSec('sec-viagem')}else if(l&&act==='to'){$('tto').value=l.nome;openSec('sec-viagem')}
-  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'||act==='link'))AT.siteAcao(act,l);else if(act==='cena'&&/^[\w-]+$/.test(a.dataset.id||''))siteIr('#/diario/'+a.dataset.id)});
+  else if(l&&act==='delmk')delMarker(l.id);else if(l&&(act==='colecao'||act==='verbete'||act==='link'))AT.siteAcao(act,l);else if(act==='cena'&&/^[\w-]+$/.test(a.dataset.id||''))siteIr('#/diario/'+a.dataset.id);else if(act==='missao'&&/^[\w-]+$/.test(a.dataset.id||''))siteIr('#/post/'+a.dataset.id)});
  b.addEventListener('input',e=>{const t=e.target,l=BYID[selId];if(!l)return;
   if(t.dataset.f){rec(l.id)[t.dataset.f]=t.value;saveSoon()}
   else if(t.dataset.mk){const m=l.mk;if(!m)return;const f=t.dataset.mk;m[f]=f==='segredo'?t.checked:t.value;if(f==='nome'){l.nome=t.value;l.el.textContent=t.value||'Marcador';l.id=l.id}if(f==='desc')l.desc=t.value;if(f==='cor'&&l.pin)l.pin.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='cor'&&l.dwG)l.dwG.traverse(o=>{if(o.material)o.material.color.set(t.value)});if(f==='segredo')markerVis(l);saveSoon()}
@@ -1094,7 +1097,9 @@ function fogApply(){const d=fogTex.image.data;for(let i=0;i<fogMask.length;i++){
  if(window._far)window._far.material.color.copy(store.d.fog.on?DU.uFogCol.value:cL(0x0c5a82))}
 function fogSave(){let s='';for(let i=0;i<fogMask.length;i+=4096)s+=String.fromCharCode.apply(null,fogMask.subarray(i,i+4096));store.d.fog.mask=btoa(s);saveSoon()}
 const maskAt=(x,z)=>{const c=clamp(0,DWd-1,Math.floor((x/SWD+.5)*DWd)),r=clamp(0,DHd-1,Math.floor((z/SHT+.5)*DHd));return fogMask[r*DWd+c]};
-function fogLabels(){const on=store.d.fog.on&&!master;LOCS.forEach(l=>{l.fogHid=on&&l.cat!=='reino'&&maskAt(l.x,l.z)<90})}
+function fogLabels(){const on=store.d.fog.on&&!master;LOCS.forEach(l=>{l.fogHid=on&&l.cat!=='reino'&&maskAt(l.x,l.z)<90});
+ if(on&&window._fogReady){const vis=LOCS.filter(l=>!l.mk&&l.cat!=='reino'&&l.cat!=='bairro'&&!l.nosearch&&!l.fogHid).map(l=>l.id);let seen=null;try{seen=JSON.parse(localStorage.getItem('verden-fogseen')||'null')}catch(e){}
+  if(seen){const nw=vis.filter(id=>!seen.includes(id));if(nw.length&&AT.descoberta)setTimeout(()=>AT.descoberta(nw),900)}try{localStorage.setItem('verden-fogseen',JSON.stringify(vis))}catch(e){}}}
 AT.fogPaint=function(x,z,r,reveal){const cx=(x/SWD+.5)*DWd,cy=(z/SHT+.5)*DHd,rx=r/SWD*DWd,ry=r/SHT*DHd;
  for(let j=Math.max(0,Math.floor(cy-ry));j<=Math.min(DHd-1,Math.ceil(cy+ry));j++)for(let i=Math.max(0,Math.floor(cx-rx));i<=Math.min(DWd-1,Math.ceil(cx+rx));i++){const d=Math.hypot((i-cx)/rx,(j-cy)/ry);if(d>1)continue;const v=clamp(0,255,Math.round(255*Math.min(1,(1-d)*2.2)));const k=j*DWd+i;fogMask[k]=reveal?Math.max(fogMask[k],v):Math.min(fogMask[k],255-v)}
  fogApply();fogSave()};
@@ -1177,7 +1182,7 @@ function wireMaster(){$('master').onchange=e=>setMaster(e.target.checked);
  $('mClose').onclick=()=>{$('modal').hidden=true}}
 AT.importData=function(txt){const o=JSON.parse(txt);if(!o||typeof o!=='object'||!o.notes)throw new Error('formato');Object.keys(store.d).forEach(k=>{if(o[k]!==undefined)store.d[k]=o[k]});store.save();
  LOCS.filter(l=>l.mk).forEach(l=>{if(l.el)l.el.remove();if(l.dwG){scene.remove(l.dwG);l.dwG=null}if(l.pin){scene.remove(l.pin);const i=items.findIndex(it=>it.o===l.pin);if(i>=0)items.splice(i,1)}delete BYID[l.id]});LOCS=LOCS.filter(l=>!l.mk);store.d.markers.forEach(makeMarker);
- if(store.d.fog.mask){const s=atob(store.d.fog.mask);for(let i=0;i<fogMask.length&&i<s.length;i++)fogMask[i]=s.charCodeAt(i)}fogApply();$('fogOn').checked=!!store.d.fog.on;buildEraUI();applyEra();$('kmIn').value=store.d.km||'';if(selId&&BYID[selId])renderInfo(BYID[selId])};
+ if(store.d.fog.mask){const s=atob(store.d.fog.mask);for(let i=0;i<fogMask.length&&i<s.length;i++)fogMask[i]=s.charCodeAt(i)}fogApply();window._fogReady=true;fogLabels();$('fogOn').checked=!!store.d.fog.on;buildEraUI();applyEra();$('kmIn').value=store.d.km||'';if(selId&&BYID[selId])renderInfo(BYID[selId])};
 AT.exportData=dataOut;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 /* ---------- toques e cliques no mapa ---------- */
@@ -1197,7 +1202,7 @@ let hudN=0;
 function hud(){if(++hudN%5)return;const f=cam.getWorldDirection(v3),az=Math.atan2(f.x,-f.z);$('rose').style.transform='rotate('+(-az).toFixed(3)+'rad)';
  const d=cam.position.distanceTo(ctl.target),upp=2*d*Math.tan(cam.fov*Math.PI/360)/innerHeight;let L=.01;for(const n of[.01,.02,.05,.1,.2,.5,1,2,5,10])if(n/upp<=140)L=n;const km=parseFloat(store.d.km);
  $('sbar').style.width=Math.max(8,L/upp).toFixed(0)+'px';$('slabel').textContent=L+' u'+(km>0?' ≈ '+(L*km<10?(L*km).toFixed(1):Math.round(L*km))+' km':'')}
-AT.tick=function(dt,t){if(!AT.ready)return;ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
+AT.tick=function(dt,t){if(!AT.ready)return;AT.pinsTick(t);ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
 AT.onRelief=function(){if(selId&&BYID[selId])setRing(BYID[selId]);if(routeData){const r=routeData;drawRoute(r)}LOCS.forEach(l=>{if(l.pin)l.pin.position.y=hAtW(l.x,l.z)})};
 /* ---------- inicialização ---------- */
 AT.init=function(){store.load();buildLocs();
@@ -1213,6 +1218,7 @@ AT.init=function(){store.load();buildLocs();
  function step(){if(!on)return;const l=BYID[slug(ORD[i%ORD.length])];i++;if(!l){if(i<20)step();return}ctl.autoRotate=false;fly(l.x,l.z,.55);timer=setTimeout(()=>{if(!on)return;ctl.autoRotateSpeed=.9;ctl.autoRotate=true;timer=setTimeout(step,7500)},4500)}
  if(btn)btn.onclick=()=>{if(on)return stop();on=true;i=0;btn.textContent='Parar passeio';step()};
  cv.addEventListener('pointerdown',stop);addEventListener('keydown',e=>{if(e.key==='Escape')stop()});return{stop}})();
+$('ly_eventos').onchange=e=>{eventosOn=e.target.checked;QPINS.forEach(p=>p.g.visible=eventosOn);EVB.forEach(b=>b.m.visible=eventosOn)};
 [['ly_veg','veg'],['ly_relief','relief'],['ly_hydro','hydro'],['ly_roads','roads'],['ly_borders','borders'],['ly_settle','settle']].forEach(([id,n])=>{$(id).onchange=e=>AT.setLayer(n,e.target.checked)});
  const vd=$('vden');const d0=store.d.vden!=null?store.d.vden:(isMob()?.55:1);vd.value=d0;vd.oninput=()=>AT.setVegDensity(+vd.value);if(d0<1)AT.setVegDensity(d0);
  $('bhome').onclick=AT.home;$('bmenu').onclick=()=>$('drawer').classList.toggle('open');$('chipsAll').onclick=()=>setAllChips(true);$('chipsNone').onclick=()=>setAllChips(false);
@@ -1383,7 +1389,20 @@ const RECUR={rio:['Pesca'],lago:['Pesca'],mar:['Pesca'],ilha:['Pesca','Mineraç�
 function siteIr(hash){try{parent.postMessage({atlas:'ir',hash},location.origin)}catch(e){}}
 function recursosDe(l){const c=SITE.ctx;if(!c||!c.catalogo)return[];const ks=RECUR[l.cat];if(!ks)return[];
  return c.catalogo.filter(it=>(it.onde||[]).some(o=>ks.some(k=>o.indexOf(k)>=0)))}
+const DESCT=$('descToast');let descTm=0;
+AT.descoberta=function(ids){const ls=ids.map(i=>BYID[i]).filter(Boolean);if(!ls.length)return;const nomes=ls.slice(0,3).map(l=>esc(l.nome)).join(', ')+(ls.length>3?' e mais '+(ls.length-3):'');
+ DESCT.innerHTML='✨ <b>'+(ls.length>1?'Novos lugares descobertos':'Novo lugar descoberto')+'</b><br>'+nomes+'<br><button id="dtVer">Ver no mapa</button><button id="dtFechar">Fechar</button>';DESCT.classList.add('on');
+ $('dtVer').onclick=()=>{DESCT.classList.remove('on');AT.select(ls[0].id,true)};$('dtFechar').onclick=()=>DESCT.classList.remove('on');clearTimeout(descTm);descTm=setTimeout(()=>DESCT.classList.remove('on'),14000)};
+const QPINS=[],EVB=[];let eventosOn=true;
+AT.sitePins=function(){const c=SITE.ctx;if(!c)return;QPINS.forEach(p=>{scene.remove(p.g);const i=items.findIndex(it=>it.o===p.g);if(i>=0)items.splice(i,1)});QPINS.length=0;EVB.forEach(b=>scene.remove(b.m));EVB.length=0;
+ const por={};(c.missoes||[]).forEach(m=>{const l=BYID[slug(m.local)];if(l&&!l.fogHid)(por[l.id]=por[l.id]||[]).push(m)});
+ Object.keys(por).forEach(id=>{const l=BYID[id],g=pinMesh(0xffd24a);put(g,l.x,l.z);const y0=hAtW(l.x,l.z)+.04;g.position.y=y0;g.scale.setScalar(1.4);QPINS.push({g,y0,ph:Math.random()*6,l})});
+ const lim=Date.now()-7*864e5,ev={};(c.cenas||[]).forEach(s=>{const t=Date.parse(s.data||'');if(!(t>lim))return;(s.locais||[]).forEach(n=>{const l=BYID[slug(n)];if(l&&!l.fogHid)ev[l.id]=1})});
+ Object.keys(ev).forEach(id=>{const l=BYID[id],m=new THREE.Mesh(new THREE.CylinderGeometry(.004,.01,.22,8,1,true),new THREE.MeshBasicMaterial({color:0x7ad7ff,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide}));m.position.set(l.x,hAtW(l.x,l.z)+.11,l.z);scene.add(m);EVB.push({m,l})});
+ QPINS.forEach(p=>p.g.visible=eventosOn);EVB.forEach(b=>b.m.visible=eventosOn)};
+AT.pinsTick=function(t){QPINS.forEach(p=>{p.g.position.y=p.y0+Math.sin(t*2.2+p.ph)*.008;p.g.rotation.y=t*.9});EVB.forEach(b=>{b.m.material.opacity=.28+.16*Math.sin(t*2.4)})};
 function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';
+ const ms=(SITE.ctx.missoes||[]).filter(m=>slug(m.local)===l.id);if(ms.length)h+='<h3>Missões neste lugar</h3><div class="rec">'+ms.map(m=>'<a class="rc" href="#" data-a="missao" data-id="'+esc(m.id)+'">📜 '+esc(m.titulo)+'</a>').join('')+'</div>';
  const rs=recursosDe(l);
  if(rs.length){const ach=new Set(SITE.ctx.achados||[]),sabe=rs.filter(i=>ach.has(i.nome)||master),falta=rs.length-sabe.length;
   h+='<h3>Recursos da região</h3><div class="rec">'+sabe.map(i=>'<span class="rc'+(i.raro?' rr':'')+'" title="'+esc(i.cat+(i.raro?' (raro)':''))+'">'+esc(i.emoji)+' '+esc(i.nome)+(master&&!ach.has(i.nome)?' <i>(não descoberto)</i>':'')+'</span>').join('')+(falta>0?'<span class="rc ign">❔ '+falta+(falta>1?' ainda por descobrir':' ainda por descobrir')+'</span>':'')+'</div><div class="acts"><button data-a="colecao">Ver coleção de descobertas</button></div>'}
@@ -1400,7 +1419,7 @@ function conferir(){const c=SITE.ctx;if(!c){toast('Os dados do site ainda não c
  const semPonto=locais.filter(v=>!nomes.has(nw(v.nome))).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  modal('Conferência com a Enciclopédia','<p class="small">Compara o que existe no mapa com os verbetes da categoria Local.</p><h3>No mapa, sem verbete ('+semVerbete.length+')</h3><div class="rec">'+(semVerbete.map(l=>'<a class="rc" href="#" data-cf="p:'+esc(l.id)+'">'+esc(l.nome)+'</a>').join('')||'<span class="rc">Tudo coberto 🎉</span>')+'</div><h3>Verbetes de Local sem ponto no mapa ('+semPonto.length+')</h3><div class="rec">'+(semPonto.map(v=>'<a class="rc" href="#" data-cf="v:'+esc(v.id)+'">'+esc(v.nome)+'</a>').join('')||'<span class="rc">Nenhum</span>')+'</div><p class="small">Toque num nome para ir até ele (no mapa ou na Enciclopédia).</p>',()=>{
   $('mBody').querySelectorAll('[data-cf]').forEach(a=>a.onclick=e=>{e.preventDefault();const [t,id]=a.dataset.cf.split(':');if(t==='p'){$('modal').hidden=true;AT.select(id,true)}else siteIr('#/post/'+id)})})}
-function irLugar(){const m=/lugar=([\w-]+)/.exec(location.hash);if(m&&BYID[m[1]]&&!SITE.lugarFeito){SITE.lugarFeito=true;AT.select(m[1],true)}}
+function irLugar(){const r=/rota=([\w-]+)~([\w-]+)/.exec(location.hash);if(r&&BYID[r[1]]&&BYID[r[2]]&&!SITE.rotaFeita){SITE.rotaFeita=true;try{$('tfrom').value=BYID[r[1]].nome;$('tto').value=BYID[r[2]].nome;$('sec-viagem').open=true;setTimeout(()=>{try{$('tcalc').click()}catch(e){}},500)}catch(e){}return}const m=/lugar=([\w-]+)/.exec(location.hash);if(m&&BYID[m[1]]&&!SITE.lugarFeito){SITE.lugarFeito=true;AT.select(m[1],true)}}
 AT.captura=function(){try{renderer.render(scene,cam);const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const x=o.getContext('2d');x.drawImage(cv,0,0);try{x.drawImage(ATMO.cv,0,0,o.width,o.height)}catch(e){}
  const l=BYID[selId],tx='Atlas de Verden'+(l?' · '+eraName(l):''),f=Math.max(16,Math.round(o.height/38));x.font='bold '+f+'px Georgia,serif';const w=x.measureText(tx).width+f*1.4;x.fillStyle='rgba(24,16,8,.65)';x.fillRect(f*.6,o.height-f*2.4,w,f*1.7);x.fillStyle='#f3e2bd';x.fillText(tx,f*1.3,o.height-f*1.15);
  o.toBlob(b=>{if(!b){toast('Não consegui gerar a imagem.');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='atlas-verden.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Imagem salva.')})}catch(e){toast('Não consegui capturar a imagem neste navegador.')}};
@@ -1414,7 +1433,7 @@ function siteLink(){
  SITE.on=true;siteUI(false);
  const sv=store.save.bind(store);store.save=function(){sv();siteEnviar()};
  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;const m=e.data||{};
-  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='contexto'){SITE.ctx=m;AT.setClima(m.clima);if(m.estacao&&window.setSeason){try{if(!localStorage.getItem('verden-seas'))setSeason(m.estacao,false)}catch(e){setSeason(m.estacao,false)}}if(selId&&BYID[selId])renderInfo(BYID[selId])}else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
+  if(m.atlas==='dados')siteAplicar(m);else if(m.atlas==='contexto'){SITE.ctx=m;try{AT.sitePins()}catch(e){}AT.setClima(m.clima);if(m.estacao&&window.setSeason){try{if(!localStorage.getItem('verden-seas'))setSeason(m.estacao,false)}catch(e){setSeason(m.estacao,false)}}if(selId&&BYID[selId])renderInfo(BYID[selId])}else if(m.atlas==='salvo')toast(m.ok?'Salvo para todos os jogadores':'Não consegui salvar no site: '+(m.erro||'erro'))});
  try{parent.postMessage({atlas:'pronto'},location.origin)}catch(e){}}
 window.AtlasInit=AT.init;
 })();
