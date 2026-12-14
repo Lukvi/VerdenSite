@@ -437,7 +437,7 @@ if(c===8){C.copy(shalC).lerp(deepC,Math.min(1,Dp[i]*1.5));if(Dp[i]<.045)C.lerp(f
 else{C.copy(pal[c]);if(c===3){const qq=.5+.5*Math.sin(ix*.07+Math.sin(iy*.05)*2)*Math.cos(iy*.06+ix*.015),q2=h2(ix>>2,iy>>2);C.copy(sand1).lerp(sand2,qq).lerp(sand3,q2*.35);if(Math.sin(ix*.09)*Math.sin(iy*.07)+h2(ix>>1,iy>>1)*.5>1.05)C.lerp(rockG,.7)}if(c===0){const q=.5+.5*Math.sin(ix*.04)*Math.cos(iy*.05);C.lerp(tanC,q*.45);const ppx=(ix-OX)/(GWc-1)*(IW-1),ppy=(iy-OY)/(GHc-1)*(IH-1);if(((ppx-600)/58)**2+((ppy-315)/30)**2<1)C.lerp(soilC,.8)}if(c===5){C.copy(grayC).lerp(snowC,Math.min(1,.45+Hn[i]*1.4));const dn=.5+.5*Math.sin(ix*.09+Math.sin(iy*.05)*2.2)*Math.cos(iy*.07+ix*.02);C.lerp(ICEC,.28*dn*Math.max(0,1-Hn[i]*1.6))}
 if(c===2){const fl=Dp[i]>.5?2:(Dp[i]>.3?1:0);if(fl===2)C.copy(sfC);else if(fl===1)C.copy(grayS);const q=Math.sin(ix*.31)*Math.sin(iy*.27)+Math.sin(ix*.11+iy*.13);if(q>(fl===2?.55:1.05))C.copy(fl===1?pondG:(fl===2?pondP:pondC))}
 const sl=nr.getZ(i);if(sl<.88&&c!==9&&c!==2)C.lerp(rockC,Math.min(.85,(.88-sl)*4.5));
-if(roadM[i]&&showRoads&&c!==5&&c!==6)C.lerp(roadC,.85)}
+if(roadM[i]&&showRoads&&!(roadM[i]===2&&window._eraMont===false)&&c!==5&&c!==6)C.lerp(roadC,.85)}
 if(SEAS!=='primavera'&&c!==8&&c!==9&&c!==3&&c!==7&&c!==6&&c!==5){if(SEAS==='inverno')C.lerp(snowC,c===2?.45:.82);else if(SEAS==='outono')C.lerp(SEAC.aut,.45);else C.lerp(SEAC.ver,.2)}
 const v=(.88+.18*(.5+.5*Math.sin(ix*.13)*Math.sin(iy*.17)*.6+(h2(ix,iy)-.5)*.5))*(.93+.14*Math.sin(ix*.031+Math.cos(iy*.023)*2));
 colA[i*3]=C.r*v;colA[i*3+1]=C.g*v;colA[i*3+2]=C.b*v}geo.attributes.color.needsUpdate=true}
@@ -448,7 +448,7 @@ R.forEach(([a,b])=>{const A=by[a],Bp=by[b],x0=A[1]*(GWc-1)/(IW-1)+OX,y0=A[2]*(GH
 for(let s=0;s<=st;s++){const t=s/st,w=Math.sin(t*3.14159),cx=Math.round(x0+(x1-x0)*t+Math.sin(t*9+x0)*2.5*w),cy=Math.round(y0+(y1-y0)*t+Math.cos(t*7+y0)*2.5*w),c=Cl[cy*GW+cx];
 if(c===8)continue;path.push([gx(cx),gz(cy)]);
 if(c===9){if(s-lastB>12){lastB=s;bridgeIts.push({x:gx(cx),z:gz(cy),a:Math.atan2(y1-y0,x1-x0)})}continue}
-for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)roadM[(cy+dy)*GW+cx+dx]=1}
+const mz=(a==='Montainezz'||b==='Montainezz')?2:1;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const q=(cy+dy)*GW+cx+dx;if(mz===1||roadM[q]===0)roadM[q]=mz}}
 paths.push(path)})}
 let waterM,waterPos,waterIdx=[];
 function buildWater(){const idx=new Int32Array(FW*FH).fill(-1),pos=[],al=[],ind=[],A=(x,y)=>AL[(y*FW+x)*4]/255;
@@ -1156,7 +1156,7 @@ AT.route=function(a,b,mode){const A=BYID[slug(a)],B=BYID[slug(b)];if(!A||!B)retu
 /* ---------- eras ---------- */
 function eraExists(loc){if(!loc)return true;const o=eraOv(slug(loc));return !(o&&o.existe===false)}
 function applyEra(){LOCS.forEach(l=>{if(l.mk||l.cat==='reino')return;const o=eraOv(l.id);l.hidden=!!(o&&o.existe===false);if(l.el)l.el.textContent=eraName(l)});if(bordDone)guard('bordas-era',buildBorders);
- window._eraMont=eraExists('Montainezz');try{if(jardP)jardP.visible=window._eraMont;if(fireP)fireP.visible=window._eraMont}catch(e){}for(const n in REG)REG[n].forEach(it=>{it.hideEra=!eraExists(it.loc)});items.forEach(it=>{it.o.visible=LAYER.settle&&eraExists(it.loc)});placeAll();guard('luzes',updLights);
+ {const om=window._eraMont;window._eraMont=eraExists('Montainezz');if(om!==undefined&&om!==window._eraMont)try{paint()}catch(e){}}try{if(jardP)jardP.visible=window._eraMont;if(fireP)fireP.visible=window._eraMont}catch(e){}for(const n in REG)REG[n].forEach(it=>{it.hideEra=!eraExists(it.loc)});items.forEach(it=>{it.o.visible=LAYER.settle&&eraExists(it.loc)});placeAll();guard('luzes',updLights);
  const e=store.d.eras.find(x=>x.id===era)||store.d.eras[0],has=store.d.eraOv[era]&&Object.keys(store.d.eraOv[era]).length;
  $('eraNote').innerHTML=era==='atual'?'<p class="small">Pós Grande Alvorecer: é o estado canônico do mapa.</p>':(has?'<p class="small">Esta era tem alterações registradas pelo mestre.</p>':'<p class="note">Período sem dados registrados. No Modo Mestre, abra uma localidade para definir se ela existia, seu nome e sua descrição nesta era.</p>');
  $('eraDesc').value=e.descricao||'';if(selId&&BYID[selId])renderInfo(BYID[selId]);if(AT.updDL)AT.updDL()}
