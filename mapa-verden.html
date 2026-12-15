@@ -476,7 +476,7 @@ if(c===8){C.copy(shalC).lerp(deepC,Math.min(1,Dp[i]*1.5));if(Dp[i]<.045)C.lerp(f
 else{C.copy(pal[c]);if(c===3){const qq=.5+.5*Math.sin(ix*.07+Math.sin(iy*.05)*2)*Math.cos(iy*.06+ix*.015),q2=h2(ix>>2,iy>>2);C.copy(sand1).lerp(sand2,qq).lerp(sand3,q2*.35);if(Math.sin(ix*.09)*Math.sin(iy*.07)+h2(ix>>1,iy>>1)*.5>1.05)C.lerp(rockG,.7)}if(c===0){const q=.5+.5*Math.sin(ix*.04)*Math.cos(iy*.05);C.lerp(tanC,q*.45);const ppx=(ix-OX)/(GWc-1)*(IW-1),ppy=(iy-OY)/(GHc-1)*(IH-1);if(((ppx-600)/58)**2+((ppy-315)/30)**2<1)C.lerp(soilC,.8)}if(c===5){C.copy(grayC).lerp(snowC,Math.min(1,.45+Hn[i]*1.4));const dn=.5+.5*Math.sin(ix*.09+Math.sin(iy*.05)*2.2)*Math.cos(iy*.07+ix*.02);C.lerp(ICEC,.28*dn*Math.max(0,1-Hn[i]*1.6))}
 if(c===2){const fl=Dp[i]>.5?2:(Dp[i]>.3?1:0);if(fl===2)C.copy(sfC);else if(fl===1)C.copy(grayS);const q=Math.sin(ix*.31)*Math.sin(iy*.27)+Math.sin(ix*.11+iy*.13);if(q>(fl===2?.55:1.05))C.copy(fl===1?pondG:(fl===2?pondP:pondC))}
 const sl=nr.getZ(i);if(sl<.88&&c!==9&&c!==2)C.lerp(rockC,Math.min(.85,(.88-sl)*4.5));
-if(roadM[i]&&showRoads&&!(roadM[i]===2&&window._eraMont===false)&&c!==5&&c!==6)C.lerp(roadC,.85)}
+if(roadM[i]&&showRoads&&!(roadM[i]===2&&window._eraMont===false)&&c!==5&&c!==6){C.lerp(roadC,.85);const q=((Math.imul(i,2654435761)>>>0)/4294967296),ix2=i%GW,iy2=(i/GW)|0;C.multiplyScalar(.88+.2*q+.05*Math.sin(ix2*.9+iy2*.7))}}
 if(SEAS!=='primavera'&&c!==8&&c!==9&&c!==3&&c!==7&&c!==6&&c!==5){if(SEAS==='inverno')C.lerp(snowC,c===2?.45:.82);else if(SEAS==='outono')C.lerp(SEAC.aut,.45);else C.lerp(SEAC.ver,.2)}
 const v=(.88+.18*(.5+.5*Math.sin(ix*.13)*Math.sin(iy*.17)*.6+(h2(ix,iy)-.5)*.5))*(.93+.14*Math.sin(ix*.031+Math.cos(iy*.023)*2));
 colA[i*3]=C.r*v;colA[i*3+1]=C.g*v;colA[i*3+2]=C.b*v}geo.attributes.color.needsUpdate=true}
