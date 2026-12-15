@@ -264,6 +264,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <div class="row"><button id="fogAll" type="button">Revelar tudo</button><button id="fogNone" type="button">Ocultar tudo</button><button id="fogSel" type="button">Revelar ao redor da ficha</button></div>
 <div class="row"><button id="tbrush" type="button">Pincel</button><select id="bmode"><option value="reveal">Revelar</option><option value="hide">Ocultar</option></select></div>
 <label>Raio do pincel<input id="brad" type="range" min="0.1" max="1" step="0.05" value="0.35"></label>
+<h4>Eventos do mundo</h4>
+<p class="small">Um evento aparece no mapa como efeito no lugar escolhido e o bot avisa no Discord.</p>
+<div class="row"><select id="evTipo"><option value="festival">🎉 Festival</option><option value="colheita">🌾 Colheita farta</option><option value="praga">☠️ Praga</option><option value="guerra">⚔️ Guerra</option><option value="tempestade">⛈️ Tempestade</option></select></div>
+<input id="evLocal" list="evLista" placeholder="Lugar (ex.: Jord)" autocomplete="off"><datalist id="evLista"></datalist>
+<input id="evTit" maxlength="80" placeholder="Título do evento">
+<textarea id="evTxt" rows="2" maxlength="400" placeholder="O que está acontecendo (os jogadores veem isto)"></textarea>
+<div class="row"><select id="evDur"><option value="6">Dura 6 h</option><option value="24" selected>Dura 24 h</option><option value="72">Dura 3 dias</option><option value="168">Dura 7 dias</option><option value="0">Até eu encerrar</option></select><button id="evAdd" type="button">Criar evento</button></div>
+<div id="evList" class="small"></div>
 <h4>Escala e velocidades</h4>
 <label>Quilômetros por unidade do atlas<input id="kmIn" type="number" min="0" step="any" placeholder="não definida"></label>
 <div class="grid2"><label>A pé (km/h)<input id="sp_pe" type="number" min="0.1" step="any"></label><label>Cavalo (km/h)<input id="sp_cavalo" type="number" min="0.1" step="any"></label><label>Carroça (km/h)<input id="sp_carroca" type="number" min="0.1" step="any"></label><label>Barco (km/h)<input id="sp_barco" type="number" min="0.1" step="any"></label></div>
@@ -974,7 +982,7 @@ ATLAS_CATS.push({id:'marcador',nome:'Marcadores',cor:'#ff9d9d'});
 const CAT=Object.fromEntries(ATLAS_CATS.map(c=>[c.id,c]));
 const SING={cidade:'Cidade',vilarejo:'Vilarejo',regiao:'Região',mar:'Mar',ilha:'Ilha',floresta:'Floresta',pantano:'Pântano',campo:'Campos',rio:'Rio',lago:'Lago',montanha:'Montanha',caverna:'Caverna',especial:'Local especial',marcador:'Marcador do mestre'};
 /* ---------- armazenamento ---------- */
-const store=AT.store={key:'verden.atlas.v1',d:{notes:{},markers:[],fog:{on:false,mask:null},eras:[{id:'atual',nome:'Pós Grande Alvorecer',descricao:'O mundo como é hoje, depois do Grande Alvorecer.'}],eraOv:{},km:'',speeds:{pe:4,cavalo:8,carroca:6,barco:10},vden:null},
+const store=AT.store={key:'verden.atlas.v1',d:{notes:{},markers:[],fog:{on:false,mask:null},eras:[{id:'atual',nome:'Pós Grande Alvorecer',descricao:'O mundo como é hoje, depois do Grande Alvorecer.'}],eraOv:{},eventos:[],km:'',speeds:{pe:4,cavalo:8,carroca:6,barco:10},vden:null},
  load(){try{const j=localStorage.getItem(this.key);if(j){const o=JSON.parse(j);Object.keys(this.d).forEach(k=>{if(o[k]!==undefined)this.d[k]=o[k]})}}catch(e){}},
  save(){try{localStorage.setItem(this.key,JSON.stringify(this.d))}catch(e){}}};
 let saveT=null;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(()=>store.save(),350)};
@@ -1234,7 +1242,7 @@ let hudN=0;
 function hud(){if(++hudN%5)return;const f=cam.getWorldDirection(v3),az=Math.atan2(f.x,-f.z);$('rose').style.transform='rotate('+(-az).toFixed(3)+'rad)';
  const d=cam.position.distanceTo(ctl.target),upp=2*d*Math.tan(cam.fov*Math.PI/360)/innerHeight;let L=.01;for(const n of[.01,.02,.05,.1,.2,.5,1,2,5,10])if(n/upp<=140)L=n;const km=parseFloat(store.d.km);
  $('sbar').style.width=Math.max(8,L/upp).toFixed(0)+'px';$('slabel').textContent=L+' u'+(km>0?' ≈ '+(L*km<10?(L*km).toFixed(1):Math.round(L*km))+' km':'')}
-AT.tick=function(dt,t){if(!AT.ready)return;AT.pinsTick(t);ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
+AT.tick=function(dt,t){if(!AT.ready)return;AT.pinsTick(t);try{AT.evTick(t)}catch(e){}ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
 AT.onRelief=function(){if(selId&&BYID[selId])setRing(BYID[selId]);if(routeData){const r=routeData;drawRoute(r)}LOCS.forEach(l=>{if(l.pin)l.pin.position.y=hAtW(l.x,l.z)})};
 /* ---------- inicialização ---------- */
 AT.init=function(){store.load();buildLocs();
@@ -1432,8 +1440,37 @@ AT.sitePins=function(){const c=SITE.ctx;if(!c)return;QPINS.forEach(p=>{scene.rem
  const lim=Date.now()-7*864e5,ev={};(c.cenas||[]).forEach(s=>{const t=Date.parse(s.data||'');if(!(t>lim))return;(s.locais||[]).forEach(n=>{const l=BYID[slug(n)];if(l&&!l.fogHid)ev[l.id]=1})});
  Object.keys(ev).forEach(id=>{const l=BYID[id],m=new THREE.Mesh(new THREE.CylinderGeometry(.004,.01,.22,8,1,true),new THREE.MeshBasicMaterial({color:0x7ad7ff,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide}));m.position.set(l.x,hAtW(l.x,l.z)+.11,l.z);scene.add(m);EVB.push({m,l})});
  QPINS.forEach(p=>p.g.visible=eventosOn);EVB.forEach(b=>b.m.visible=eventosOn)};
+/* ---------- eventos do mundo ---------- */
+const EVTIPOS={festival:{n:'Festival',e:'🎉',c:0xffc857},colheita:{n:'Colheita farta',e:'🌾',c:0xe3c35a},praga:{n:'Praga',e:'☠️',c:0x7bc043},guerra:{n:'Guerra',e:'⚔️',c:0xd9534f},tempestade:{n:'Tempestade',e:'⛈️',c:0x7f93bd}};
+const EVFX=[];let EVSIG='';let EVDOT=null;function evDot(){if(EVDOT)return EVDOT;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.55,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return EVDOT=new THREE.CanvasTexture(c)}
+function evAtivos(){const t=Date.now();return(store.d.eventos||[]).filter(e=>!e.encerrado&&(!e.fim||e.fim>t))}
+function evEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function evInfo(l){const a=evAtivos().filter(e=>e.local===l.id);if(!a.length)return'';return'<div class="ev-info">'+a.map(e=>{const T=EVTIPOS[e.tipo]||EVTIPOS.festival;return'<p><b>'+T.e+' '+evEsc(e.titulo||T.n)+'</b><br>'+evEsc(e.texto||'')+'</p>'}).join('')+'</div>'}
+function evLista(){const dl=$('evLista');if(dl&&!dl.children.length)dl.innerHTML=LOCS.filter(l=>!l.mk&&['cidade','vilarejo','regiao','floresta','pantano','campo','ilha','montanha','caverna','especial'].includes(l.cat)).map(l=>'<option value="'+evEsc(l.nome)+'"></option>').join('')}
+function evRender(){evLista();const b=$('evList');if(!b)return;const a=evAtivos();b.innerHTML=a.length?a.map(e=>{const T=EVTIPOS[e.tipo]||EVTIPOS.festival;return'<div class="row" style="justify-content:space-between"><span>'+T.e+' <b>'+evEsc(e.titulo||T.n)+'</b> em '+evEsc(e.nome||e.local)+(e.fim?' · até '+new Date(e.fim).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+'</span><button type="button" data-evend="'+evEsc(e.id)+'">Encerrar</button></div>'}).join(''):'Nenhum evento ativo.'}
+AT.eventos=function(){EVFX.forEach(f=>{scene.remove(f.g);f.g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});EVFX.length=0;if(!LOCS.length)return;
+ evAtivos().forEach(ev=>{const l=BYID[ev.local];if(!l||l.hidden||l.fogHid)return;const T=EVTIPOS[ev.tipo]||EVTIPOS.festival;const g=new THREE.Group();g.position.set(l.x,hAtW(l.x,l.z),l.z);
+  const N=140,pos=new Float32Array(N*3),col=new Float32Array(N*3),sd=[],cc=new THREE.Color(T.c),pal=[0xff5d8f,0xffc857,0x5bc0de,0x9be564,0xb388ff];
+  for(let i=0;i<N;i++){sd.push([rnd()*6.283,.02+rnd()*.12,rnd(),.6+rnd()*.8]);const c=(ev.tipo==='festival'?new THREE.Color(pal[i%5]):cc.clone()).multiplyScalar(.85);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const add_=ev.tipo==='festival'||ev.tipo==='colheita';
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:ev.tipo==='guerra'?.045:.03,vertexColors:true,map:evDot(),alphaTest:.05,transparent:true,opacity:.95,depthWrite:false,blending:THREE.NormalBlending,sizeAttenuation:true}));pts.frustumCulled=false;g.add(pts);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.05,.6,12,1,true),new THREE.MeshBasicMaterial({color:T.c,transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));beam.position.y=.3;g.add(beam);
+  const sp=[];if(window._cloudTex&&(ev.tipo==='guerra'||ev.tipo==='praga'||ev.tipo==='tempestade')){const sc=ev.tipo==='guerra'?0x3a3030:ev.tipo==='praga'?0x7ea35a:0x4a5568;for(let k=0;k<4;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:window._cloudTex,color:sc,transparent:true,opacity:.55,depthWrite:false}));s.scale.set(.22,.12,1);s.position.set((rnd()-.5)*.1,.1+k*.06,(rnd()-.5)*.1);g.add(s);sp.push(s)}}
+  scene.add(g);EVFX.push({g,pts,sd,ev,N,sp,beam})})};
+AT.evTick=function(t){const sig=evAtivos().map(e=>e.id).join();if(sig!==EVSIG&&LOCS.length){EVSIG=sig;AT.eventos();evRender()}
+ EVFX.forEach(f=>{const p=f.pts.geometry.attributes.position,tp=f.ev.tipo;for(let i=0;i<f.N;i++){const s=f.sd[i];let x,y,z;
+  if(tp==='festival'||tp==='colheita'){const u=(s[2]+t*.08*s[3])%1,a=s[0]+t*.6*s[3];y=.01+u*.3;x=Math.cos(a)*s[1]*(1-u*.3);z=Math.sin(a)*s[1]*(1-u*.3)}
+  else if(tp==='guerra'){const u=(s[2]+t*.1*s[3])%1;y=.01+u*.26;x=Math.cos(s[0])*s[1]*.5+Math.sin(t+s[0])*.01*u;z=Math.sin(s[0])*s[1]*.5}
+  else if(tp==='praga'){const a=s[0]+t*.25*s[3];y=.005+((s[2]+t*.03)%1)*.07;x=Math.cos(a)*s[1]*1.3;z=Math.sin(a)*s[1]*1.3}
+  else{const u=(s[2]+t*.9*s[3])%1;y=.28-u*.28;x=Math.cos(s[0])*s[1]*1.4;z=Math.sin(s[0])*s[1]*1.4}
+  p.setXYZ(i,x,y,z)}p.needsUpdate=true;f.beam.material.opacity=.32+.12*Math.sin(t*2);f.sp.forEach((s,k)=>{s.position.x+=Math.sin(t*.3+k)*.00015})})};
+$('evAdd').onclick=()=>{const nome=$('evLocal').value.trim().toLowerCase(),l=LOCS.find(x=>!x.mk&&x.nome.toLowerCase()===nome);if(!l){toast&&toast('Escolha um lugar da lista.');return}
+ const d=+$('evDur').value,tipo=$('evTipo').value,T=EVTIPOS[tipo];const ev={id:'ev'+Date.now().toString(36),tipo,local:l.id,nome:l.nome,titulo:$('evTit').value.trim().slice(0,80)||T.n,texto:$('evTxt').value.trim().slice(0,400),inicio:Date.now(),fim:d?Date.now()+d*3600000:0};
+ (store.d.eventos=store.d.eventos||[]).push(ev);store.d.eventos=store.d.eventos.filter(e=>Date.now()-(e.fim||e.inicio)<30*864e5);store.save();$('evTit').value='';$('evTxt').value='';EVSIG='';evRender()};
+$('evList').onclick=e=>{const b=e.target.closest('[data-evend]');if(!b)return;const ev=(store.d.eventos||[]).find(x=>x.id===b.dataset.evend);if(ev){ev.encerrado=Date.now();store.save();EVSIG='';evRender()}};
 AT.pinsTick=function(t){QPINS.forEach(p=>{p.g.position.y=p.y0+Math.sin(t*2.2+p.ph)*.008;p.g.rotation.y=t*.9});EVB.forEach(b=>{b.m.material.opacity=.28+.16*Math.sin(t*2.4)})};
-function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';
+function siteInfoExtra(l){if(!SITE.on||!SITE.ctx||l.mk)return'';let h='';h+=evInfo(l);
  const ms=(SITE.ctx.missoes||[]).filter(m=>slug(m.local)===l.id);if(ms.length)h+='<h3>Missões neste lugar</h3><div class="rec">'+ms.map(m=>'<a class="rc" href="#" data-a="missao" data-id="'+esc(m.id)+'">📜 '+esc(m.titulo)+'</a>').join('')+'</div>';
  const rs=recursosDe(l);
  if(rs.length){const ach=new Set(SITE.ctx.achados||[]),sabe=rs.filter(i=>ach.has(i.nome)||master),falta=rs.length-sabe.length;
