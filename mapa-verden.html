@@ -885,6 +885,7 @@ $('tilt').onclick=()=>home(0,5.6,6.6);$('top').onclick=()=>home(0,10,.001);
 $('rot').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent=ctl.autoRotate?'Parar giro':'Girar sozinho'};
 const v=new THREE.Vector3(),clk=new THREE.Clock();let fr=0,last=0;
 (function loop(){requestAnimationFrame(loop);const t=clk.getElapsedTime(),dt=Math.min(.1,t-last);last=t;
+{const G=window._fpsG||(window._fpsG={n:0,t0:t,bad:0});if(document.hidden){G.n=0;G.t0=t}else{G.n++;if(t-G.t0>=3){const fps=G.n/(t-G.t0);G.n=0;G.t0=t;if(fps<20){if(++G.bad>=2&&QCUR!=='baixa'){setQual(QCUR==='alta'?'media':'baixa',false);G.bad=0}}else G.bad=0}}}
 if(goalT){ctl.target.lerp(goalT,.07);cam.position.lerp(goalP,.07);if(cam.position.distanceTo(goalP)<.01)goalT=goalP=null}
 if(autoDay){TOD=(TOD+dt*.3)%24;applyTime();const sl=document.getElementById('tod');if(sl)sl.value=TOD}
 skyU.uTime.value=t;WU.uTime.value=t;VU.uTime.value=t;GU.uTime.value=t;sky.position.copy(cam.position);
