@@ -285,6 +285,34 @@ Object.assign(ACOES_EDITOR, {
     },
 });
 
+/* ---------- Jornada dos personagens ---------- */
+async function vJornada(b) {
+    let lista = []; try { lista = (await API.cenasListar()).filter(c => c.publicada || ehMestre()); } catch (e) { }
+    lista.sort((x, y) => String(x.inicio).localeCompare(String(y.inicio)));
+    const pessoas = new Map();
+    lista.forEach(c => ((c.ficha && c.ficha.participantes) || []).forEach(n => { const k = String(n).trim(); if (k) pessoas.set(k, (pessoas.get(k) || 0) + 1); }));
+    const achar = t => { const s = _slugMapa(t); const x = LUGARES_MAPA.find(y => y[1] === s) || LUGARES_MAPA.find(y => s && (s.includes(y[1]) && y[1].length > 3)); return x || null; };
+    if (!b) {
+        const cards = [...pessoas.entries()].sort((x, y) => y[1] - x[1]).map(([n, q]) => `<a class="btn" style="margin:4px" href="#/jornada/${encodeURIComponent(n)}">${esc(n)} <small>(${q} cena${q > 1 ? 's' : ''})</small></a>`).join('');
+        return { ativo: 'jornada', html: `<div class="cab-vista"><div><h1>Jornadas</h1><p>O caminho de cada personagem pela campanha, cena a cena, com os lugares no Atlas.</p></div></div><section class="papel" style="padding:16px">${cards || vazio('Nenhuma cena com participantes ainda', 'As jornadas aparecem quando houver cenas publicadas.')}</section>` };
+    }
+    const nome = decodeURIComponent(b), minhas = lista.filter(c => ((c.ficha && c.ficha.participantes) || []).some(n => String(n).trim() === nome));
+    let ant = null; const passos = [];
+    const itens = minhas.map(c => {
+        const locs = ((c.ficha && c.ficha.locais) || []).map(t => ({ t, m: achar(t) }));
+        const mapas = locs.filter(x => x.m);
+        const prim = mapas.length ? mapas[0].m[1] : null;
+        let rota = '';
+        if (ant && prim && ant !== prim) rota = `<a class="btn" href="#/atlas/rota~${esc(ant)}~${esc(prim)}">🧭 Caminho até aqui</a>`;
+        if (mapas.length) ant = mapas[mapas.length - 1].m[1];
+        if (prim) passos.push(prim);
+        const chips = locs.map(x => x.m ? `<a class="etq" href="#/atlas/${esc(x.m[1])}">📍 ${esc(x.m[0])}</a>` : `<span class="etq">${esc(x.t)}</span>`).join('');
+        return `<li style="margin:0 0 14px"><div><strong><a href="#/diario/${esc(c.id)}">${esc(c.titulo || c.nome || 'Cena')}</a></strong> <small>${esc(String(c.inicio || '').slice(0, 10))}${c.sessao ? ' · ' + esc(c.sessao) : ''}</small></div>${c.resumo ? `<p>${esc(String(c.resumo).slice(0, 220))}${String(c.resumo).length > 220 ? '…' : ''}</p>` : ''}<div class="chips-l">${chips}</div>${rota}</li>`;
+    }).join('');
+    const uni = [...new Set(passos)];
+    return { ativo: 'jornada', html: `<div class="cab-vista"><div><h1>Jornada de ${esc(nome)}</h1><p>${minhas.length} cena${minhas.length === 1 ? '' : 's'}${uni.length ? ' · ' + uni.length + ' lugar' + (uni.length === 1 ? '' : 'es') + ' no mapa' : ''}</p></div></div><section class="papel" style="padding:16px"><ol style="padding-left:18px">${itens || '<li>Sem cenas.</li>'}</ol><p><a class="btn" href="#/jornada">← Todos os personagens</a></p></section>` };
+}
+
 /* ---------- Eras de Verden ---------- */
 async function vEras() {
     const OC = ['Montainezz', 'Templo Yak', 'Academia do Norte', 'Bairro dos Templos', 'Pousadas e Tendas', 'Ruas de Pedra', 'Terraço Nevado', 'Casa da Paz', 'Jardim Místico'].map(_slugMapa);
