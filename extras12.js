@@ -285,6 +285,31 @@ Object.assign(ACOES_EDITOR, {
     },
 });
 
+/* ---------- Eras de Verden ---------- */
+async function vEras() {
+    const OC = ['Montainezz', 'Templo Yak', 'Academia do Norte', 'Bairro dos Templos', 'Pousadas e Tendas', 'Ruas de Pedra', 'Terraço Nevado', 'Casa da Paz', 'Jardim Místico'].map(_slugMapa);
+    let ocultos = new Set(OC), extra = [], descA = 'O mundo antes do Grande Alvorecer.', descP = 'O mundo como é hoje, depois do Grande Alvorecer.';
+    try {
+        const r = await API.mapaCarregar(false), d = r && r.dados;
+        if (d) {
+            const ov = (d.eraOv && d.eraOv.antes) || {};
+            Object.keys(ov).forEach(id => { if (ov[id] && ov[id].existe === false) ocultos.add(id); else if (ov[id] && ov[id].existe !== false) ocultos.delete(id) });
+            (d.eras || []).forEach(e => { if (e.id === 'antes' && e.descricao) descA = e.descricao; if (e.id === 'atual' && e.descricao) descP = e.descricao; });
+        }
+    } catch (e) { }
+    LUGARES_MAPA.forEach(x => { if (/^montainezz|^bairro-montainezz/.test(x[1])) ocultos.add(x[1]); });
+    const nome = id => (LUGARES_MAPA.find(x => x[1] === id) || [id])[0];
+    const lista = [...ocultos].filter(id => LUGARES_MAPA.some(x => x[1] === id)).sort((a, b) => nome(a).localeCompare(nome(b)));
+    const linhas = lista.map(id => `<li><a href="#/atlas/${esc(id)}">${esc(nome(id))}</a></li>`).join('');
+    return {
+        ativo: 'eras', html: `<div class="cab-vista"><div><h1>Eras de Verden</h1><p>O Atlas 3D mostra o mundo em dois momentos. Use o seletor de era no canto do mapa para alternar.</p></div></div>
+        <section class="papel" style="padding:16px;margin-bottom:12px"><h2>Antes do Grande Alvorecer</h2><p>${esc(descA)}</p>
+        <p><strong>Ainda não existiam (${lista.length}):</strong></p><ul>${linhas || '<li>Nenhum lugar marcado.</li>'}</ul></section>
+        <section class="papel" style="padding:16px"><h2>Pós Grande Alvorecer</h2><p>${esc(descP)}</p><p>Todos os lugares do mapa existem nesta era.</p>
+        <div class="barra-acoes"><a class="btn btn-primario" href="#/atlas">🗺️ Abrir o Atlas</a></div></section>`
+    };
+}
+
 /* ---------- Cartão do Atlas na página inicial ---------- */
 const CAPITAIS_MAPA = [['Veroogh', 480, 170], ['Nagdaar', 275, 300], ['Jord', 468, 552], ['Flerin', 730, 405], ['Montainezz', 330, 150], ['Maariz', 952, 312]];
 (function () {
