@@ -264,6 +264,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <div class="row"><button id="fogAll" type="button">Revelar tudo</button><button id="fogNone" type="button">Ocultar tudo</button><button id="fogSel" type="button">Revelar ao redor da ficha</button></div>
 <div class="row"><button id="tbrush" type="button">Pincel</button><select id="bmode"><option value="reveal">Revelar</option><option value="hide">Ocultar</option></select></div>
 <label>Raio do pincel<input id="brad" type="range" min="0.1" max="1" step="0.05" value="0.35"></label>
+<h4>Clima por reino</h4>
+<p class="small">Cada reino pode ter seu próprio clima. Vale para quem olha aquela região do mapa; "Padrão" usa o clima geral.</p>
+<div id="crList"></div>
 <h4>Eventos do mundo</h4>
 <p class="small">Um evento aparece no mapa como efeito no lugar escolhido e o bot avisa no Discord.</p>
 <div class="row"><select id="evTipo"><option value="festival">🎉 Festival</option><option value="colheita">🌾 Colheita farta</option><option value="praga">☠️ Praga</option><option value="guerra">⚔️ Guerra</option><option value="tempestade">⛈️ Tempestade</option></select></div>
@@ -1009,7 +1012,7 @@ ATLAS_CATS.push({id:'marcador',nome:'Marcadores',cor:'#ff9d9d'});
 const CAT=Object.fromEntries(ATLAS_CATS.map(c=>[c.id,c]));
 const SING={cidade:'Cidade',vilarejo:'Vilarejo',regiao:'Região',mar:'Mar',ilha:'Ilha',floresta:'Floresta',pantano:'Pântano',campo:'Campos',rio:'Rio',lago:'Lago',montanha:'Montanha',caverna:'Caverna',especial:'Local especial',marcador:'Marcador do mestre'};
 /* ---------- armazenamento ---------- */
-const store=AT.store={key:'verden.atlas.v1',d:{notes:{},markers:[],fog:{on:false,mask:null},eras:[{id:'atual',nome:'Pós Grande Alvorecer',descricao:'O mundo como é hoje, depois do Grande Alvorecer.'}],eraOv:{},eventos:[],km:'',speeds:{pe:4,cavalo:8,carroca:6,barco:10},vden:null},
+const store=AT.store={key:'verden.atlas.v1',d:{climaReg:{},notes:{},markers:[],fog:{on:false,mask:null},eras:[{id:'atual',nome:'Pós Grande Alvorecer',descricao:'O mundo como é hoje, depois do Grande Alvorecer.'}],eraOv:{},eventos:[],km:'',speeds:{pe:4,cavalo:8,carroca:6,barco:10},vden:null},
  load(){try{const j=localStorage.getItem(this.key);if(j){const o=JSON.parse(j);Object.keys(this.d).forEach(k=>{if(o[k]!==undefined)this.d[k]=o[k]})}}catch(e){}},
  save(){try{localStorage.setItem(this.key,JSON.stringify(this.d))}catch(e){}}};
 let saveT=null;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(()=>store.save(),350)};
@@ -1269,7 +1272,7 @@ let hudN=0;
 function hud(){if(++hudN%5)return;const f=cam.getWorldDirection(v3),az=Math.atan2(f.x,-f.z);$('rose').style.transform='rotate('+(-az).toFixed(3)+'rad)';
  const d=cam.position.distanceTo(ctl.target),upp=2*d*Math.tan(cam.fov*Math.PI/360)/innerHeight;let L=.01;for(const n of[.01,.02,.05,.1,.2,.5,1,2,5,10])if(n/upp<=140)L=n;const km=parseFloat(store.d.km);
  $('sbar').style.width=Math.max(8,L/upp).toFixed(0)+'px';$('slabel').textContent=L+' u'+(km>0?' ≈ '+(L*km<10?(L*km).toFixed(1):Math.round(L*km))+' km':'')}
-AT.tick=function(dt,t){if(!AT.ready)return;AT.pinsTick(t);try{AT.evTick(t)}catch(e){}ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
+AT.tick=function(dt,t){if(!AT.ready)return;AT.pinsTick(t);try{AT.evTick(t)}catch(e){}try{AT.climaRegTick(t)}catch(e){}ring.material.opacity=.6+.35*Math.sin(t*3.2);ring.scale.setScalar((RR[(BYID[selId]||{}).cat]||.1)*(1+.06*Math.sin(t*3.2)));beam.material.opacity=.35+.2*Math.sin(t*2.4);updateLabels();hud();try{viajTick()}catch(e){}try{atmoTick(dt,t)}catch(e){if(!AT._ae){AT._ae=1;console.error('atmosfera',e)}}};
 AT.onRelief=function(){if(selId&&BYID[selId])setRing(BYID[selId]);if(routeData){const r=routeData;drawRoute(r)}LOCS.forEach(l=>{if(l.pin)l.pin.position.y=hAtW(l.x,l.z)})};
 /* ---------- inicialização ---------- */
 AT.init=function(){store.load();buildLocs();
@@ -1364,7 +1367,13 @@ function atmoInit(){ATMO.cv=$('atmo');if(!ATMO.cv)return;ATMO.cx=ATMO.cv.getCont
  dwWire();const cf=$('conferir');if(cf)cf.onclick=conferir;const fo=$('foto'),ap=$('apres');if(fo)fo.onclick=()=>AT.captura();if(ap)ap.onclick=()=>AT.apresentar(true);const sx=$('apSair');if(sx)sx.onclick=()=>AT.apresentar(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('apresenta'))AT.apresentar(false)});const on=$('atmoOn'),sm=$('somOn'),f=$('atmoF');if(!on)return;on.checked=ATMO.on;f.value=ATMO.forca;
  on.onchange=()=>{ATMO.on=on.checked;atmoSalvar()};f.oninput=()=>{ATMO.forca=+f.value;atmoSalvar()};
  sm.onchange=()=>{if(sm.checked){if(!somIniciar()){sm.checked=false;toast('Seu navegador não liberou o som.')}else ATMO.som=true}else{ATMO.som=false;somAlvo({})}}}
-AT.setClima=function(c){ATMO.clima=c||'nenhum';window._clima=ATMO.clima};
+AT.setClima=function(c){ATMO.base=c||'nenhum';if(!ATMO.regAtivo)ATMO.clima=ATMO.base;window._clima=ATMO.clima};
+const CR_OPC=[['','Padrão'],['nenhum','Limpo'],['chuva','Chuva'],['tempestade','Tempestade'],['neblina','Neblina']];
+let _crReino=null,_crT=0;
+AT.reinoNoFoco=function(){let b=null,bd=1e9;const tx=ctl.target.x,tz=ctl.target.z;for(const l of LOCS){if(!l.reino)continue;const x=l.x,z=l.z;const d=(x-tx)*(x-tx)+(z-tz)*(z-tz);if(d<bd){bd=d;b=l.reino}}return b};
+AT.climaRegTick=function(t){if(t-_crT<.6)return;_crT=t;const m=store.d.climaReg||{};if(!Object.keys(m).some(k=>m[k])){if(ATMO.regAtivo){ATMO.regAtivo=false;ATMO.clima=ATMO.base||'nenhum';window._clima=ATMO.clima}return}const r=AT.reinoNoFoco();_crReino=r;const c=m[r];ATMO.regAtivo=!!c;const nv=c||ATMO.base||'nenhum';if(ATMO.clima!==nv){ATMO.clima=nv;window._clima=nv}};
+AT.climaRegUI=function(){const el=document.getElementById('crList');if(!el)return;el.innerHTML=Object.keys(ATLAS_KINGS).map(k=>'<div class="row"><span style="flex:1">'+ATLAS_KINGS[k].nome+'</span><select data-crk="'+k+'">'+CR_OPC.map(o=>'<option value="'+o[0]+'"'+(((store.d.climaReg||{})[k]||'')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>').join('')};
+
 function atmoCard(l,p,noite){const el=$('atmoCard');if(!el)return;const r=(typeof rec==='function'&&rec(l.id))||{},txt=(r.ambiente&&r.ambiente.trim())||(noite?p.tn:p.t);
  el.innerHTML='<b>'+esc(eraName(l))+'</b><span>'+esc(txt)+'</span>';el.classList.add('on');ATMO.card=l.id;clearTimeout(ATMO.cardT);ATMO.cardT=setTimeout(()=>el.classList.remove('on'),11000)}
 function atmoTick(dt,t){if(!ATMO.cv)return;ATMO.t=t;const cx=ATMO.cx,W=innerWidth,H=innerHeight;
@@ -1492,6 +1501,7 @@ AT.evTick=function(t){const sig=evAtivos().map(e=>e.id).join();if(sig!==EVSIG&&L
   else if(tp==='praga'){const a=s[0]+t*.25*s[3];y=.005+((s[2]+t*.03)%1)*.07;x=Math.cos(a)*s[1]*1.3;z=Math.sin(a)*s[1]*1.3}
   else{const u=(s[2]+t*.9*s[3])%1;y=.28-u*.28;x=Math.cos(s[0])*s[1]*1.4;z=Math.sin(s[0])*s[1]*1.4}
   p.setXYZ(i,x,y,z)}p.needsUpdate=true;f.beam.material.opacity=.32+.12*Math.sin(t*2);f.sp.forEach((s,k)=>{s.position.x+=Math.sin(t*.3+k)*.00015})})};
+AT.climaRegUI();$('crList').onchange=e=>{const k=e.target.getAttribute('data-crk');if(!k)return;store.d.climaReg=store.d.climaReg||{};if(e.target.value)store.d.climaReg[k]=e.target.value;else delete store.d.climaReg[k];store.save()};
 $('evAdd').onclick=()=>{const nome=$('evLocal').value.trim().toLowerCase(),l=LOCS.find(x=>!x.mk&&x.nome.toLowerCase()===nome);if(!l){toast&&toast('Escolha um lugar da lista.');return}
  const d=+$('evDur').value,tipo=$('evTipo').value,T=EVTIPOS[tipo];const ev={id:'ev'+Date.now().toString(36),tipo,local:l.id,nome:l.nome,titulo:$('evTit').value.trim().slice(0,80)||T.n,texto:$('evTxt').value.trim().slice(0,400),inicio:Date.now(),fim:d?Date.now()+d*3600000:0};
  (store.d.eventos=store.d.eventos||[]).push(ev);store.d.eventos=store.d.eventos.filter(e=>Date.now()-(e.fim||e.inicio)<30*864e5);store.save();$('evTit').value='';$('evTxt').value='';EVSIG='';evRender()};
