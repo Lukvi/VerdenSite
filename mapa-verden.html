@@ -397,7 +397,7 @@ applyTime();
 
 const C=new THREE.Color,lin=h=>new THREE.Color(h).convertSRGBToLinear();
 const ICEC=lin(0x9cc6ea);
-const pal=[0x7fae3f,0x2f5a2a,0x5d4a78,0xe0a050,0x5a2a24,0xe6ecf2,0x9a6a3e,0xedd9a0,0,0x4f8f8a].map(lin),rockC=lin(0x77706a),roadC=lin(0xb59a68),snowC=lin(0xf4f6fa),grayC=lin(0x8a8d96),shalC=lin(0x40c2c0),deepC=lin(0x083452),pondC=lin(0x2f5a5a),foamC=lin(0xe9fbf8),tanC=lin(0xc9b45f),sfC=lin(0x3b5233),sand1=lin(0xe3b565),sand2=lin(0xd49a4a),sand3=lin(0xf0d596),rockG=lin(0x9b7a55),grayS=lin(0x6a747d),pondG=lin(0x25303a),pondP=lin(0x7a3ba8),soilC=lin(0x45362a);
+const pal=[0x7fae3f,0x2f5a2a,0x5d4a78,0xe0a050,0x5a2a24,0xe6ecf2,0x9a6a3e,0xedd9a0,0,0x4f8f8a].map(lin),rockC=lin(0x77706a),roadC=lin(0xb59a68),snowC=lin(0xd9e2ec),grayC=lin(0x8a8d96),shalC=lin(0x40c2c0),deepC=lin(0x083452),pondC=lin(0x2f5a5a),foamC=lin(0xe9fbf8),tanC=lin(0xc9b45f),sfC=lin(0x3b5233),sand1=lin(0xe3b565),sand2=lin(0xd49a4a),sand3=lin(0xf0d596),rockG=lin(0x9b7a55),grayS=lin(0x6a747d),pondG=lin(0x25303a),pondP=lin(0x7a3ba8),soilC=lin(0x45362a);
 let rel=.34,Hn=new Float32Array(N),Cl=new Uint8Array(N),Dp=new Float32Array(N),LV=new Float32Array(N),HW=new Float32Array(N),roadM=new Uint8Array(N),roadN=new Uint8Array(N),AL;
 const geo=new THREE.PlaneGeometry(SWD,SHT,GW-1,GH-1),colA=new Float32Array(N*3);geo.setAttribute('color',new THREE.BufferAttribute(colA,3));
 function hAtW(x,z){const fx=x/CS+(GW-1)/2,fy=z/CS+(GH-1)/2,x0=Math.max(0,Math.min(GW-2,fx|0)),y0=Math.max(0,Math.min(GH-2,fy|0)),tx=fx-x0,ty=fy-y0,i=y0*GW+x0;return(HW[i]*(1-tx)+HW[i+1]*tx)*(1-ty)+(HW[i+GW]*(1-tx)+HW[i+GW+1]*tx)*ty}
