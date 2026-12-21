@@ -51,13 +51,44 @@ const _tbOk = r => { if (r.error) { const e = new Error(r.error.message); e.tabe
 const _tbCores = ['#c9a24a', '#4aa3c9', '#c94a6a', '#6ac94a', '#a04ac9', '#c9774a', '#4ac9a9', '#c9c94a'];
 const _tbCor = id => { let h = 0; String(id || '').split('').forEach(c => h = (h * 31 + c.charCodeAt(0)) >>> 0); return _tbCores[h % _tbCores.length]; };
 const _tbImg = u => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : null;
+const _tbEmo = u => (typeof u === 'string' && u.startsWith('emoji:')) ? u.slice(6) : null;
+const _TB_MONSTROS = [['Lobo', '🐺', 11, 1], ['Lobo atroz', '🐺', 37, 2], ['Goblin', '👺', 7, 1], ['Orc', '👹', 15, 1], ['Bandido', '🥷', 11, 1], ['Guarda', '💂', 11, 1], ['Cultista', '🧙', 9, 1], ['Esqueleto', '💀', 13, 1], ['Zumbi', '🧟', 22, 1], ['Fantasma', '👻', 22, 1], ['Vampiro', '🧛', 82, 1], ['Aranha gigante', '🕷️', 26, 2], ['Rato gigante', '🐀', 7, .5], ['Morcego', '🦇', 5, .5], ['Cobra', '🐍', 10, .5], ['Javali', '🐗', 11, 1], ['Urso', '🐻', 34, 2], ['Cavalo', '🐴', 19, 2], ['Corvo', '🐦', 1, .5], ['Slime', '🟢', 22, 1], ['Ogro', '🧌', 59, 2], ['Golem', '🗿', 93, 3], ['Demônio', '😈', 60, 2], ['Wyvern', '🐲', 110, 3], ['Dragão', '🐉', 200, 3], ['Caranguejo gigante', '🦀', 13, 1], ['Tubarão', '🦈', 45, 2], ['Kraken', '🦑', 180, 3]];
+const _TB_SONS = [['', 'Sem som'], ['chuva', '🌧️ Chuva'], ['tempestade', '⛈️ Tempestade'], ['vento', '💨 Vento'], ['fogo', '🔥 Fogueira'], ['taverna', '🍺 Taverna'], ['caverna', '🕳️ Caverna'], ['floresta', '🌲 Floresta'], ['mar', '🌊 Mar'], ['noite', '🌙 Noite (grilos)']];
+const TBSOM = {
+    ctx: null, g: null, nos: [], tm: [], k: '', vol: .5,
+    _ruido(tipo, f, q, ganho, lfo) {
+        const c = this.ctx, n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = tipo; fl.frequency.value = f; fl.Q.value = q; const gn = c.createGain(); gn.gain.value = ganho; s.connect(fl); fl.connect(gn); gn.connect(this.g); s.start(); this.nos.push(s, fl, gn);
+        if (lfo) { const o = c.createOscillator(); o.frequency.value = lfo[0]; const og = c.createGain(); og.gain.value = lfo[1]; o.connect(og); og.connect(lfo[2] === 'f' ? fl.frequency : gn.gain); o.start(); this.nos.push(o, og); }
+        return gn;
+    },
+    _pulso(fn, min, max) { const t = () => { if (!this.k) return; fn(); this.tm.push(setTimeout(t, min + Math.random() * (max - min))); }; this.tm.push(setTimeout(t, min)); },
+    _tom(f0, f1, dur, ganho, tipo) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = tipo || 'sine'; o.frequency.setValueAtTime(f0, c.currentTime); o.frequency.exponentialRampToValueAtTime(f1, c.currentTime + dur); g.gain.setValueAtTime(ganho, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur); o.connect(g); g.connect(this.g); o.start(); o.stop(c.currentTime + dur + .05); },
+    _estalo(f, dur, ganho) { const c = this.ctx, n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); const s = c.createBufferSource(); s.buffer = b; const fl = c.createBiquadFilter(); fl.type = f > 1000 ? 'highpass' : 'lowpass'; fl.frequency.value = f; const g = c.createGain(); g.gain.value = ganho; s.connect(fl); fl.connect(g); g.connect(this.g); s.start(); },
+    parar() { this.tm.forEach(clearTimeout); this.tm = []; this.nos.forEach(n => { try { n.stop && n.stop(); } catch (e) { } try { n.disconnect(); } catch (e) { } }); this.nos = []; },
+    tocar(k) {
+        this.parar(); this.k = k || ''; if (!k) return;
+        try {
+            if (!this.ctx) { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.g = this.ctx.createGain(); this.g.connect(this.ctx.destination); }
+            this.ctx.resume(); this.g.gain.value = this.vol;
+            if (k === 'chuva' || k === 'tempestade') { this._ruido('bandpass', 3200, .4, .35); this._ruido('lowpass', 700, .5, .3); if (k === 'tempestade') { this._ruido('bandpass', 500, 1, .15, [.1, .1, 'g']); this._pulso(() => { this._estalo(160, 3, 1.2); this.tm.push(setTimeout(() => this._estalo(90, 2.4, .8), 600)); }, 7000, 18000); } }
+            else if (k === 'vento') { this._ruido('bandpass', 420, 1.2, .4, [.12, 260, 'f']); this._ruido('lowpass', 250, .5, .3, [.07, .15, 'g']); }
+            else if (k === 'fogo') { this._ruido('lowpass', 500, .6, .18); this._pulso(() => this._estalo(2200 + Math.random() * 2500, .03 + Math.random() * .05, .5), 60, 380); }
+            else if (k === 'taverna') { this._ruido('bandpass', 520, .7, .3, [.35, .1, 'g']); this._ruido('bandpass', 900, .9, .12, [.6, .06, 'g']); this._pulso(() => this._tom(2400, 1800, .25, .06), 2500, 7000); this._pulso(() => this._tom(180, 140, .4, .1, 'triangle'), 4000, 11000); }
+            else if (k === 'caverna') { this._tom(55, 54, 3600, .08); this._tom(82, 80, 3600, .05); this._ruido('lowpass', 180, .5, .18, [.05, .08, 'g']); this._pulso(() => this._tom(1300, 700, .18, .08), 2500, 7000); }
+            else if (k === 'floresta') { this._ruido('bandpass', 380, 1, .2, [.1, 120, 'f']); this._pulso(() => { const f = 2400 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.tm.push(setTimeout(() => this._tom(f, f * 1.35, .1, .05), i * 150)); }, 1800, 6000); }
+            else if (k === 'mar') { this._ruido('lowpass', 520, .6, .3, [.11, .22, 'g']); this._ruido('bandpass', 1800, .5, .05, [.11, .04, 'g']); }
+            else if (k === 'noite') { this._ruido('bandpass', 300, 1, .12, [.08, 100, 'f']); this._pulso(() => { for (let i = 0; i < 6; i++) this.tm.push(setTimeout(() => this._tom(4300, 4300, .05, .018), i * 70)); }, 350, 900); }
+        } catch (e) { console.error('som', e); }
+    }
+};
 const _TB_EST = [['morto', '💀', 'Morto'], ['atordoado', '💫', 'Atordoado'], ['envenenado', '🤢', 'Envenenado'], ['caido', '⬇️', 'Caído'], ['queimando', '🔥', 'Queimando'], ['congelado', '🧊', 'Congelado'], ['cego', '🙈', 'Cego'], ['medo', '😱', 'Com medo'], ['sono', '💤', 'Dormindo'], ['abencoado', '✨', 'Abençoado'], ['protegido', '🛡️', 'Protegido'], ['sangrando', '🩸', 'Sangrando']];
 const _TB_ATMO = [['', 'Nenhuma'], ['noite', '🌙 Noite'], ['chuva', '🌧️ Chuva'], ['tempestade', '⛈️ Tempestade'], ['neve', '❄️ Nevasca'], ['neblina', '🌫️ Neblina'], ['tocha', '🔥 Luz de tocha'], ['sombrio', '🕯️ Sombrio']];
 
 /* ---------- escolha de cenário (galeria de gerados) ---------- */
 function _tbGaleria(cont, aoMudar) {
     const est = { id: 'floresta', seed: 1 + Math.floor(Math.random() * 9000) };
-    cont.innerHTML = '<div class="tb-gal"></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-var="1">🎲 Variar este cenário</button><small>Ou envie sua própria imagem abaixo.</small></div>';
+    cont.innerHTML = '<div class="tb-gal"></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-var="1">🎲 Variar</button><label style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" data-noite="1" style="width:auto"> 🌙 Noite</label><input data-lugar="1" list="tb-lugares" placeholder="Estilo de um lugar do Atlas…" style="flex:1;min-width:150px"><datalist id="tb-lugares">' + (typeof LUGARES_MAPA !== 'undefined' ? LUGARES_MAPA.filter(x => !/^(mar-|rio-|lago-)/.test(x[1])).map(x => `<option value="${esc(x[0])}"></option>`).join('') : '') + '</datalist></div>';
     const gal = cont.querySelector('.tb-gal'), btns = {};
     const pinta = (id, cv) => { const c = btns[id].querySelector('canvas'), x = c.getContext('2d'); x.drawImage(cv, 0, 0, c.width, c.height); };
     TBGEN.CENARIOS.forEach(([id, nome, em]) => {
@@ -65,13 +96,15 @@ function _tbGaleria(cont, aoMudar) {
         b.onclick = () => { est.id = id; sel(); if (!b.dataset.ok) { b.dataset.ok = 1; } aoMudar(est); };
     });
     const sel = () => Object.keys(btns).forEach(k => btns[k].classList.toggle('on', k === est.id));
-    const render = id => { try { pinta(id, TBGEN.gerar(id, est.seed, .125 * 2)); } catch (e) { console.error(e); } };
+    const render = id => { try { pinta(id, TBGEN.gerar(id, est.seed, .25, id === est.id && est.noite)); } catch (e) { console.error(e); } };
     let i = 0; const fila = () => { if (i >= TBGEN.CENARIOS.length) return; render(TBGEN.CENARIOS[i++][0]); setTimeout(fila, 20); }; setTimeout(fila, 30);
     cont.querySelector('[data-var]').onclick = () => { est.seed = 1 + Math.floor(Math.random() * 99999); render(est.id); aoMudar(est); };
+    cont.querySelector('[data-noite]').onchange = e => { est.noite = e.target.checked; render(est.id); aoMudar(est); };
+    cont.querySelector('[data-lugar]').onchange = e => { const nome = e.target.value.trim(); if (!nome) return; const r = TBGEN.porLugar(nome); est.id = r.id; est.seed = r.seed; sel(); render(est.id); aoMudar(est); };
     sel(); aoMudar(est); return est;
 }
 async function _tbGerarUrl(est) {
-    const cv = TBGEN.gerar(est.id, est.seed, 1);
+    const cv = TBGEN.gerar(est.id, est.seed, 1, est.noite);
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
     return API._enviarBlob(blob);
 }
@@ -120,7 +153,7 @@ async function _tbSala(id) {
     const html = `<div class="tb-top"><a class="btn" href="#/tabuleiro">← Cenas</a><b style="font-size:1.1rem" id="tb-titulo"></b><span style="flex:1"></span>
         <button class="btn on" data-f="mover" title="Mover tokens e arrastar o mapa">✋ Mover</button><button class="btn" data-f="regua" title="Medir distância">📏 Régua</button><button class="btn" data-f="area" title="Área de efeito: círculo, cone, linha, quadrado">💥 Área</button><button class="btn" data-f="desenho" title="Desenhar no mapa">✏️ Desenhar</button>
         ${mestre ? '<button class="btn" data-f="revelar" title="Revelar névoa">🔦 Revelar</button><button class="btn" data-f="cobrir" title="Cobrir de névoa">🌑 Cobrir</button>' : ''}
-        <button class="btn on" id="tb-g">▦ Grade</button><button class="btn on" id="tb-s">🧲 Encaixar</button><button class="btn" id="tb-fit">⤢ Ajustar</button></div>
+        <button class="btn on" id="tb-g">▦ Grade</button><button class="btn on" id="tb-s">🧲 Encaixar</button><button class="btn" id="tb-fit">⤢ Ajustar</button><button class="btn" id="tb-som" title="Ligar ou desligar o som ambiente">🔇 Som</button></div>
         <div class="tb-top" id="tb-sub" style="display:none"><label>Forma <select id="tb-af"><option value="circulo">Círculo</option><option value="cone">Cone</option><option value="linha">Linha</option><option value="quadrado">Quadrado</option></select></label><label>Tamanho (casas) <input id="tb-as" type="number" min="1" max="40" value="4" style="width:70px"></label><small>Clique e arraste no mapa. A área some em alguns segundos.</small></div>
         <div class="tb-lay"><div class="tb-vp" id="tb-vp"><div class="tb-mundo" id="tb-mundo"><img class="tb-fundo" id="tb-fundo" alt=""><div class="tb-grade" id="tb-grade"></div><canvas class="tb-fog" id="tb-fog"></canvas><svg class="tb-svg" id="tb-svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="tb-tks"></div></div><canvas class="tb-atm" id="tb-atm"></canvas><div class="tb-flash" id="tb-flash"></div><div class="tb-narra" id="tb-narra"></div></div>
         <div class="tb-side">
@@ -128,10 +161,10 @@ async function _tbSala(id) {
           <div class="tb-box"><h3>⚔️ Iniciativa</h3><div class="tb-ini" id="tb-ini"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-ib" type="number" placeholder="Bônus" style="width:80px"><button class="btn" id="tb-ir">Rolar p/ selecionado</button></div>${mestre ? '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primario" id="tb-ip">Próximo ▶</button><button class="btn" id="tb-iz">Zerar</button></div>' : ''}</div>
           <div class="tb-box" id="tb-sel"></div>
           <div class="tb-box"><h3>Adicionar à cena</h3><label>Meu personagem</label><div style="display:flex;gap:6px"><select id="tb-pj" style="flex:1"></select><button class="btn" id="tb-addpj">Colocar</button></div>
-            ${mestre ? '<label>Criatura / NPC</label><input id="tb-npn" placeholder="Nome (ex.: Lobo sombrio)"><input id="tb-npf" type="file" accept="image/*" style="margin-top:4px"><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-nph" type="number" min="1" placeholder="Vida" style="flex:1"><select id="tb-npt" style="flex:1"><option value="1">Médio</option><option value="2">Grande</option><option value="3">Enorme</option><option value=".5">Pequeno</option></select></div><button class="btn" id="tb-addnp" style="margin-top:6px">Colocar NPC</button>' : ''}</div>
+            ${mestre ? `<label>Biblioteca de criaturas</label><select id="tb-lib"><option value="">Escolher modelo…</option>${_TB_MONSTROS.map((m, i) => `<option value="${i}">${m[1]} ${m[0]} (${m[2]} PV)</option>`).join('')}</select><label>Ou criar uma</label><input id="tb-npn" placeholder="Nome (ex.: Lobo sombrio)"><input id="tb-npf" type="file" accept="image/*" style="margin-top:4px"><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-nph" type="number" min="1" placeholder="Vida" style="flex:1"><select id="tb-npt" style="flex:1"><option value="1">Médio</option><option value="2">Grande</option><option value="3">Enorme</option><option value=".5">Pequeno</option></select></div><button class="btn" id="tb-addnp" style="margin-top:6px">Colocar NPC</button>` : ''}</div>
           <div class="tb-box"><h3>Na cena</h3><div class="tb-lista" id="tb-lista"></div></div>
           ${mestre ? `<div class="tb-box"><h3>📜 Narração</h3><textarea id="tb-nt" rows="2" placeholder="O que os jogadores veem e ouvem… aparece na tela de todos" style="width:100%;box-sizing:border-box"></textarea><button class="btn btn-primario" id="tb-nb" style="margin-top:6px">Narrar para todos</button></div>
-          <div class="tb-box"><h3>Mestre · ambiente</h3><label>Clima e luz</label><select id="tb-at">${_TB_ATMO.map(([v, n]) => `<option value="${v}" ${ex.atmo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <div class="tb-box"><h3>Mestre · ambiente</h3><label>Som ambiente</label><select id="tb-sm">${_TB_SONS.map(([v, n]) => `<option value="${v}" ${ex.som === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Clima e luz</label><select id="tb-at">${_TB_ATMO.map(([v, n]) => `<option value="${v}" ${ex.atmo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
             <label style="display:flex;gap:6px;align-items:center"><input id="tb-nv" type="checkbox" style="width:auto"> Névoa de guerra</label><label>Visão dos jogadores (casas, 0 = desligada)</label><input id="tb-vi" type="number" min="0" max="30" value="${ex.visao || 0}"><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="tb-nvc">Cobrir tudo</button><button class="btn" id="tb-nvr">Revelar tudo</button></div>
             <button class="btn" id="tb-dl" style="margin-top:6px;width:100%">Apagar desenhos</button></div>
           <div class="tb-box"><h3>Mestre · cena</h3><label>Nome</label><input id="tb-cn" value="${esc(sala.nome)}"><label>Grade: tamanho (px)</label><input id="tb-cg" type="number" min="20" max="400" value="${sala.grade}"><label>1 casa vale</label><input id="tb-ce" value="${esc(ex.escala || '1,5 m')}"><label>Cor da grade</label><select id="tb-gc">${[['#ffffff', 'Branca'], ['#000000', 'Preta'], ['#ffd24a', 'Dourada'], ['#7fd0ff', 'Azul']].map(([v, n]) => `<option value="${v}" ${(ex.gridCor || '#ffffff') === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Força da grade</label><input id="tb-go" type="range" min="5" max="80" value="${Math.round((ex.gridOp == null ? .25 : ex.gridOp) * 100)}">
@@ -229,7 +262,7 @@ function _tbIniciar(sala, tokens, mestre) {
             const est = t.estados || [];
             el.classList.toggle('eu', pode(t)); el.classList.toggle('sel', M.sel === t.id); el.classList.toggle('ocu', !!t.oculto); el.classList.toggle('morto', est.includes('morto')); el.classList.toggle('turno', !!atual && atual.id === t.id);
             el.style.display = (mestre || t.dono === M.meu || dentro(x, y, t.id)) ? '' : 'none';
-            const im = el.querySelector('.im'); const u = _tbImg(t.img); im.style.backgroundImage = u ? `url('${u}')` : ''; im.textContent = u ? '' : (t.nome || '?').trim().slice(0, 1).toUpperCase(); im.style.fontSize = Math.max(14, tam * .4) + 'px';
+            const im = el.querySelector('.im'); const u = _tbImg(t.img), em = _tbEmo(t.img); im.style.backgroundImage = u ? `url('${u}')` : (em ? 'radial-gradient(circle,#4a3f36,#241e19)' : ''); im.textContent = u ? '' : (em || (t.nome || '?').trim().slice(0, 1).toUpperCase()); im.style.fontSize = Math.max(14, tam * (em ? .6 : .4)) + 'px';
             el.querySelector('.nm').textContent = t.nome;
             el.querySelector('.es').textContent = est.map(k => (_TB_EST.find(e => e[0] === k) || [])[1] || '').join('');
             el.querySelector('.es').style.fontSize = Math.max(12, Math.min(24, tam * .3)) + 'px';
@@ -267,7 +300,7 @@ function _tbIniciar(sala, tokens, mestre) {
         const l = $$('tb-lista'); if (!l) return; l.innerHTML = '';
         M.tokens.forEach(t => {
             const b = document.createElement('button'); b.className = M.sel === t.id ? 'sel' : ''; const u = _tbImg(t.img);
-            b.innerHTML = '<span class="bol"></span><span></span>'; b.firstChild.style.setProperty('--c', t.cor || _tbCor(t.dono || t.id)); if (u) b.firstChild.style.backgroundImage = `url('${u}')`;
+            b.innerHTML = '<span class="bol"></span><span></span>'; b.firstChild.style.setProperty('--c', t.cor || _tbCor(t.dono || t.id)); if (u) b.firstChild.style.backgroundImage = `url('${u}')`; if (_tbEmo(t.img)) { b.firstChild.textContent = _tbEmo(t.img); b.firstChild.style.cssText += ';font-size:13px;text-align:center;line-height:18px'; }
             b.lastChild.textContent = t.nome + (t.oculto ? ' (oculto)' : '') + (t.hpmax ? ` · ${t.hp || 0}/${t.hpmax}` : '') + ' ' + (t.estados || []).map(k => (_TB_EST.find(e => e[0] === k) || [])[1] || '').join('');
             b.onclick = () => { M.sel = t.id; const r = vp.getBoundingClientRect(); M.ox = r.width / 2 - t.x * M.s; M.oy = r.height / 2 - t.y * M.s; aplicar(); desenhaTokens(); };
             l.append(b);
@@ -356,7 +389,7 @@ function _tbIniciar(sala, tokens, mestre) {
             $$('tb-titulo').textContent = s.nome; M.vivo.clear();
             if (fundoMudou) carregaFundo(); else { desenhaGrade(); desenhaNevoa(); desenhaTracos(); }
             const nv = $$('tb-nv'); if (nv) nv.checked = !!(s.nevoa && s.nevoa.on);
-            atmoMuda(); desenhaTokens();
+            atmoMuda(); somAtualiza(); desenhaTokens();
         } catch (e) { console.error(e); }
     }, 250); };
     canal.on('broadcast', { event: 'mv' }, ({ payload: p }) => { if (M.arr && M.arr.id === p.id) return; if (!M.tokens.find(x => x.id === p.id)) return; M.vivo.set(p.id, [p.x, p.y]); desenhaTokens(); });
@@ -417,6 +450,11 @@ function _tbIniciar(sala, tokens, mestre) {
     }
     raf = requestAnimationFrame(atmLoop);
 
+    /* ---------- som ambiente (cada pessoa liga o seu) ---------- */
+    let somOn = false; const somBt = $$('tb-som');
+    const somAtualiza = () => { if (somOn) { const k = ex().som || ''; if (k !== TBSOM.k) TBSOM.tocar(k); } };
+    somBt.onclick = () => { somOn = !somOn; somBt.textContent = somOn ? '🔊 Som' : '🔇 Som'; somBt.classList.toggle('on', somOn); if (somOn) { TBSOM.k = '#'; somAtualiza(); if (!ex().som) logaSis('O Mestre ainda não escolheu um som ambiente.'); } else TBSOM.tocar(''); };
+
     /* ---------- adicionar ---------- */
     const centro = () => { const r = vp.getBoundingClientRect(); return [(r.width / 2 - M.ox) / M.s, (r.height / 2 - M.oy) / M.s]; };
     const inserirEm = async (campos, x, y) => {
@@ -431,8 +469,8 @@ function _tbIniciar(sala, tokens, mestre) {
     })();
     if (mestre) {
         $$('tb-addnp').onclick = async () => {
-            const nome = $$('tb-npn').value.trim() || 'Criatura', f = $$('tb-npf').files[0], hp = +$$('tb-nph').value || null, btn = $$('tb-addnp'); btn.disabled = true;
-            try { const img = f ? await API.enviarImagem(f, 400) : null; await inserir({ nome, img, dono: M.meu, tam: +$$('tb-npt').value, hp, hpmax: hp, cor: '#c94a4a', pc: false }); $$('tb-npn').value = ''; $$('tb-npf').value = ''; $$('tb-nph').value = ''; } catch (e) { alert(e.message); }
+            const lib = _TB_MONSTROS[$$('tb-lib').value], nome = $$('tb-npn').value.trim() || (lib ? lib[0] : 'Criatura'), f = $$('tb-npf').files[0], hp = +$$('tb-nph').value || (lib ? lib[2] : null), btn = $$('tb-addnp'); btn.disabled = true;
+            try { const img = f ? await API.enviarImagem(f, 400) : (lib ? 'emoji:' + lib[1] : null); await inserir({ nome, img, dono: M.meu, tam: (lib && !$$('tb-npn').value.trim() && $$('tb-npt').value === '1') ? lib[3] : +$$('tb-npt').value, hp, hpmax: hp, cor: '#c94a4a', pc: false }); $$('tb-lib').value = ''; $$('tb-npn').value = ''; $$('tb-npf').value = ''; $$('tb-nph').value = ''; } catch (e) { alert(e.message); }
             btn.disabled = false;
         };
         $$('tb-nv').checked = !!(sala.nevoa && sala.nevoa.on);
@@ -441,6 +479,7 @@ function _tbIniciar(sala, tokens, mestre) {
         $$('tb-nvr').onclick = () => { M.sala.nevoa = Object.assign({ rev: [] }, M.sala.nevoa, { on: false }); $$('tb-nv').checked = false; desenhaNevoa(); desenhaTokens(); salvaNevoa(); };
         $$('tb-vi').onchange = e => { salvaExtra({ visao: Math.max(0, Math.min(30, +e.target.value || 0)) }); desenhaNevoa(); desenhaTokens(); };
         $$('tb-at').onchange = e => { salvaExtra({ atmo: e.target.value }); atmoMuda(); };
+        $$('tb-sm').onchange = e => { salvaExtra({ som: e.target.value }); somAtualiza(); };
         $$('tb-dl').onclick = () => { if (confirm('Apagar todos os desenhos da cena?')) { salvaExtra({ desenho: [] }); desenhaTracos(); } };
         let est2 = null; const gal2 = $$('tb-gal2'); const abre = document.createElement('button'); abre.className = 'btn'; abre.textContent = 'Escolher cenário pronto'; gal2.append(abre);
         abre.onclick = () => { abre.remove(); est2 = _tbGaleria(gal2, () => { est2.mudou = true; }); est2.mudou = false; };
@@ -460,7 +499,7 @@ function _tbIniciar(sala, tokens, mestre) {
     /* ---------- saída ---------- */
     const rsz = () => { if (!M.arr) ajustar(); };
     const sai = () => { if (!location.hash.startsWith('#/tabuleiro/')) M.fim(); };
-    M.fim = () => { cancelAnimationFrame(raf); try { API.sb.removeChannel(canal); } catch (e) { } window.removeEventListener('hashchange', sai); window.removeEventListener('resize', rsz); if (TB.m === M) TB.m = null; };
+    M.fim = () => { cancelAnimationFrame(raf); TBSOM.tocar(''); try { API.sb.removeChannel(canal); } catch (e) { } window.removeEventListener('hashchange', sai); window.removeEventListener('resize', rsz); if (TB.m === M) TB.m = null; };
     window.addEventListener('hashchange', sai); window.addEventListener('resize', rsz);
     carregaFundo(); desenhaTracos(); desenhaTokens();
 }
