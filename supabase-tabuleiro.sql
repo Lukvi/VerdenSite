@@ -61,3 +61,10 @@ do $$ declare t text; begin
         end if;
     end loop;
 end $$;
+
+-- ============================================================================
+-- Versão 2 (pode rodar de novo sem problema)
+-- ============================================================================
+alter table public.tab_salas  add column if not exists extra   jsonb   not null default '{}'::jsonb;
+alter table public.tab_tokens add column if not exists estados text[]  not null default '{}';
+alter table public.tab_tokens add column if not exists pc      boolean not null default false;
