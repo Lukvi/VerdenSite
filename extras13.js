@@ -2,11 +2,45 @@
 const TB = { m: null };
 (function () {
     const css = `
-.tb-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
-.tb-top .btn.on{outline:2px solid var(--selo,#8b2e22)}
-.tb-lay{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}
-.tb-vp{position:relative;height:76vh;min-height:440px;overflow:hidden;border-radius:14px;background:#14110f;border:1px solid color-mix(in srgb,currentColor 18%,transparent);touch-action:none;cursor:grab;user-select:none}
-.tb-vp.nevoa,.tb-vp.regua,.tb-vp.area,.tb-vp.desenho{cursor:crosshair}
+.tb-cab{display:flex;gap:10px;align-items:center;margin:0 0 10px}
+.tb-cab h1{font-size:1.3rem;margin:0;letter-spacing:.02em}
+.tb-palco{display:grid;grid-template-columns:62px minmax(0,1fr) 340px;gap:10px;height:calc(100vh - 128px);min-height:540px}
+.tb-palco.sem-painel{grid-template-columns:62px minmax(0,1fr) 0}.tb-palco.sem-painel .tb-painel{display:none}
+.tb-palco:fullscreen{height:100vh;padding:10px;background:var(--noite,#100e0c)}
+.tb-rail{display:flex;flex-direction:column;gap:3px;padding:8px 5px;background:var(--painel);border:1px solid var(--linha);border-radius:12px;overflow:auto}
+.tb-rail button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 1px;border-radius:9px;border:1px solid transparent;background:none;color:var(--claro-2);cursor:pointer;font-family:var(--f-titulo);font-size:.6rem;letter-spacing:.02em;line-height:1.1}
+.tb-rail button b{font-size:1.25rem;font-weight:400;line-height:1}
+.tb-rail button:hover{background:var(--tinta-2);color:var(--claro)}
+.tb-rail button.on{background:var(--tinta-2);border-color:var(--latao);color:var(--latao-2);box-shadow:inset 0 0 0 1px #0006}
+.tb-rail i{display:block;height:1px;background:var(--linha);margin:5px 6px}
+.tb-mapa{position:relative;min-width:0;min-height:0}
+.tb-vp{position:absolute;inset:0;overflow:hidden;border-radius:12px;background:#14110f;border:1px solid var(--linha);touch-action:none;cursor:grab;user-select:none}
+.tb-vp.nevoa,.tb-vp.regua,.tb-vp.area,.tb-vp.desenho,.tb-vp.marcar{cursor:crosshair}
+.tb-sub{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:92%;padding:7px 14px;background:var(--painel);backdrop-filter:blur(6px);border:1px solid var(--latao);border-radius:99px;font-size:.88rem;color:var(--claro)}
+.tb-sub input,.tb-sub select{width:auto;padding:3px 8px}.tb-sub small{opacity:.75}
+.tb-ini{position:absolute;top:12px;left:12px;z-index:11;display:flex;flex-direction:column;gap:3px;max-width:230px;padding:8px;background:var(--painel);backdrop-filter:blur(6px);border:1px solid var(--linha);border-radius:12px;font-size:.88rem;color:var(--claro)}
+.tb-ini small{font-family:var(--f-titulo);color:var(--latao-2);letter-spacing:.04em;padding:0 4px 2px}
+.tb-ini div{display:flex;gap:7px;align-items:center;padding:2px 6px;border-radius:7px}
+.tb-ini div.at{background:#b8923f44;font-weight:700;color:var(--latao-2)}.tb-ini b{min-width:24px;text-align:right}
+.tb-ini .btn{padding:0 6px;font-size:.75rem;line-height:1.4}
+.tb-toast{position:absolute;left:14px;bottom:78px;z-index:11;display:flex;flex-direction:column;gap:4px;max-width:min(420px,60%);pointer-events:none}
+.tb-toast div{background:var(--painel);backdrop-filter:blur(6px);border:1px solid var(--linha);border-left:3px solid var(--latao);border-radius:8px;padding:6px 10px;font-size:.9rem;color:var(--claro);animation:tbtoast 7s forwards}
+@keyframes tbtoast{0%{opacity:0;transform:translateY(8px)}6%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.tb-dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;display:flex;gap:5px;align-items:center;padding:7px 10px;background:var(--painel);backdrop-filter:blur(8px);border:1px solid var(--latao);border-radius:99px;max-width:96%;flex-wrap:wrap;justify-content:center}
+.tb-dock button{min-width:34px;padding:4px 8px;border-radius:99px;border:1px solid var(--linha);background:var(--tinta-2);color:var(--claro);cursor:pointer;font-family:var(--f-titulo);font-size:.8rem}
+.tb-dock button:hover{border-color:var(--latao);color:var(--latao-2)}
+.tb-dock input{width:96px;padding:4px 10px;border-radius:99px}
+.tb-dock .rol{background:var(--selo);border-color:var(--selo-2)}
+.tb-painel{display:flex;flex-direction:column;min-height:0;background:var(--painel);border:1px solid var(--linha);border-radius:12px;overflow:hidden}
+.tb-abas{display:flex;border-bottom:1px solid var(--linha)}
+.tb-abas button{flex:1;padding:10px 4px;background:none;border:0;border-bottom:2px solid transparent;color:var(--claro-2);cursor:pointer;font-family:var(--f-titulo);font-size:.85rem}
+.tb-abas button.on{color:var(--latao-2);border-bottom-color:var(--latao)}
+.tb-pane{display:none;flex:1;min-height:0;overflow:auto;padding:12px;flex-direction:column;gap:12px}.tb-pane.on{display:flex}
+.tb-box h3,.tb-acc summary{margin:0 0 6px;font-size:.92rem;font-family:var(--f-titulo);color:var(--latao-2);letter-spacing:.03em}
+.tb-box+.tb-box{padding-top:12px;border-top:1px solid var(--linha)}
+.tb-acc{border:1px solid var(--linha);border-radius:10px;padding:8px 10px;background:var(--tinta)}.tb-acc summary{cursor:pointer;margin:0}.tb-acc[open] summary{margin-bottom:6px}
+.tb-pane label{display:block;font-size:.8rem;color:var(--claro-2);margin-top:8px}
+.tb-pane input:not([type=checkbox]):not([type=range]),.tb-pane select,.tb-pane textarea{width:100%;box-sizing:border-box}
 .tb-mundo{position:absolute;left:0;top:0;transform-origin:0 0}
 .tb-fundo{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .tb-grade,.tb-fog,.tb-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
@@ -21,29 +55,27 @@ const TB = { m: null };
 .tb-tk .hp{position:absolute;left:8%;right:8%;bottom:-3px;height:5px;border-radius:3px;background:#000a;overflow:hidden;pointer-events:none}
 .tb-tk .hp i{display:block;height:100%;background:#4caf50}
 .tb-tk .es{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;font-size:14px;pointer-events:none;text-shadow:0 1px 2px #000}
+.tb-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;border-radius:50%;background:#000a;border:2px solid #ffd24a;cursor:pointer;z-index:3;animation:tbpin 2.4s ease-in-out infinite}
+.tb-pin.oc{border-style:dashed;opacity:.75;animation:none}
+@keyframes tbpin{0%,100%{box-shadow:0 0 0 0 #ffd24a99}50%{box-shadow:0 0 0 10px #ffd24a00}}
 .tb-regt{position:absolute;transform:translate(-50%,-140%);background:#000c;color:#ffd24a;padding:2px 8px;border-radius:99px;font-size:13px;white-space:nowrap;pointer-events:none;z-index:9}
 .tb-atm{position:absolute;inset:0;pointer-events:none;z-index:6;width:100%;height:100%}
-.tb-narra{position:absolute;left:8%;right:8%;bottom:6%;z-index:8;text-align:center;font:italic 1.35rem/1.45 Georgia,serif;color:#f6ecd2;text-shadow:0 2px 12px #000,0 0 3px #000;background:linear-gradient(transparent,#000a 40%,transparent);padding:22px 10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
+.tb-narra{position:absolute;left:8%;right:8%;bottom:90px;z-index:8;text-align:center;font:italic 1.4rem/1.45 Georgia,serif;color:#f6ecd2;text-shadow:0 2px 12px #000,0 0 3px #000;background:linear-gradient(transparent,#000a 40%,transparent);padding:22px 10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
 .tb-narra.on{opacity:1}
 .tb-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
-.tb-side{display:flex;flex-direction:column;gap:10px;max-height:76vh;overflow:auto;padding-right:2px}
-.tb-box{border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:12px;padding:10px;background:color-mix(in srgb,currentColor 4%,transparent)}
-.tb-box>h3{margin:0 0 6px;font-size:.95rem}
-.tb-box label{display:block;font-size:.82rem;opacity:.8;margin-top:6px}
-.tb-box input:not([type=checkbox]):not([type=range]),.tb-box select{width:100%;box-sizing:border-box}
 .tb-lista button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:4px;border-radius:8px;cursor:pointer;color:inherit}
-.tb-lista button:hover,.tb-lista button.sel{background:color-mix(in srgb,currentColor 10%,transparent)}
+.tb-lista button:hover,.tb-lista button.sel{background:var(--tinta-2)}
 .tb-lista .bol{width:22px;height:22px;border-radius:50%;background:#2a2420 center/cover;border:2px solid var(--c,#c9a24a);flex:none}
-.tb-dados{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.tb-dados button{flex:1 0 34px;padding:4px 0}
-.tb-log{max-height:190px;overflow:auto;font-size:.85rem}.tb-log div{padding:3px 0;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}
-.tb-est{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.tb-est button{padding:2px 6px;font-size:1rem;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:none;cursor:pointer}.tb-est button.on{background:#ffd24a55;border-color:#ffd24a}
-.tb-ini div{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:6px}.tb-ini div.at{background:#ffd24a33;font-weight:700}.tb-ini b{min-width:26px;text-align:right}
-.tb-sala{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);margin:8px 0}
+.tb-log{max-height:260px;overflow:auto;font-size:.88rem}.tb-log div{padding:3px 0;border-top:1px solid var(--linha)}
+.tb-est{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.tb-est button{padding:2px 6px;font-size:1rem;border-radius:8px;border:1px solid var(--linha);background:none;cursor:pointer}.tb-est button.on{background:#b8923f55;border-color:var(--latao)}
+.tb-sala{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--linha);margin:8px 0}
 .tb-sala .mi{width:110px;height:74px;border-radius:8px;background:#2a2420 center/cover;flex:none}.tb-sala .tx{flex:1;min-width:0}
 .tb-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
 .tb-gal button{border:2px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;color:inherit;overflow:hidden;text-align:center}
-.tb-gal button.on{border-color:#ffd24a}.tb-gal canvas{width:100%;display:block;aspect-ratio:3/2;background:#222}.tb-gal span{display:block;font-size:.8rem;padding:3px 2px}
-@media(max-width:900px){.tb-lay{grid-template-columns:1fr}.tb-side{max-height:none}}`;
+.tb-gal button.on{border-color:var(--latao-2)}.tb-gal canvas{width:100%;display:block;aspect-ratio:3/2;background:#222}.tb-gal span{display:block;font-size:.8rem;padding:3px 2px}
+.tb-box{border:0;padding:0;background:none}
+.tb-pane .tb-gal{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.tb-palco{grid-template-columns:54px minmax(0,1fr);grid-template-rows:62vh auto;height:auto}.tb-painel{grid-column:1/-1;max-height:none}.tb-palco.sem-painel{grid-template-columns:54px 1fr}}`;
     document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
 })();
 
@@ -83,6 +115,7 @@ const TBSOM = {
     }
 };
 const _TB_EST = [['morto', '💀', 'Morto'], ['atordoado', '💫', 'Atordoado'], ['envenenado', '🤢', 'Envenenado'], ['caido', '⬇️', 'Caído'], ['queimando', '🔥', 'Queimando'], ['congelado', '🧊', 'Congelado'], ['cego', '🙈', 'Cego'], ['medo', '😱', 'Com medo'], ['sono', '💤', 'Dormindo'], ['abencoado', '✨', 'Abençoado'], ['protegido', '🛡️', 'Protegido'], ['sangrando', '🩸', 'Sangrando']];
+const _TB_MARC = [['armadilha', '🪤', 'Armadilha'], ['tesouro', '💰', 'Tesouro'], ['porta', '🚪', 'Porta secreta'], ['pista', '🔎', 'Pista'], ['perigo', '⚠️', 'Perigo'], ['nota', '📌', 'Nota'], ['alavanca', '🔧', 'Mecanismo'], ['olho', '👁️', 'Observador']];
 const _TB_ATMO = [['', 'Nenhuma'], ['noite', '🌙 Noite'], ['chuva', '🌧️ Chuva'], ['tempestade', '⛈️ Tempestade'], ['neve', '❄️ Nevasca'], ['neblina', '🌫️ Neblina'], ['tocha', '🔥 Luz de tocha'], ['sombrio', '🕯️ Sombrio']];
 
 /* ---------- escolha de cenário (galeria de gerados) ---------- */
@@ -150,34 +183,49 @@ async function _tbSala(id) {
         tokens = _tbOk(await API.sb.from('tab_tokens').select('*').eq('sala', id));
     } catch (e) { return { ativo: 'tabuleiro', html: vazio('Erro no Tabuleiro', e.tabela ? 'Faltou rodar a parte nova do arquivo supabase-tabuleiro.sql (versão 2) no Supabase.' : e.message, '<a class="btn" href="#/tabuleiro">Voltar</a>') }; }
     const mestre = ehMestre(), ex = sala.extra || {};
-    const html = `<div class="tb-top"><a class="btn" href="#/tabuleiro">← Cenas</a><b style="font-size:1.1rem" id="tb-titulo"></b><span style="flex:1"></span>
-        <button class="btn on" data-f="mover" title="Mover tokens e arrastar o mapa">✋ Mover</button><button class="btn" data-f="regua" title="Medir distância">📏 Régua</button><button class="btn" data-f="area" title="Área de efeito: círculo, cone, linha, quadrado">💥 Área</button><button class="btn" data-f="desenho" title="Desenhar no mapa">✏️ Desenhar</button>
-        ${mestre ? '<button class="btn" data-f="revelar" title="Revelar névoa">🔦 Revelar</button><button class="btn" data-f="cobrir" title="Cobrir de névoa">🌑 Cobrir</button>' : ''}
-        <button class="btn on" id="tb-g">▦ Grade</button><button class="btn on" id="tb-s">🧲 Encaixar</button><button class="btn" id="tb-fit">⤢ Ajustar</button><button class="btn" id="tb-som" title="Ligar ou desligar o som ambiente">🔇 Som</button></div>
-        <div class="tb-top" id="tb-sub" style="display:none"><label>Forma <select id="tb-af"><option value="circulo">Círculo</option><option value="cone">Cone</option><option value="linha">Linha</option><option value="quadrado">Quadrado</option></select></label><label>Tamanho (casas) <input id="tb-as" type="number" min="1" max="40" value="4" style="width:70px"></label><small>Clique e arraste no mapa. A área some em alguns segundos.</small></div>
-        <div class="tb-lay"><div class="tb-vp" id="tb-vp"><div class="tb-mundo" id="tb-mundo"><img class="tb-fundo" id="tb-fundo" alt=""><div class="tb-grade" id="tb-grade"></div><canvas class="tb-fog" id="tb-fog"></canvas><svg class="tb-svg" id="tb-svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="tb-tks"></div></div><canvas class="tb-atm" id="tb-atm"></canvas><div class="tb-flash" id="tb-flash"></div><div class="tb-narra" id="tb-narra"></div></div>
-        <div class="tb-side">
-          <div class="tb-box"><h3>🎲 Dados e conversa</h3><div class="tb-dados">${[4, 6, 8, 10, 12, 20, 100].map(n => `<button class="btn" data-d="1d${n}">d${n}</button>`).join('')}</div><div style="display:flex;gap:6px"><input id="tb-dx" placeholder="2d6+3" style="flex:1"><button class="btn btn-primario" id="tb-rol">Rolar</button></div><div class="tb-log" id="tb-log" style="margin-top:8px"></div><input id="tb-chat" placeholder="Falar na cena… (Enter)" style="margin-top:6px"></div>
-          <div class="tb-box"><h3>⚔️ Iniciativa</h3><div class="tb-ini" id="tb-ini"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-ib" type="number" placeholder="Bônus" style="width:80px"><button class="btn" id="tb-ir">Rolar p/ selecionado</button></div>${mestre ? '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primario" id="tb-ip">Próximo ▶</button><button class="btn" id="tb-iz">Zerar</button></div>' : ''}</div>
+    const rb = (f, ic, nm, t) => `<button data-f="${f}" title="${t}" class="${f === 'mover' ? 'on' : ''}"><b>${ic}</b>${nm}</button>`;
+    const html = `<div class="tb-cab"><a class="btn" href="#/tabuleiro">← Cenas</a><h1 id="tb-titulo"></h1><span style="flex:1"></span><button class="btn" id="tb-pt" title="Mostrar ou esconder o painel lateral">Painel</button><button class="btn" id="tb-fs" title="Tela cheia">Tela cheia</button></div>
+    <div class="tb-palco" id="tb-palco">
+      <div class="tb-rail">${rb('mover', '✋', 'Mover', 'Mover tokens e arrastar o mapa')}${rb('regua', '📏', 'Régua', 'Medir distância')}${rb('area', '💥', 'Área', 'Área de efeito: círculo, cone, linha, quadrado')}${rb('desenho', '✏️', 'Desenhar', 'Desenhar no mapa')}
+        ${mestre ? `<i></i>${rb('revelar', '🔦', 'Revelar', 'Revelar névoa')}${rb('cobrir', '🌑', 'Cobrir', 'Cobrir de névoa')}${rb('marcar', '📍', 'Marcar', 'Marcar um ponto secreto')}` : ''}<i></i>
+        <button id="tb-g" class="on" title="Mostrar a grade"><b>▦</b>Grade</button><button id="tb-s" class="on" title="Encaixar tokens na grade"><b>🧲</b>Encaixar</button><button id="tb-fit" title="Ajustar o mapa à tela"><b>⤢</b>Ajustar</button><button id="tb-som" title="Som ambiente"><b>🔇</b>Som</button></div>
+      <div class="tb-mapa">
+        <div class="tb-vp" id="tb-vp"><div class="tb-mundo" id="tb-mundo"><img class="tb-fundo" id="tb-fundo" alt=""><div class="tb-grade" id="tb-grade"></div><canvas class="tb-fog" id="tb-fog"></canvas><svg class="tb-svg" id="tb-svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="tb-mk"></div><div id="tb-tks"></div></div><canvas class="tb-atm" id="tb-atm"></canvas><div class="tb-flash" id="tb-flash"></div><div class="tb-narra" id="tb-narra"></div></div>
+        <div class="tb-sub" id="tb-sub" style="display:none"><label>Forma <select id="tb-af"><option value="circulo">Círculo</option><option value="cone">Cone</option><option value="linha">Linha</option><option value="quadrado">Quadrado</option></select></label><label>Tamanho (casas) <input id="tb-as" type="number" min="1" max="40" value="4" style="width:64px"></label><small>Clique e arraste. A área some em segundos.</small></div>
+        <div class="tb-sub" id="tb-sub2" style="display:none"><label>Tipo <select id="tb-mt">${_TB_MARC.map(([k, e, n]) => `<option value="${k}">${e} ${n}</option>`).join('')}</select></label><input id="tb-mx" placeholder="O que os jogadores veem ao descobrir" style="min-width:210px"><label style="display:flex;gap:4px;align-items:center"><input id="tb-ma" type="checkbox" checked style="width:auto"> Revelar ao chegarem perto</label><small>Clique no marcador: revela ou esconde. Shift+clique: apaga.</small></div>
+        <div class="tb-ini" id="tb-ini" style="display:none"></div>
+        <div class="tb-toast" id="tb-toast"></div>
+        <div class="tb-dock">${[4, 6, 8, 10, 12, 20, 100].map(n => `<button data-d="1d${n}" title="Rolar d${n}">d${n}</button>`).join('')}<input id="tb-dx" placeholder="2d6+3" title="Digite uma fórmula e aperte Enter"><button class="rol" id="tb-rol">Rolar</button></div>
+      </div>
+      <aside class="tb-painel"><div class="tb-abas"><button data-aba="jogo" class="on">Jogo</button><button data-aba="tokens">Tokens</button>${mestre ? '<button data-aba="mestre">Mestre</button>' : ''}</div>
+        <div class="tb-pane on" data-pane="jogo">
+          <div class="tb-box"><h3>Conversa e rolagens</h3><div class="tb-log" id="tb-log"></div><input id="tb-chat" placeholder="Falar na cena… (Enter)" style="margin-top:6px"></div>
+          <div class="tb-box"><h3>Iniciativa</h3><small id="tb-ini0" style="color:var(--claro-2)">Ninguém na ordem ainda. Selecione um token seu e role.</small><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-ib" type="number" placeholder="Bônus" style="width:80px"><button class="btn" id="tb-ir" style="flex:1">Rolar p/ selecionado</button></div>${mestre ? '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-primario" id="tb-ip" style="flex:1">Próximo turno</button><button class="btn" id="tb-iz">Zerar</button></div>' : ''}</div>
+        </div>
+        <div class="tb-pane" data-pane="tokens">
           <div class="tb-box" id="tb-sel"></div>
           <div class="tb-box"><h3>Adicionar à cena</h3><label>Meu personagem</label><div style="display:flex;gap:6px"><select id="tb-pj" style="flex:1"></select><button class="btn" id="tb-addpj">Colocar</button></div>
-            ${mestre ? `<label>Biblioteca de criaturas</label><select id="tb-lib"><option value="">Escolher modelo…</option>${_TB_MONSTROS.map((m, i) => `<option value="${i}">${m[1]} ${m[0]} (${m[2]} PV)</option>`).join('')}</select><label>Ou criar uma</label><input id="tb-npn" placeholder="Nome (ex.: Lobo sombrio)"><input id="tb-npf" type="file" accept="image/*" style="margin-top:4px"><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-nph" type="number" min="1" placeholder="Vida" style="flex:1"><select id="tb-npt" style="flex:1"><option value="1">Médio</option><option value="2">Grande</option><option value="3">Enorme</option><option value=".5">Pequeno</option></select></div><button class="btn" id="tb-addnp" style="margin-top:6px">Colocar NPC</button>` : ''}</div>
+            ${mestre ? `<label>Biblioteca de criaturas</label><select id="tb-lib"><option value="">Escolher modelo…</option>${_TB_MONSTROS.map((m, i) => `<option value="${i}">${m[1]} ${m[0]} (${m[2]} PV)</option>`).join('')}</select><label>Ou criar uma</label><input id="tb-npn" placeholder="Nome (ex.: Lobo sombrio)"><input id="tb-npf" type="file" accept="image/*" style="margin-top:4px"><div style="display:flex;gap:6px;margin-top:6px"><input id="tb-nph" type="number" min="1" placeholder="Vida" style="flex:1"><select id="tb-npt" style="flex:1"><option value="1">Médio</option><option value="2">Grande</option><option value="3">Enorme</option><option value=".5">Pequeno</option></select></div><button class="btn" id="tb-addnp" style="margin-top:6px">Colocar criatura</button>` : ''}</div>
           <div class="tb-box"><h3>Na cena</h3><div class="tb-lista" id="tb-lista"></div></div>
-          ${mestre ? `<div class="tb-box"><h3>📜 Narração</h3><textarea id="tb-nt" rows="2" placeholder="O que os jogadores veem e ouvem… aparece na tela de todos" style="width:100%;box-sizing:border-box"></textarea><button class="btn btn-primario" id="tb-nb" style="margin-top:6px">Narrar para todos</button></div>
-          <div class="tb-box"><h3>Mestre · ambiente</h3><label>Som ambiente</label><select id="tb-sm">${_TB_SONS.map(([v, n]) => `<option value="${v}" ${ex.som === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Clima e luz</label><select id="tb-at">${_TB_ATMO.map(([v, n]) => `<option value="${v}" ${ex.atmo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-            <label style="display:flex;gap:6px;align-items:center"><input id="tb-nv" type="checkbox" style="width:auto"> Névoa de guerra</label><label>Visão dos jogadores (casas, 0 = desligada)</label><input id="tb-vi" type="number" min="0" max="30" value="${ex.visao || 0}"><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="tb-nvc">Cobrir tudo</button><button class="btn" id="tb-nvr">Revelar tudo</button></div>
-            <button class="btn" id="tb-dl" style="margin-top:6px;width:100%">Apagar desenhos</button></div>
-          <div class="tb-box"><h3>Mestre · cena</h3><label>Nome</label><input id="tb-cn" value="${esc(sala.nome)}"><label>Grade: tamanho (px)</label><input id="tb-cg" type="number" min="20" max="400" value="${sala.grade}"><label>1 casa vale</label><input id="tb-ce" value="${esc(ex.escala || '1,5 m')}"><label>Cor da grade</label><select id="tb-gc">${[['#ffffff', 'Branca'], ['#000000', 'Preta'], ['#ffd24a', 'Dourada'], ['#7fd0ff', 'Azul']].map(([v, n]) => `<option value="${v}" ${(ex.gridCor || '#ffffff') === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Força da grade</label><input id="tb-go" type="range" min="5" max="80" value="${Math.round((ex.gridOp == null ? .25 : ex.gridOp) * 100)}">
-            <label>Trocar cenário</label><div id="tb-gal2"></div><input id="tb-cf" type="file" accept="image/*" style="margin-top:4px"><p style="margin:8px 0 0"><button class="btn btn-primario" id="tb-cs">Salvar cena</button> <small id="tb-cm"></small></p></div>` : ''}
-        </div></div>`;
-    return { ativo: 'tabuleiro', estreita: false, html, depois() { _tbIniciar(sala, tokens, mestre); } };
+        </div>
+        ${mestre ? `<div class="tb-pane" data-pane="mestre">
+          <details class="tb-acc" open><summary>📜 Narração</summary><textarea id="tb-nt" rows="3" placeholder="O que os jogadores veem e ouvem… aparece na tela de todos"></textarea><button class="btn btn-primario" id="tb-nb" style="margin-top:6px;width:100%">Narrar para todos</button></details>
+          <details class="tb-acc"><summary>🌦️ Ambiente</summary><label>Clima e luz</label><select id="tb-at">${_TB_ATMO.map(([v, n]) => `<option value="${v}" ${ex.atmo === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Som ambiente</label><select id="tb-sm">${_TB_SONS.map(([v, n]) => `<option value="${v}" ${ex.som === v ? 'selected' : ''}>${n}</option>`).join('')}</select></details>
+          <details class="tb-acc"><summary>🌫️ Névoa e visão</summary><label style="display:flex;gap:6px;align-items:center"><input id="tb-nv" type="checkbox" style="width:auto"> Névoa de guerra ligada</label><label>Visão dos jogadores (casas, 0 = desligada)</label><input id="tb-vi" type="number" min="0" max="30" value="${ex.visao || 0}"><div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="tb-nvc" style="flex:1">Cobrir tudo</button><button class="btn" id="tb-nvr" style="flex:1">Revelar tudo</button></div><button class="btn" id="tb-dl" style="margin-top:8px;width:100%">Apagar desenhos</button></details>
+          <details class="tb-acc"><summary>💾 Encontros e resumo</summary><label>Salvar o que está na cena (criaturas, marcadores, clima e som)</label><div style="display:flex;gap:6px"><input id="tb-en" placeholder="Nome do encontro" style="flex:1"><button class="btn" id="tb-es">Salvar</button></div><label>Encontros salvos</label><div style="display:flex;gap:6px"><select id="tb-el" style="flex:1"></select><button class="btn" id="tb-ec">Carregar</button><button class="btn" id="tb-ed">✕</button></div><button class="btn" id="tb-rs" style="margin-top:10px;width:100%">📄 Baixar resumo da sessão</button></details>
+          <details class="tb-acc"><summary>🗺️ Cena e grade</summary><label>Nome</label><input id="tb-cn" value="${esc(sala.nome)}"><label>Grade: tamanho (px)</label><input id="tb-cg" type="number" min="20" max="400" value="${sala.grade}"><label>1 casa vale</label><input id="tb-ce" value="${esc(ex.escala || '1,5 m')}"><label>Cor da grade</label><select id="tb-gc">${[['#ffffff', 'Branca'], ['#000000', 'Preta'], ['#ffd24a', 'Dourada'], ['#7fd0ff', 'Azul']].map(([v, n]) => `<option value="${v}" ${(ex.gridCor || '#ffffff') === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Força da grade</label><input id="tb-go" type="range" min="5" max="80" value="${Math.round((ex.gridOp == null ? .25 : ex.gridOp) * 100)}">
+            <label>Trocar cenário</label><div id="tb-gal2"></div><input id="tb-cf" type="file" accept="image/*" style="margin-top:6px"><p style="margin:10px 0 0"><button class="btn btn-primario" id="tb-cs">Salvar cena</button> <small id="tb-cm"></small></p></details>
+        </div>` : ''}
+      </aside>
+    </div>`;
+    return { ativo: 'tabuleiro', estreita: false, html, depois() { const v = document.getElementById('vista'); if (v) { v.style.maxWidth = 'none'; v.style.padding = '14px clamp(10px,1.4vw,22px) 18px'; } _tbIniciar(sala, tokens, mestre); } };
 }
 
 function _tbIniciar(sala, tokens, mestre) {
     if (TB.m && TB.m.fim) TB.m.fim();
     const $$ = id => document.getElementById(id);
     sala.extra = sala.extra || {};
-    const M = TB.m = { sala, tokens, mestre, W: 2100, H: 1400, s: 1, ox: 0, oy: 0, sel: null, f: 'mover', grade: true, snap: true, arr: null, vivo: new Map(), meu: S.me.id, nomeMeu: (S.me && S.me.nome) || 'Alguém' };
+    const M = TB.m = { sala, tokens, mestre, W: 2100, H: 1400, s: 1, ox: 0, oy: 0, sel: null, f: 'mover', grade: true, snap: true, arr: null, vivo: new Map(), reg: [], meu: S.me.id, nomeMeu: (S.me && S.me.nome) || 'Alguém' };
     const vp = $$('tb-vp'), mundo = $$('tb-mundo'), fog = $$('tb-fog'), tks = $$('tb-tks'), svg = $$('tb-svg');
     $$('tb-titulo').textContent = sala.nome;
     const ex = () => M.sala.extra || (M.sala.extra = {});
@@ -250,6 +298,26 @@ function _tbIniciar(sala, tokens, mestre) {
     const mostraArea = a => { const e = formaArea(a); gEfe.append(e); setTimeout(() => { e.style.transition = 'opacity 1.5s'; e.style.opacity = 0; setTimeout(() => e.remove(), 1600); }, 9000); };
     const mostraPing = (x, y, c) => { for (let i = 0; i < 3; i++) { const e = mk('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: c || '#ffd24a', 'stroke-width': 6 }); gEfe.append(e); const t0 = performance.now() + i * 260; const an = () => { const k = (performance.now() - t0) / 1100; if (k < 0) return requestAnimationFrame(an); if (k >= 1) return e.remove(); e.setAttribute('r', 10 + k * 90); e.setAttribute('opacity', 1 - k); requestAnimationFrame(an); }; requestAnimationFrame(an); } };
 
+    /* ---------- marcadores secretos ---------- */
+    const marcs = () => ex().marc || [];
+    function desenhaMarc() {
+        const c = $$('tb-mk'); if (!c) return; c.textContent = ''; const g = M.sala.grade;
+        marcs().forEach(m => {
+            if (!m.vis && !mestre) return;
+            const d = document.createElement('div'), t = _TB_MARC.find(x => x[0] === m.t) || _TB_MARC[5], tam = g * .62;
+            d.className = 'tb-pin' + (m.vis ? '' : ' oc'); d.style.cssText = `left:${m.x}px;top:${m.y}px;width:${tam}px;height:${tam}px;font-size:${tam * .6}px`; d.textContent = t[1]; d.title = t[2] + (m.txt ? ': ' + m.txt : '') + (mestre ? (m.vis ? ' (revelado)' : ' (escondido)') : '');
+            d.onpointerdown = e => { e.stopPropagation(); };
+            d.onclick = e => { e.stopPropagation(); if (!mestre) { if (m.txt) alert(t[2] + ': ' + m.txt); return; } if (e.shiftKey) { salvaExtra({ marc: marcs().filter(x => x.id !== m.id) }); } else { m.vis = !m.vis; salvaExtra({ marc: marcs() }); if (m.vis) anunciaMarc(m); } desenhaMarc(); };
+            c.append(d);
+        });
+    }
+    const anunciaMarc = m => { const t = _TB_MARC.find(x => x[0] === m.t) || _TB_MARC[5], txt = `${t[1]} ${t[2]} descoberto${m.txt ? ': ' + m.txt : ''}`; linha(txt); enviar('msg', { quem: '🔎', txt }); };
+    function checaMarc() {
+        if (!mestre) return; let mudou = false;
+        marcs().forEach(m => { if (m.vis || !m.auto) return; if (M.tokens.some(t => t.pc && !t.oculto && Math.hypot((M.vivo.get(t.id) || [t.x, t.y])[0] - m.x, (M.vivo.get(t.id) || [t.x, t.y])[1] - m.y) < M.sala.grade * 1.3)) { m.vis = true; mudou = true; anunciaMarc(m); } });
+        if (mudou) { salvaExtra({ marc: marcs() }); desenhaMarc(); }
+    }
+
     /* ---------- tokens ---------- */
     function desenhaTokens() {
         const ids = new Set(), ini = ex().ini || {}, atual = (ini.lista || [])[ini.turno || 0];
@@ -269,13 +337,13 @@ function _tbIniciar(sala, tokens, mestre) {
             const hp = el.querySelector('.hp'); if (t.hpmax) { hp.style.display = ''; const f = Math.max(0, Math.min(1, (t.hp || 0) / t.hpmax)); hp.firstChild.style.width = f * 100 + '%'; hp.firstChild.style.background = f > .5 ? '#4caf50' : (f > .25 ? '#e0b030' : '#d04040'); } else hp.style.display = 'none';
         });
         [...tks.children].forEach(el => { if (!ids.has(el.dataset.id)) el.remove(); });
-        lista(); painelSel(); painelIni(); if (raio() && (M.sala.nevoa || {}).on) desenhaNevoa();
+        lista(); painelSel(); painelIni(); desenhaMarc(); checaMarc(); if (raio() && (M.sala.nevoa || {}).on) desenhaNevoa();
     }
     function ligaToken(el) {
         el.addEventListener('pointerdown', e => {
             if (M.f !== 'mover') return; e.stopPropagation();
             const t = M.tokens.find(x => x.id === el.dataset.id); if (!t) return;
-            M.sel = t.id; painelSel(); document.querySelectorAll('.tb-tk').forEach(x => x.classList.toggle('sel', x === el));
+            M.sel = t.id; painelSel(); document.querySelectorAll('.tb-tk').forEach(x => x.classList.toggle('sel', x === el)); if (typeof abre === 'function' && !document.querySelector('[data-pane="tokens"].on')) abre('tokens');
             if (!pode(t)) return; el.setPointerCapture(e.pointerId);
             const [mx, my] = mundoDe(e); M.arr = { id: t.id, dx: t.x - mx, dy: t.y - my, mov: false, ult: 0 }; el.classList.add('arr');
         });
@@ -334,7 +402,8 @@ function _tbIniciar(sala, tokens, mestre) {
     }
     function painelIni() {
         const b = $$('tb-ini'); if (!b) return; const ini = ex().ini || {}, l = ini.lista || [];
-        b.innerHTML = l.length ? `<small>Rodada ${ini.rodada || 1}</small>` : '<small>Ninguém na ordem ainda. Selecione um token e role a iniciativa.</small>';
+        b.style.display = l.length ? '' : 'none'; if ($$('tb-ini0')) $$('tb-ini0').style.display = l.length ? 'none' : '';
+        b.innerHTML = `<small>Iniciativa · rodada ${ini.rodada || 1}</small>`;
         l.forEach((x, i) => { const d = document.createElement('div'); d.className = i === (ini.turno || 0) ? 'at' : ''; d.innerHTML = '<b></b><span style="flex:1"></span>'; d.firstChild.textContent = x.v; d.lastChild.textContent = (i === (ini.turno || 0) ? '▶ ' : '') + x.nome; if (mestre) { const r = document.createElement('button'); r.className = 'btn'; r.textContent = '✕'; r.onclick = () => { const n = Object.assign({}, ini, { lista: l.filter(y => y.id !== x.id) }); if (n.turno >= n.lista.length) n.turno = 0; salvaExtra({ ini: n }); }; d.append(r); } b.append(d); });
     }
 
@@ -348,6 +417,7 @@ function _tbIniciar(sala, tokens, mestre) {
         vp.setPointerCapture(e.pointerId);
         if (M.f === 'mover') { M.sel = null; desenhaTokens(); pan = { x: e.clientX, y: e.clientY, ox: M.ox, oy: M.oy }; }
         else if (M.f === 'regua') { reg = mundoDe(e); regEl = regEl || mundo.appendChild(Object.assign(document.createElement('div'), { className: 'tb-regt' })); regEl.style.display = ''; }
+        else if (M.f === 'marcar' && mestre) { const [x, y] = mundoDe(e); const m = { id: Math.random().toString(36).slice(2, 9), x: Math.round(x), y: Math.round(y), t: $$('tb-mt').value, txt: $$('tb-mx').value.trim(), vis: false, auto: $$('tb-ma').checked }; salvaExtra({ marc: marcs().concat([m]) }); desenhaMarc(); }
         else if (M.f === 'area') { are = mundoDe(e); areEl = mk('g'); gEfe.append(areEl); areEl.append(formaArea(areaAtual(are[0], are[1]))); }
         else if (M.f === 'desenho') { des = [mundoDe(e).map(Math.round)]; desEl = traco(des, corMeu, 5 / Math.max(.5, M.s) + 2); gEfe.append(desEl); }
         else if (mestre) { pin = true; const [x, y] = mundoDe(e); pincel(x, y, M.f === 'revelar'); }
@@ -370,7 +440,7 @@ function _tbIniciar(sala, tokens, mestre) {
         if (des) { const pts = des; des = null; desEl.remove(); if (pts.length > 1) { const t = { p: pts, c: corMeu, w: 5 }; enviar('traco', t); if (mestre) { const l = (ex().desenho || []).concat([t]).slice(-250); ex().desenho = l; desenhaTracos(); salvaExtra({ desenho: l }); } else gDes.append(traco(t.p, t.c, t.w)); } }
     };
     vp.addEventListener('pointerup', fim); vp.addEventListener('pointercancel', fim);
-    document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { M.f = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); vp.className = 'tb-vp ' + (M.f === 'revelar' || M.f === 'cobrir' ? 'nevoa' : (M.f === 'mover' ? '' : M.f)); $$('tb-sub').style.display = M.f === 'area' ? '' : 'none'; });
+    document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { M.f = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); vp.className = 'tb-vp ' + (M.f === 'revelar' || M.f === 'cobrir' ? 'nevoa' : (M.f === 'mover' ? '' : M.f)); $$('tb-sub').style.display = M.f === 'area' ? '' : 'none'; if ($$('tb-sub2')) $$('tb-sub2').style.display = M.f === 'marcar' ? '' : 'none'; });
     $$('tb-g').onclick = e => { M.grade = !M.grade; e.currentTarget.classList.toggle('on', M.grade); desenhaGrade(); };
     $$('tb-s').onclick = e => { M.snap = !M.snap; e.currentTarget.classList.toggle('on', M.snap); };
     $$('tb-fit').onclick = ajustar;
@@ -404,7 +474,7 @@ function _tbIniciar(sala, tokens, mestre) {
     canal.subscribe();
 
     /* ---------- dados, chat, narração ---------- */
-    const linha = (txt, estilo) => { const l = $$('tb-log'); if (!l) return; const d = document.createElement('div'); d.textContent = txt; if (estilo) d.style.cssText = estilo; l.prepend(d); };
+    const linha = (txt, estilo) => { M.reg.push([new Date(), txt]); const tt = $$('tb-toast'); if (tt && !/^Encontro/.test(txt)) { const d = document.createElement('div'); d.textContent = txt; tt.append(d); setTimeout(() => d.remove(), 7000); while (tt.children.length > 4) tt.firstChild.remove(); } const l = $$('tb-log'); if (!l) return; const d = document.createElement('div'); d.textContent = txt; if (estilo) d.style.cssText = estilo; l.prepend(d); };
     const logaDado = p => linha(`🎲 ${p.quem} rolou ${p.expr}: ${p.det} = ${p.total}`);
     const logaMsg = p => linha(`${p.quem}: ${p.txt}`);
     const logaSis = t => linha('⚠️ ' + t, 'opacity:.8');
@@ -453,7 +523,7 @@ function _tbIniciar(sala, tokens, mestre) {
     /* ---------- som ambiente (cada pessoa liga o seu) ---------- */
     let somOn = false; const somBt = $$('tb-som');
     const somAtualiza = () => { if (somOn) { const k = ex().som || ''; if (k !== TBSOM.k) TBSOM.tocar(k); } };
-    somBt.onclick = () => { somOn = !somOn; somBt.textContent = somOn ? '🔊 Som' : '🔇 Som'; somBt.classList.toggle('on', somOn); if (somOn) { TBSOM.k = '#'; somAtualiza(); if (!ex().som) logaSis('O Mestre ainda não escolheu um som ambiente.'); } else TBSOM.tocar(''); };
+    somBt.onclick = () => { somOn = !somOn; somBt.innerHTML = '<b>' + (somOn ? '🔊' : '🔇') + '</b>Som'; somBt.classList.toggle('on', somOn); if (somOn) { TBSOM.k = '#'; somAtualiza(); if (!ex().som) logaSis('O Mestre ainda não escolheu um som ambiente.'); } else TBSOM.tocar(''); };
 
     /* ---------- adicionar ---------- */
     const centro = () => { const r = vp.getBoundingClientRect(); return [(r.width / 2 - M.ox) / M.s, (r.height / 2 - M.oy) / M.s]; };
@@ -480,6 +550,27 @@ function _tbIniciar(sala, tokens, mestre) {
         $$('tb-vi').onchange = e => { salvaExtra({ visao: Math.max(0, Math.min(30, +e.target.value || 0)) }); desenhaNevoa(); desenhaTokens(); };
         $$('tb-at').onchange = e => { salvaExtra({ atmo: e.target.value }); atmoMuda(); };
         $$('tb-sm').onchange = e => { salvaExtra({ som: e.target.value }); somAtualiza(); };
+        const encLista = () => { const sl = $$('tb-el'); sl.textContent = ''; (ex().enc || []).forEach((e, i) => sl.append(new Option(e.nome + ` (${e.tokens.length} criaturas)`, i))); if (!(ex().enc || []).length) sl.append(new Option('Nenhum encontro salvo', '')); };
+        encLista();
+        $$('tb-es').onclick = async () => {
+            const nome = $$('tb-en').value.trim(); if (!nome) { alert('Dê um nome ao encontro.'); return; }
+            const toks = M.tokens.filter(t => !t.pc).map(t => ({ nome: t.nome, img: t.img, x: t.x, y: t.y, tam: t.tam, hp: t.hpmax, hpmax: t.hpmax, cor: t.cor, oculto: t.oculto, estados: [] }));
+            const enc = (ex().enc || []).filter(e => e.nome !== nome).concat([{ nome, tokens: toks, marc: marcs().map(m => Object.assign({}, m, { vis: false })), atmo: ex().atmo || '', som: ex().som || '' }]).slice(-30);
+            await salvaExtra({ enc }); encLista(); $$('tb-en').value = ''; linha('Encontro salvo: ' + nome);
+        };
+        $$('tb-ec').onclick = async () => {
+            const e = (ex().enc || [])[$$('tb-el').value]; if (!e) return; if (!confirm('Carregar "' + e.nome + '"? As criaturas entram na cena e os marcadores são substituídos.')) return;
+            try {
+                if (e.tokens.length) { const novos = _tbOk(await API.sb.from('tab_tokens').insert(e.tokens.map(t => Object.assign({}, t, { sala: sala.id, dono: M.meu, pc: false }))).select()); (novos || []).forEach(t => { if (!M.tokens.some(k => k.id === t.id)) M.tokens.push(t); }); }
+                await salvaExtra({ marc: e.marc || [], atmo: e.atmo || '', som: e.som || '' }); $$('tb-at').value = e.atmo || ''; $$('tb-sm').value = e.som || ''; atmoMuda(); somAtualiza(); desenhaTokens(); linha('Encontro carregado: ' + e.nome);
+            } catch (er) { alert(er.message); }
+        };
+        $$('tb-ed').onclick = async () => { const i = $$('tb-el').value; const e = (ex().enc || [])[i]; if (!e || !confirm('Apagar o encontro "' + e.nome + '"?')) return; await salvaExtra({ enc: (ex().enc || []).filter((_, k) => k !== +i) }); encLista(); };
+        $$('tb-rs').onclick = () => {
+            const hh = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), ini = ex().ini || {};
+            const txt = `# Resumo da sessão — ${M.sala.nome}\n${new Date().toLocaleDateString('pt-BR')}\n\n` + (M.tokens.length ? '## Na cena\n' + M.tokens.filter(t => !t.oculto).map(t => `- ${t.nome}${t.hpmax ? ` (${t.hp || 0}/${t.hpmax} PV)` : ''}${(t.estados || []).length ? ' — ' + t.estados.join(', ') : ''}`).join('\n') + '\n\n' : '') + (ini.lista && ini.lista.length ? '## Iniciativa (rodada ' + (ini.rodada || 1) + ')\n' + ini.lista.map(x => `- ${x.v} ${x.nome}`).join('\n') + '\n\n' : '') + '## Registro\n' + (M.reg.length ? M.reg.map(([d, t]) => `[${hh(d)}] ${t}`).join('\n') : '(nada registrado ainda)') + '\n';
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = 'resumo-' + M.sala.nome.replace(/[^\w\-]+/g, '-') + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        };
         $$('tb-dl').onclick = () => { if (confirm('Apagar todos os desenhos da cena?')) { salvaExtra({ desenho: [] }); desenhaTracos(); } };
         let est2 = null; const gal2 = $$('tb-gal2'); const abre = document.createElement('button'); abre.className = 'btn'; abre.textContent = 'Escolher cenário pronto'; gal2.append(abre);
         abre.onclick = () => { abre.remove(); est2 = _tbGaleria(gal2, () => { est2.mudou = true; }); est2.mudou = false; };
@@ -496,10 +587,20 @@ function _tbIniciar(sala, tokens, mestre) {
         };
     }
 
+    /* ---------- painel, abas, tela cheia ---------- */
+    const palco = $$('tb-palco');
+    document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('on', p.dataset.pane === b.dataset.aba)); });
+    const abre = nome => { const b = document.querySelector(`[data-aba="${nome}"]`); if (b) b.click(); };
+    $$('tb-pt').onclick = () => { palco.classList.toggle('sem-painel'); setTimeout(ajustar, 60); };
+    $$('tb-fs').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (palco.requestFullscreen) palco.requestFullscreen(); };
+    document.addEventListener('fullscreenchange', rszFs);
+    function rszFs() { setTimeout(ajustar, 80); }
+    document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { if (M.f === 'marcar') abre('mestre'); }));
+
     /* ---------- saída ---------- */
     const rsz = () => { if (!M.arr) ajustar(); };
     const sai = () => { if (!location.hash.startsWith('#/tabuleiro/')) M.fim(); };
-    M.fim = () => { cancelAnimationFrame(raf); TBSOM.tocar(''); try { API.sb.removeChannel(canal); } catch (e) { } window.removeEventListener('hashchange', sai); window.removeEventListener('resize', rsz); if (TB.m === M) TB.m = null; };
+    M.fim = () => { cancelAnimationFrame(raf); TBSOM.tocar(''); try { API.sb.removeChannel(canal); } catch (e) { } window.removeEventListener('hashchange', sai); document.removeEventListener('fullscreenchange', rszFs); window.removeEventListener('resize', rsz); if (TB.m === M) TB.m = null; };
     window.addEventListener('hashchange', sai); window.addEventListener('resize', rsz);
     carregaFundo(); desenhaTracos(); desenhaTokens();
 }
