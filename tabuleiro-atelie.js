@@ -115,7 +115,8 @@ const TBATELIE = (function () {
         em(12, 9, (px, py) => { x.fillStyle = '#6f6c64'; x.fillRect(px + 4, py + 4, 40, 40); x.fillStyle = '#16100c'; x.fillRect(px + 10, py + 10, 28, 28); u.luz(x, px + 24, py + 24, 44, [255, 150, 50], .7); x.fillStyle = '#ff8a2a'; x.beginPath(); x.arc(px + 24, py + 26, 8, 0, 6.3); x.fill(); x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(px + 24, py + 27, 4, 0, 6.3); x.fill(); x.strokeStyle = '#4a4640'; x.lineWidth = 3; x.strokeRect(px + 4, py + 4, 40, 40); });
         return c;
     }
-    const FOLHAS = { 'builtin:chao': folhaChao, 'builtin:objetos': folhaObjetos };
+    const FOLHAS = { 'builtin:chao': folhaChao, 'builtin:objetos': folhaObjetos, 'builtin:px-terrenos': () => TBPIX.folhaTerrenos(), 'builtin:px-natureza': () => TBPIX.folhaNatureza(), 'builtin:px-objetos': () => TBPIX.folhaObjetos() };
+    const EMBUTIDOS_PX = [{ nome: 'Verden Pixel · terrenos (autotile)', url: 'builtin:px-terrenos', tw: 48, auto: true }, { nome: 'Verden Pixel · natureza', url: 'builtin:px-natureza', tw: 48 }, { nome: 'Verden Pixel · objetos', url: 'builtin:px-objetos', tw: 48 }];
     const EMBUTIDOS = [{ nome: 'Verden · terrenos (autotile)', url: 'builtin:chao', tw: 48, auto: true }, { nome: 'Verden · objetos', url: 'builtin:objetos', tw: 48 }];
 
     /* ---------- autotile: escolhe as 4 meias-peças conforme os vizinhos ---------- */
@@ -142,7 +143,7 @@ const TBATELIE = (function () {
     /* ---------- noite, render sem editor e modelos prontos ---------- */
     function noiteFx(ctx, proj, z) {
         if (!proj.noite) return; ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(88,104,168)'; ctx.fillRect(0, 0, proj.cols * z, proj.rows * z); ctx.restore();
-        const o = proj.cam[2]; for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) { const v = o[y * proj.cols + x]; if (v === '1.8.2') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 3.4, [255, 170, 70], .75); else if (v === '1.7.2' || v === '1.12.9') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.4, [255, 190, 100], .65); else if (v === '1.8.7') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.2, [110, 190, 255], .6); }
+        const o = proj.cam[2]; for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) { const v = o[y * proj.cols + x]; if (v === '1.8.2') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 3.4, [255, 170, 70], .75); else if (v === '1.7.2' || v === '1.12.9') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.4, [255, 190, 100], .65); else if (v === '4.3.0') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 3.4, [255, 170, 70], .75); else if (v === '4.1.1') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.4, [255, 190, 100], .65); else if (v === '1.8.7') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.2, [110, 190, 255], .6); }
     }
     async function imagens(proj) { const m = {}; await Promise.all(proj.tilesets.map(async (t, i) => { try { m[i] = await carregaImg(t.url); } catch (e) { } })); return m; }
     function renderProj(proj, z, imgs, baseCv) {
@@ -164,19 +165,22 @@ const TBATELIE = (function () {
         const ix = (x, y) => y * cols + x, ok = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows, T = t => `0.${(t % 8) * 2}.${Math.floor(t / 8) * 3}.a`, nz = (x, y, o) => fb(x, y, 30, 20, seed * 3 + (o || 0));
         const c = {
             cols, rows, R, L, sh, ok, ix, W, occ, rnd: (a, b) => a + Math.floor(R() * (b - a + 1)),
-            fill(t) { L[0].fill(T(t)); },
-            ter(t, x, y, l = 1) { if (!ok(x, y)) return; L[l][ix(x, y)] = T(t); if (t === AG || t === LV) W[ix(x, y)] = 1; },
+            pxmode: false, TT(t) { return c.pxmode ? `2.${t * 2}.0.a` : T(t); },
+            fill(t) { L[0].fill(c.TT(t)); },
+            ter(t, x, y, l = 1) { if (!ok(x, y)) return; L[l][ix(x, y)] = c.TT(t); if (c.pxmode ? t === 4 : (t === AG || t === LV)) W[ix(x, y)] = 1; },
             rect(t, x0, y0, x1, y1, l = 1) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) c.ter(t, x, y, l); },
             blob(t, cx, cy, rx, ry, l = 1, o = 0) { for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y++) for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) { const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d < .72 + (nz(x, y, o) - .5) * 1.1) c.ter(t, x, y, l); } },
             path(pts, t, w, l = 1, o = 0) { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n, r = w / 2 + (nz(x, y, o + 5) - .5) * .8; for (let yy = Math.floor(y - r - 1); yy <= y + r + 1; yy++) for (let xx = Math.floor(x - r - 1); xx <= x + r + 1; xx++) if ((xx - x) ** 2 + (yy - y) ** 2 <= r * r) c.ter(t, xx, yy, l); } } },
             wave(y0, amp, l, t) { for (let x = 0; x < cols; x++) { const y1 = Math.round(y0 + Math.sin(x * .45 + seed) * amp + (nz(x, 3) - .5) * amp); for (let y = 0; y < rows; y++) if (y < y1) c.ter(t, x, y, l); } },
-            libre(n, x, y) { const [tx, ty, w = 1, h = 1] = OBJ[n]; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!ok(x + i, y + j)) return false; const k = ix(x + i, y + j); if (occ[k] || W[k] || L[1][k]) return false; } return true; },
+            libre(n, x, y) { const [tx, ty, w = 1, h = 1] = OBJ[n]; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!ok(x + i, y + j)) return false; const k = ix(x + i, y + j); if (occ[k] || W[k] || (L[1][k] && !(c.pxmode && L[1][k] === '2.2.0.a'))) return false; } return true; },
+            putPx(n, x, y, force) { const [ts, tx, ty, w, h] = TBPIX.CAT[n]; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!ok(x + i, y + j)) return false; const k = ix(x + i, y + j); if (!force && (occ[k] || W[k] || (L[1][k] && L[1][k] !== '2.2.0.a'))) return false; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { L[2][ix(x + i, y + j)] = `${ts}.${tx + i}.${ty + j}`; occ[ix(x + i, y + j)] = 1; } return true; },
+            scatterPx(ns, q, b, f) { let put = 0; for (let t = 0; t < q * 25 && put < q; t++) { const nm = ns[Math.floor(R() * ns.length)], x = c.rnd(b ? b[0] : 0, b ? b[2] : cols - 1), y = c.rnd(b ? b[1] : 0, b ? b[3] : rows - 1); if (f && !f(x, y)) continue; if (c.putPx(nm, x, y)) put++; } return put; },
             put(n, x, y, force) { const [tx, ty, w = 1, h = 1] = OBJ[n]; if (!force && !c.libre(n, x, y)) return false; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (ok(x + i, y + j)) { L[2][ix(x + i, y + j)] = `1.${tx + i}.${ty + j}`; occ[ix(x + i, y + j)] = 1; } return true; },
             scatter(n, q, b, f) { let put = 0; const arr = Array.isArray(n) ? n : [n]; for (let t = 0; t < q * 25 && put < q; t++) { const nm = arr[Math.floor(R() * arr.length)], x = c.rnd(b ? b[0] : 0, (b ? b[2] : cols - 1)), y = c.rnd(b ? b[1] : 0, (b ? b[3] : rows - 1)); if (f && !f(x, y)) continue; if (c.put(nm, x, y)) put++; } return put; },
             sombra(x, y, q) { if (ok(x, y)) sh[ix(x, y)] |= (q == null ? 15 : q); },
             ring(t, x0, y0, x1, y1, l = 1) { for (let x = x0; x <= x1; x++) { c.ter(t, x, y0, l); c.ter(t, x, y1, l); } for (let y = y0; y <= y1; y++) { c.ter(t, x0, y, l); c.ter(t, x1, y, l); } },
             reserva(x0, y0, x1, y1) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ok(x, y)) occ[ix(x, y)] = 1; },
-            fim(cor, noite) { return { cols, rows, base: { tipo: 'cor', seed, noite: false, cor: cor || '#1b1612' }, noite: !!noite, tilesets: EMBUTIDOS.map(e => Object.assign({}, e)), cam: L, sombra: sh }; }
+            fim(cor, noite) { return { cols, rows, base: { tipo: 'cor', seed, noite: false, cor: cor || '#1b1612' }, noite: !!noite, tilesets: EMBUTIDOS.concat(EMBUTIDOS_PX).map(e => Object.assign({}, e)), cam: L, sombra: sh }; }
         };
         return c;
     }
@@ -200,7 +204,17 @@ const TBATELIE = (function () {
     MODELOS.ruinas = c => { c.fill(GR); c.blob(CS, 15, 10, 11, 6, 0, 1); c.rect(MR, 8, 6, 21, 13, 1); for (let i = 0; i < 12; i++) { const x = c.rnd(8, 21), y = c.rnd(6, 13); if (c.R() > .5) c.ter(GR, x, y, 1); } for (let i = 0; i < 7; i++) c.put('coluna', 8 + i * 2, 6); for (let i = 0; i < 4; i++) c.put('coluna', 8 + i * 4, 13, true); c.put('estatua', 15, 9, true); c.scatter(['pedra1', 'pedra2', 'pedra3', 'pedra4'], 14); c.scatter(['arvore', 'arvseca'], 10, [0, 0, 29, 19]); c.scatter(['arbusto', 'arbusto2', 'junco'], 12); c.scatter(['ossos', 'caveira'], 3); c.put('bau', 19, 11, true); };
     MODELOS.porto = c => { c.fill(CA); c.rect(AG, 0, 12, 29, 19, 1); c.rect(TB, 3, 11, 5, 17, 1); c.rect(TB, 12, 11, 14, 17, 1); c.rect(TB, 21, 11, 23, 17, 1); c.rect(TB, 0, 11, 29, 11, 1); c.reserva(0, 12, 29, 19); c.put('barco', 7, 13, true); c.put('barco', 16, 14, true); c.put('barco', 26, 13, true); c.put('casaV', 1, 1, true); c.put('casaC', 8, 1, true); c.put('casaM', 15, 1, true); c.put('casaV', 22, 1, true); c.scatter(['barril', 'caixa', 'caixa2', 'saco'], 14, [0, 5, 29, 10]); c.put('poste', 6, 11, true); c.put('poste', 17, 11, true); c.put('poste', 25, 11, true); c.put('mastro', 9, 16, true); c.put('bancoH', 10, 6, true); };
     MODELOS.acampamento = c => { c.fill(GR); c.blob(TE, 15, 10, 6, 4, 0, 1); c.reserva(12, 8, 18, 12); c.put('fogueira', 15, 10, true); c.put('bancoH', 12, 9, true); c.put('bancoH', 17, 12, true); c.put('tenda', 8, 5, true); c.put('tenda', 20, 5, true); c.put('tenda', 21, 13, true); c.put('barril', 12, 14, true); c.put('caixa', 13, 14, true); c.put('saco', 18, 8, true); c.put('carroca', 5, 12, true); c.scatter(['arvore', 'pinheiro'], 18, null, (x, y) => (x < 5 || x > 25 || y < 3 || y > 16)); c.scatter(['arbusto', 'arbusto2'], 8); c.scatter(['flor1', 'flor2', 'flor3', 'flor4'], 6); c.scatter(['pedra1', 'pedra2'], 4); };
-    const CORES = { floresta: '#2c5a2c', estrada: '#2c5a2c', campo: '#3a6a30', taverna: '#2a1c10', masmorra: '#0c0a0a', caverna: '#0c0a0a', deserto: '#c8b078', neve: '#dfe8f0', pantano: '#2a3420', praia: '#d8c08a', praca: '#6a665c', rio: '#2c5a2c', montanha: '#5a5650', navio: '#1c5a88', salao: '#c8c6c0', cemiterio: '#2a3a24', ruinas: '#4a6a3a', porto: '#6a665c', acampamento: '#2c5a2c' };
+    MODELOS.demopx = c => {
+        c.pxmode = true; c.fill(0); c.blob(1, 6, 5, 7, 4.2, 1, 1); c.blob(1, 24, 16, 7, 3.6, 1, 2); c.blob(1, 3, 17, 4, 2.6, 1, 3);
+        c.path([[0, 12], [9, 11], [18, 13], [29, 12]], 2, 2.4, 1, 2);
+        c.blob(3, 22, 6, 5.4, 3.6, 1, 3); c.blob(4, 22, 6, 3.2, 2, 3, 6);
+        c.rect(5, 4, 3, 11, 8, 1); c.rect(7, 14, 14, 21, 18, 1); c.blob(6, 26, 14, 3.6, 3, 1, 5);
+        c.putPx('fogueira', 7, 5, true); c.putPx('cadeira', 5, 5, true); c.putPx('cadeira', 9, 5, true); c.putPx('mesa', 5, 7, true); c.putPx('tocha', 4, 3, true); c.putPx('tocha', 11, 3, true); c.putPx('barril', 10, 7, true); c.putPx('saco', 4, 8, true);
+        c.putPx('mesa', 16, 15, true); c.putPx('cadeira', 15, 16, true); c.putPx('cadeira', 18, 16, true); c.putPx('bau', 20, 15, true); c.putPx('caixa', 8, 15, true); c.putPx('placa', 12, 13, true); c.putPx('barril', 8, 16, true);
+        c.putPx('pinheiroNeve', 25, 12, true); c.putPx('pinheiroNeve', 27, 15, true); c.putPx('pedra', 24, 16, true);
+        c.scatterPx(['carvalho', 'carvalho', 'pinheiro', 'outono', 'cerejeira'], 14, [0, 0, 29, 19]); c.scatterPx(['arbusto', 'arbustoBagas', 'arbustoOutono'], 10); c.scatterPx(['floresBrancas', 'floresRosas', 'floresAzuis', 'floresLaranja'], 16); c.scatterPx(['pedra', 'pedraMusgo'], 6); c.scatterPx(['cogumelo'], 4);
+    };
+    const CORES = { demopx: '#2c5a2c', floresta: '#2c5a2c', estrada: '#2c5a2c', campo: '#3a6a30', taverna: '#2a1c10', masmorra: '#0c0a0a', caverna: '#0c0a0a', deserto: '#c8b078', neve: '#dfe8f0', pantano: '#2a3420', praia: '#d8c08a', praca: '#6a665c', rio: '#2c5a2c', montanha: '#5a5650', navio: '#1c5a88', salao: '#c8c6c0', cemiterio: '#2a3a24', ruinas: '#4a6a3a', porto: '#6a665c', acampamento: '#2c5a2c' };
     function montar(id, seed, noite) { const c = ctxModelo(seed || 1), f = MODELOS[id] || MODELOS.floresta; f(c); return c.fim(CORES[id], noite); }
     async function cena(id, seed, noite) { const proj = montar(id, seed, noite), imgs = await imagens(proj), cv = renderProj(proj, PX, imgs), blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)); return { blob, tiles: proj }; }
     async function miniatura(id, seed, noite) { const proj = montar(id, seed, noite); return renderProj(proj, 9, await imagens(proj)); }
@@ -211,7 +225,8 @@ const TBATELIE = (function () {
         const proj = JSON.parse(JSON.stringify(opc.tiles || {}));
         proj.cols = proj.cols || 30; proj.rows = proj.rows || 20; proj.base = proj.base || { tipo: 'floresta', seed: 1 + Math.floor(Math.random() * 9000), noite: false, cor: '#1b1612' };
         proj.tilesets = (proj.tilesets && proj.tilesets.length) ? proj.tilesets : EMBUTIDOS.slice();
-        EMBUTIDOS.forEach(e => { if (!proj.tilesets.some(t => t.url === e.url)) proj.tilesets.unshift(e); });
+        EMBUTIDOS.slice().reverse().forEach(e => { if (!proj.tilesets.some(t => t.url === e.url)) proj.tilesets.unshift(e); });
+        EMBUTIDOS_PX.forEach(e => { if (!proj.tilesets.some(t => t.url === e.url)) proj.tilesets.push(Object.assign({}, e)); });
         const N = () => proj.cols * proj.rows;
         proj.cam = proj.cam || [];
         if (proj.cam.length === 3) proj.cam = [proj.cam[0], [], proj.cam[1], proj.cam[2]];
@@ -246,7 +261,7 @@ const TBATELIE = (function () {
         $('ta-bv').onclick = () => { proj.base.seed = 1 + Math.floor(Math.random() * 99999); redesenha(); };
         $('ta-bn').onchange = e => { proj.base.noite = e.target.checked; redesenha(); };
         $('ta-bk').oninput = e => { proj.base.cor = e.target.value; redesenha(); };
-        TBGEN.CENARIOS.forEach(([id, nome, em]) => $('ta-md').append(new Option(em + ' ' + nome, id)));
+        TBGEN.CENARIOS.forEach(([id, nome, em]) => $('ta-md').append(new Option(em + ' ' + nome, id))); $('ta-md').append(new Option('✨ Demonstração Verden Pixel', 'demopx'));
         $('ta-nt').checked = !!proj.noite; $('ta-nt').onchange = e => { proj.noite = e.target.checked; redesenha(); };
         $('ta-md').onchange = async e => {
             const id = e.target.value; e.target.value = ''; if (!id) return; if (st.desf.length || proj.cam.some(a => a.some(v => v))) if (!confirm('Carregar o modelo substitui o que está no mapa. Continuar?')) return;
@@ -436,5 +451,5 @@ const TBATELIE = (function () {
         st.sel = { ts: st.ts, x: 0, y: 0, w: 2, h: 3, a: !!tsAtual().auto }; mostraPaleta(); redesenha(); ajusta(); msg('');
         return { fecha };
     }
-    return { abrir, montar, cena, miniatura, MODELOS, quartos, celula, EMBUTIDOS, folhaChao, folhaObjetos };
+    return { abrir, EMBUTIDOS_PX, montar, cena, miniatura, MODELOS, quartos, celula, EMBUTIDOS, folhaChao, folhaObjetos };
 })();
