@@ -150,7 +150,7 @@ async function vTabuleiro(id) {
     catch (e) { return { ativo: 'tabuleiro', html: vazio('O Tabuleiro ainda não foi ativado', e.tabela ? 'Falta rodar o arquivo supabase-tabuleiro.sql no Supabase (SQL Editor → colar → Run).' : e.message, '') }; }
     const m = ehMestre();
     const itens = salas.map(s => `<div class="tb-sala"><div class="mi" ${_tbImg(s.fundo) ? `style="background-image:url('${esc(s.fundo)}')"` : ''}></div><div class="tx"><b>${esc(s.nome)}</b></div><a class="btn btn-primario" href="#/tabuleiro/${s.id}">Entrar</a>${m ? `<button class="btn" data-tbdel="${s.id}">Apagar</button>` : ''}</div>`).join('');
-    const novo = m ? `<section class="tb-box" style="margin-top:14px"><h3>Nova cena</h3><label>Nome</label><input id="tb-nn" placeholder="Ex.: Emboscada na estrada"><label>Cenário pronto</label><div id="tb-gal"></div><label>Ou envie seu mapa (opcional, substitui o cenário pronto)</label><input id="tb-nf" type="file" accept="image/*"><p style="margin:10px 0 0"><button class="btn btn-primario" id="tb-criar">Criar cena</button> <small id="tb-msg"></small></p></section>` : '';
+    const novo = m ? `<section class="tb-box" style="margin-top:14px"><h3>Nova cena</h3><label>Nome</label><input id="tb-nn" placeholder="Ex.: Emboscada na estrada"><label>Cenário pronto</label><div id="tb-gal"></div><label>Ou envie seu mapa (opcional, substitui o cenário pronto)</label><input id="tb-nf" type="file" accept="image/*"><p style="margin:10px 0 0"><button class="btn btn-primario" id="tb-criar">Criar cena</button> <button class="btn" id="tb-branco" title="Cena vazia para montar do zero no editor de tiles">🧱 Cena em branco (montar no editor)</button> <label style="display:inline-flex;gap:5px;align-items:center;font-size:.8rem;margin-left:6px">Cor <input id="tb-bc" type="color" value="#2f5a2a" style="width:36px;padding:0"></label> <small id="tb-msg"></small></p></section>` : '';
     return {
         ativo: 'tabuleiro',
         html: `<div class="cab-vista"><div><h1>Tabuleiro</h1><p>Mesa virtual para imaginar a cena: cenários prontos, tokens ao vivo, névoa, iniciativa, áreas de efeito, clima e narração.</p></div></div>
@@ -162,6 +162,15 @@ async function vTabuleiro(id) {
             });
             const cr = document.getElementById('tb-criar'); if (!cr) return;
             const est = _tbGaleria(document.getElementById('tb-gal'), () => { });
+            document.getElementById('tb-branco').onclick = async () => {
+                const msg = document.getElementById('tb-msg'), nome = document.getElementById('tb-nn').value.trim() || 'Cena em branco', cor = document.getElementById('tb-bc').value; cr.disabled = true; msg.textContent = 'Criando…';
+                try {
+                    const cv = document.createElement('canvas'); cv.width = 2100; cv.height = 1400; const g = cv.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 2100, 1400);
+                    const url = await API._enviarBlob(await new Promise(r => cv.toBlob(r, 'image/jpeg', .9)));
+                    const s = _tbOk(await API.sb.from('tab_salas').insert({ nome, fundo: url, grade: 70, extra: { tiles: { cols: 30, rows: 20, base: { tipo: 'cor', seed: 1, noite: false, cor } } } }).select('id').single());
+                    try { sessionStorage.setItem('tb-abrir-ed', String(s.id)); } catch (e) { } location.hash = '#/tabuleiro/' + s.id;
+                } catch (e) { msg.textContent = 'Erro: ' + e.message; cr.disabled = false; }
+            };
             cr.onclick = async () => {
                 const msg = document.getElementById('tb-msg'), nome = document.getElementById('tb-nn').value.trim() || 'Nova cena', f = document.getElementById('tb-nf').files[0];
                 cr.disabled = true; msg.textContent = f ? 'Enviando imagem…' : 'Desenhando o cenário…';
@@ -218,7 +227,7 @@ async function _tbSala(id) {
         </div>` : ''}
       </aside>
     </div>`;
-    return { ativo: 'tabuleiro', estreita: false, html, depois() { const v = document.getElementById('vista'); if (v) { v.style.maxWidth = 'none'; v.style.padding = '14px clamp(10px,1.4vw,22px) 18px'; } _tbIniciar(sala, tokens, mestre); } };
+    return { ativo: 'tabuleiro', estreita: false, html, depois() { const v = document.getElementById('vista'); if (v) { v.style.maxWidth = 'none'; v.style.padding = '14px clamp(10px,1.4vw,22px) 18px'; } _tbIniciar(sala, tokens, mestre); try { if (mestre && sessionStorage.getItem('tb-abrir-ed') === String(sala.id)) { sessionStorage.removeItem('tb-abrir-ed'); setTimeout(() => document.getElementById('tb-at2') && document.getElementById('tb-at2').click(), 400); } } catch (e) { } } };
 }
 
 function _tbIniciar(sala, tokens, mestre) {
