@@ -321,5 +321,5 @@ const TBGEN = (function () {
         else if (tem('montainezz', 'andens', 'muros')) id = 'montanha'; else if (tem('torre', 'templo', 'runes', 'chronyth')) id = 'ruinas';
         let h = 7; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return { id, seed: 1 + (h % 90000) };
     }
-    return { CENARIOS, gerar, porLugar, LW, LH };
+    return { CENARIOS, gerar, porLugar, LW, LH, util: { rng, mkNoise, fbm, ramp, hex, rgb, mix, arvore, pedra, barril, caixa, mesa, telhado, luz, sombra, blob } };
 })();
