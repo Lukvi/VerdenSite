@@ -25,7 +25,7 @@ const TBATELIE = (function () {
 .tba-mapa .in{position:relative;display:inline-block;margin:14px}
 .tba-mapa canvas{display:block;image-rendering:pixelated;cursor:crosshair;box-shadow:0 0 0 1px #000,0 8px 30px #000a}
 .tba-hov{position:absolute;border:2px solid #ffd24a;background:#ffd24a22;pointer-events:none;box-sizing:border-box}
-.tba small{color:var(--claro-2,#c4b79e)}
+.tba-mini{padding:3px 8px;border-radius:7px;border:1px solid var(--linha,#4a3d2e);background:var(--tinta-2,#231d17);color:var(--claro,#ebe0c8);cursor:pointer;font-size:.78rem}.tba-zm{display:flex;gap:5px;align-items:center}.tba small{color:var(--claro-2,#c4b79e)}
 .tba-msg{margin-left:auto;font-size:.85rem;color:var(--latao-2,#dcbb66)}
 @media(max-width:900px){.tba-corpo{grid-template-columns:1fr;grid-template-rows:42vh 1fr}}`;
     let cssOk = false;
@@ -126,23 +126,24 @@ const TBATELIE = (function () {
         const N = () => proj.cols * proj.rows;
         proj.cam = proj.cam || [];
         for (let k = 0; k < 3; k++) { const a = proj.cam[k] || []; proj.cam[k] = Array.from({ length: N() }, (_, i) => a[i] || null); }
+        proj.sombra = Array.from({ length: N() }, (_, i) => (proj.sombra && proj.sombra[i]) || 0);
 
         const ov = document.createElement('div'); ov.className = 'tba';
         ov.innerHTML = `<div class="tba-top"><h2>🧱 Ateliê de cenário</h2>
             <label>Largura <input id="ta-c" type="number" min="8" max="60"></label><label>Altura <input id="ta-r" type="number" min="6" max="40"></label><small>(em tiles · cada tile = 1 casa)</small>
             <label>Fundo <select id="ta-bt"><option value="gerado">Cenário gerado</option><option value="cor">Cor lisa</option></select></label>
             <span id="ta-bg"><select id="ta-bc"></select> <button id="ta-bv" title="Gerar outra versão">🎲</button> <label><input id="ta-bn" type="checkbox"> Noite</label></span><input id="ta-bk" type="color" style="display:none">
-            <span style="flex:1"></span><button id="ta-un" title="Desfazer (Ctrl+Z)">↶</button><button id="ta-re" title="Refazer (Ctrl+Y)">↷</button><span class="tba-msg" id="ta-msg"></span><button class="pri" id="ta-sv">Salvar na cena</button><button id="ta-x">Fechar</button></div>
+            <span style="flex:1"></span><span class="tba-zm"><button id="ta-zm" title="Diminuir (-)">−</button><input id="ta-zs" type="range" min="8" max="144" value="48" style="width:110px"><button id="ta-zp" title="Aumentar (+)">+</button><b id="ta-zv" style="min-width:44px;text-align:center;font-size:.8rem">100%</b><button id="ta-zf" title="Ajustar o mapa à tela (F)">Ajustar</button><button id="ta-z1" title="100%">1:1</button></span><button id="ta-un" title="Desfazer (Ctrl+Z)">↶</button><button id="ta-re" title="Refazer (Ctrl+Y)">↷</button><span class="tba-msg" id="ta-msg"></span><button class="pri" id="ta-sv">Salvar na cena</button><button id="ta-x">Fechar</button></div>
           <div class="tba-corpo"><div class="tba-lado">
             <div><label style="display:flex;gap:6px;align-items:center;font-size:.85rem">Tileset <select id="ta-ts" style="flex:1"></select></label>
               <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><input id="ta-tf" type="file" accept="image/png,image/webp,image/gif" style="max-width:170px;font-size:.75rem"><select id="ta-tw" title="Tamanho de cada tile no arquivo"><option>16</option><option>24</option><option>32</option><option selected>48</option><option>64</option></select><button id="ta-ta" style="padding:5px 10px;border-radius:8px;border:1px solid var(--latao,#b8923f);background:var(--tinta-2,#231d17);color:var(--claro,#ebe0c8);cursor:pointer">Adicionar</button></div>
               <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:.82rem"><input id="ta-au" type="checkbox"> Autotile (bloco 2×3, como as folhas A1/A2 do RPG Maker)</label></div>
             <div class="tba-pal" id="ta-pal"><div class="in" id="ta-pin"><canvas id="ta-pc"></canvas><div class="tba-selr" id="ta-sr"></div></div></div>
-            <div><div class="tba-ferr" id="ta-fe"></div><div class="tba-cam" id="ta-ca" style="margin-top:8px"></div><div style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:.82rem"><label>Zoom do mapa <select id="ta-z"><option value="24">50%</option><option value="36">75%</option><option value="48" selected>100%</option><option value="72">150%</option></select></label><label><input id="ta-gr" type="checkbox" checked> Grade</label></div>
+            <div><div class="tba-ferr" id="ta-fe"></div><div class="tba-cam" id="ta-ca" style="margin-top:8px"></div><div style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:.82rem"><label><input id="ta-gr" type="checkbox" checked> Grade</label><label><input id="ta-rl" type="checkbox" checked> Realçar camada ativa</label></div><div style="margin-top:6px;font-size:.8rem;display:flex;gap:6px;flex-wrap:wrap"><button id="ta-lc" class="tba-mini">Limpar camada</button><button id="ta-pr" class="tba-mini">Preencher camada</button><button id="ta-fh" class="tba-mini" title="Espelha o desenho da camada">Espelhar ↔</button></div><small id="ta-co" style="display:block;margin-top:6px"></small>
             <small id="ta-dica" style="display:block;margin-top:6px">Escolha um tile na paleta e clique ou arraste no mapa para pintar. Dê duplo clique numa camada para esconder.</small></div></div>
-            <div class="tba-mapa" id="ta-mapa"><div class="in" id="ta-min"><canvas id="ta-mc"></canvas><div class="tba-hov" id="ta-hv" style="display:none"></div></div></div></div>`;
+            <div class="tba-mapa" id="ta-mapa"><div class="in" id="ta-min"><canvas id="ta-mc"></canvas><div class="tba-hov" id="ta-hv" style="display:none"></div><div class="tba-selr" id="ta-rc" style="display:none;border-style:dashed;border-color:#7fd0ff;background:#7fd0ff22"></div></div></div></div>`;
         document.body.append(ov); const $ = id => ov.querySelector('#' + id); document.body.style.overflow = 'hidden';
-        const st = { ferr: 'pincel', cam: 0, vis: [true, true, true], z: 48, ts: 0, sel: null, imgs: {}, base: null, desf: [], refaz: [], grade: true, pintando: false, ini: null };
+        const st = { rl: true, ferr: 'pincel', cam: 0, vis: [true, true, true], z: 48, ts: 0, sel: null, imgs: {}, base: null, desf: [], refaz: [], grade: true, pintando: false, ini: null };
         const msg = t => { $('ta-msg').textContent = t || ''; };
 
         /* base gerada */
@@ -158,13 +159,13 @@ const TBATELIE = (function () {
         $('ta-c').value = proj.cols; $('ta-r').value = proj.rows;
         const redim = () => {
             const c = Math.max(8, Math.min(60, +$('ta-c').value || 30)), r = Math.max(6, Math.min(40, +$('ta-r').value || 20)); if (c === proj.cols && r === proj.rows) return; snap();
-            proj.cam = proj.cam.map(a => Array.from({ length: c * r }, (_, i) => { const x = i % c, y = (i / c) | 0; return x < proj.cols && y < proj.rows ? a[y * proj.cols + x] : null; })); proj.cols = c; proj.rows = r; redesenha();
+            const re = (a, vz) => Array.from({ length: c * r }, (_, i) => { const x = i % c, y = (i / c) | 0; return x < proj.cols && y < proj.rows ? a[y * proj.cols + x] : vz; }); proj.cam = proj.cam.map(a => re(a, null)); proj.sombra = re(proj.sombra, 0); proj.cols = c; proj.rows = r; redesenha();
         };
         $('ta-c').onchange = redim; $('ta-r').onchange = redim;
 
         /* desfazer */
-        const snap = () => { st.desf.push(JSON.stringify([proj.cols, proj.rows, proj.cam])); if (st.desf.length > 40) st.desf.shift(); st.refaz = []; };
-        const volta = (de, para) => { if (!de.length) return; para.push(JSON.stringify([proj.cols, proj.rows, proj.cam])); const [c, r, cam] = JSON.parse(de.pop()); proj.cols = c; proj.rows = r; proj.cam = cam; $('ta-c').value = c; $('ta-r').value = r; redesenha(); };
+        const snap = () => { st.desf.push(JSON.stringify([proj.cols, proj.rows, proj.cam, proj.sombra])); if (st.desf.length > 40) st.desf.shift(); st.refaz = []; };
+        const volta = (de, para) => { if (!de.length) return; para.push(JSON.stringify([proj.cols, proj.rows, proj.cam, proj.sombra])); const [c, r, cam, sb] = JSON.parse(de.pop()); proj.cols = c; proj.rows = r; proj.cam = cam; proj.sombra = sb; $('ta-c').value = c; $('ta-r').value = r; redesenha(); };
         $('ta-un').onclick = () => volta(st.desf, st.refaz); $('ta-re').onclick = () => volta(st.refaz, st.desf);
         const tecla = e => { if (!e.ctrlKey && !e.metaKey) return; if (e.key === 'z') { e.preventDefault(); $('ta-un').click(); } else if (e.key === 'y') { e.preventDefault(); $('ta-re').click(); } };
         document.addEventListener('keydown', tecla);
@@ -178,7 +179,7 @@ const TBATELIE = (function () {
             if (comBase && baseCv) ctx.drawImage(baseCv, 0, 0, W, H);
             ctx.imageSmoothingEnabled = false;
             for (let k = 0; k < 3; k++) {
-                if (!comBase && false) continue; if (st.vis && !st.vis[k] && !st.final) continue; const cam = proj.cam[k];
+                if (st.vis && !st.vis[k] && !st.final) continue; const cam = proj.cam[k]; ctx.globalAlpha = (!st.final && st.rl && k !== st.cam) ? .5 : 1;
                 for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) {
                     const v = cam[y * proj.cols + x]; if (!v) continue; const c = celula(v), im = st.imgs[c.ts], ts = proj.tilesets[c.ts]; if (!im || !ts) continue; const tw = ts.tw;
                     if (!c.a) { ctx.drawImage(im, c.tx * tw, c.ty * tw, tw, tw, x * z, y * z, z, z); continue; }
@@ -186,6 +187,8 @@ const TBATELIE = (function () {
                     for (let i = 0; i < 4; i++) ctx.drawImage(im, c.tx * tw + q[i][0] * h, c.ty * tw + q[i][1] * h, h, h, x * z + (i % 2) * hz, y * z + (i >> 1) * hz, hz + .5, hz + .5);
                 }
             }
+            ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,.5)'; const hz = z / 2;
+            for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) { const b = proj.sombra[y * proj.cols + x]; if (!b) continue; for (let q = 0; q < 4; q++) if (b & (1 << q)) ctx.fillRect(x * z + (q % 2) * hz, y * z + (q >> 1) * hz, hz, hz); }
         }
         const baseAtual = () => st.base = fazBase();
         function redesenha() {
@@ -225,12 +228,12 @@ const TBATELIE = (function () {
         };
 
         /* ferramentas */
-        const FER = [['pincel', '🖌️ Pincel'], ['borracha', '🧽 Borracha'], ['balde', '🪣 Balde'], ['retangulo', '▭ Retângulo'], ['conta', '💧 Conta-gotas']];
+        const FER = [['pincel', '🖌️ Pincel'], ['retangulo', '▭ Retângulo'], ['elipse', '⬭ Elipse'], ['linha', '╱ Linha'], ['balde', '🪣 Balde'], ['borracha', '🧽 Borracha'], ['sombra', '🌓 Sombra'], ['selecionar', '⬚ Selecionar'], ['conta', '💧 Conta-gotas']];
         const setFerr = f => { st.ferr = f; $('ta-fe').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === f)); };
         FER.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.f = k; b.textContent = n; b.onclick = () => setFerr(k); $('ta-fe').append(b); }); setFerr('pincel');
         const camBt = () => { const c = $('ta-ca'); c.textContent = ''; CAM.forEach((n, k) => { const b = document.createElement('button'); b.textContent = (st.vis[k] ? '👁 ' : '🚫 ') + n; b.className = st.cam === k ? 'on' : ''; b.onclick = () => { st.cam = k; camBt(); }; b.ondblclick = () => { st.vis[k] = !st.vis[k]; camBt(); redesenha(); }; c.append(b); }); };
         camBt();
-        $('ta-z').onchange = e => { st.z = +e.target.value; redesenha(); }; $('ta-gr').onchange = e => { st.grade = e.target.checked; redesenha(); };
+        $('ta-gr').onchange = e => { st.grade = e.target.checked; redesenha(); };
 
         const valor = (dx, dy) => { const s = st.sel; if (!s) return null; if (s.a) return `${s.ts}.${s.x}.${s.y}.a`; return `${s.ts}.${s.x + (dx % s.w)}.${s.y + (dy % s.h)}`; };
         const celMapa = e => { const r = mc.getBoundingClientRect(); return [Math.max(0, Math.min(proj.cols - 1, Math.floor((e.clientX - r.left) / st.z))), Math.max(0, Math.min(proj.rows - 1, Math.floor((e.clientY - r.top) / st.z)))]; };
@@ -246,27 +249,71 @@ const TBATELIE = (function () {
             const visit = new Set(), pilha = [[cx, cy]]; while (pilha.length) { const [x, y] = pilha.pop(); if (x < 0 || y < 0 || x >= proj.cols || y >= proj.rows) continue; const i = y * proj.cols + x; if (visit.has(i) || cam[i] !== alvo) continue; visit.add(i); pilha.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
             visit.forEach(i => { const x = i % proj.cols, y = (i / proj.cols) | 0; cam[i] = s ? (s.a ? valor(0, 0) : valor(((x - cx) % s.w + s.w) % s.w, ((y - cy) % s.h + s.h) % s.h)) : null; });
         }
-        const mapa = $('ta-mapa'), hv = $('ta-hv');
+        const mapa = $('ta-mapa'), hv = $('ta-hv'), rc = $('ta-rc');
+        /* zoom */
+        const zMax = () => Math.max(12, Math.min(144, Math.floor(Math.sqrt(2.4e7 / (proj.cols * proj.rows)))));
+        function setZ(z, ax, ay) {
+            z = Math.max(8, Math.min(zMax(), Math.round(z))); if (z === st.z) return;
+            const r = mc.getBoundingClientRect(), mr = mapa.getBoundingClientRect(); ax = ax == null ? mr.left + mr.width / 2 : ax; ay = ay == null ? mr.top + mr.height / 2 : ay;
+            const fx = (ax - r.left) / st.z, fy = (ay - r.top) / st.z; st.z = z; redesenha();
+            const r2 = mc.getBoundingClientRect(); mapa.scrollLeft += (r2.left + fx * z) - ax; mapa.scrollTop += (r2.top + fy * z) - ay; zUI();
+        }
+        const zUI = () => { $('ta-zs').max = zMax(); $('ta-zs').value = st.z; $('ta-zv').textContent = Math.round(st.z / 48 * 100) + '%'; };
+        const ajusta = () => { const mr = mapa.getBoundingClientRect(); st.z = 48; setZ(Math.min((mr.width - 40) / proj.cols, (mr.height - 40) / proj.rows), null, null); st.z = Math.max(8, Math.min(zMax(), Math.floor(Math.min((mr.width - 40) / proj.cols, (mr.height - 40) / proj.rows)))); redesenha(); zUI(); mapa.scrollLeft = mapa.scrollTop = 0; };
+        $('ta-zm').onclick = () => setZ(st.z / 1.25); $('ta-zp').onclick = () => setZ(st.z * 1.25); $('ta-zs').oninput = e => setZ(+e.target.value); $('ta-zf').onclick = ajusta; $('ta-z1').onclick = () => setZ(48);
+        mapa.addEventListener('wheel', e => { e.preventDefault(); setZ(st.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+        /* pan: botão do meio ou Espaço + arrastar */
+        let pan = null, esp = false; const kd = e => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { esp = true; mc.style.cursor = 'grab'; e.preventDefault(); } if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === '+' || e.key === '=') setZ(st.z * 1.25); else if (e.key === '-') setZ(st.z / 1.25); else if (e.key.toLowerCase() === 'f' && !e.ctrlKey) ajusta(); else if (e.ctrlKey || e.metaKey) { const k = e.key.toLowerCase(); if (k === 'c' || k === 'x') { copia(k === 'x'); e.preventDefault(); } else if (k === 'v' && st.clip) { setFerr('colar'); e.preventDefault(); } } else if ((e.key === 'Delete' || e.key === 'Backspace') && st.rec) { snap(); recFor((x, y) => poe(x, y, null)); redesenha(); } else { const i = '12345678'.indexOf(e.key); if (i >= 0 && i < FER.length) setFerr(FER[i][0]); } };
+        const ku = e => { if (e.code === 'Space') { esp = false; mc.style.cursor = ''; } };
+        document.addEventListener('keydown', kd); document.addEventListener('keyup', ku); ov._rm = () => { document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
+        /* seleção / copiar / colar */
+        const recFor = fn => { const r = st.rec; if (!r) return; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) fn(x, y); };
+        const caixa = (el, x0, y0, x1, y1) => { el.style.display = ''; el.style.left = x0 * st.z + 'px'; el.style.top = y0 * st.z + 'px'; el.style.width = (x1 - x0 + 1) * st.z + 'px'; el.style.height = (y1 - y0 + 1) * st.z + 'px'; };
+        const copia = corta => { const r = st.rec; if (!r) { msg('Use a ferramenta Selecionar primeiro.'); return; } const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, cel = []; recFor((x, y) => cel.push(proj.cam[st.cam][y * proj.cols + x])); st.clip = { w, h, cel }; if (corta) { snap(); recFor((x, y) => poe(x, y, null)); redesenha(); } msg(corta ? 'Recortado. Ctrl+V para colar.' : 'Copiado. Ctrl+V para colar.'); };
+        $('ta-lc').onclick = () => { if (!confirm('Limpar toda a camada ' + CAM[st.cam] + '?')) return; snap(); proj.cam[st.cam].fill(null); redesenha(); };
+        $('ta-pr').onclick = () => { if (!st.sel) { msg('Escolha um tile na paleta.'); return; } snap(); const s = st.sel; for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) poe(x, y, s.a ? valor(0, 0) : valor(x % s.w, y % s.h)); redesenha(); };
+        $('ta-fh').onclick = () => { snap(); const c = proj.cam[st.cam]; for (let y = 0; y < proj.rows; y++) for (let x = 0; x < (proj.cols >> 1); x++) { const a = y * proj.cols + x, b = y * proj.cols + proj.cols - 1 - x, t = c[a]; c[a] = c[b]; c[b] = t; } redesenha(); };
+        $('ta-rl').onchange = e => { st.rl = e.target.checked; redesenha(); };
+        const linha = (x0, y0, x1, y1, fn) => { let dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, er = dx + dy; for (; ;) { fn(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * er; if (e2 >= dy) { er += dy; x0 += sx; } if (e2 <= dx) { er += dx; y0 += sy; } } };
+        const elipse = (x0, y0, x1, y1, fn) => { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0 + 1) / 2, ry = (y1 - y0 + 1) / 2; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) fn(x, y); };
+        const sombraEm = (e, cx, cy) => { const r = mc.getBoundingClientRect(), fx = (e.clientX - r.left) / st.z - cx, fy = (e.clientY - r.top) / st.z - cy, q = (fx > .5 ? 1 : 0) + (fy > .5 ? 2 : 0), i = cy * proj.cols + cx; if (st.apaga) proj.sombra[i] &= ~(1 << q); else proj.sombra[i] |= (1 << q); };
+        const dentro = (x, y) => x >= 0 && y >= 0 && x < proj.cols && y < proj.rows;
         mc.onpointermove = e => {
-            const [cx, cy] = celMapa(e), s = st.sel, w = (s && !s.a && st.ferr === 'pincel') ? s.w : (s && s.a ? 1 : 1), h = (s && !s.a && st.ferr === 'pincel') ? s.h : 1; hv.style.display = ''; hv.style.cssText += `;left:${cx * st.z}px;top:${cy * st.z}px;width:${w * st.z}px;height:${h * st.z}px`;
+            const [cx, cy] = celMapa(e); $('ta-co').textContent = `Tile ${cx + 1}, ${cy + 1} · ${proj.cols}×${proj.rows}`;
+            if (pan) { mapa.scrollLeft = pan.sl - (e.clientX - pan.x); mapa.scrollTop = pan.st - (e.clientY - pan.y); return; }
+            const s = st.sel, grande = (st.ferr === 'pincel' && s && !s.a), w = grande ? s.w : (st.ferr === 'colar' && st.clip ? st.clip.w : 1), h = grande ? s.h : (st.ferr === 'colar' && st.clip ? st.clip.h : 1);
+            if (st.ferr !== 'retangulo' && st.ferr !== 'elipse' && st.ferr !== 'linha' && st.ferr !== 'selecionar' || !st.pintando) caixa(hv, cx, cy, cx + w - 1, cy + h - 1);
             if (!st.pintando) return;
             if (st.ferr === 'pincel' || st.ferr === 'borracha') { carimba(cx, cy); agenda(); }
-            else if (st.ferr === 'retangulo' && st.ini) { const x0 = Math.min(st.ini[0], cx), y0 = Math.min(st.ini[1], cy), x1 = Math.max(st.ini[0], cx), y1 = Math.max(st.ini[1], cy); hv.style.left = x0 * st.z + 'px'; hv.style.top = y0 * st.z + 'px'; hv.style.width = (x1 - x0 + 1) * st.z + 'px'; hv.style.height = (y1 - y0 + 1) * st.z + 'px'; }
+            else if (st.ferr === 'sombra') { sombraEm(e, cx, cy); agenda(); }
+            else if ((st.ferr === 'retangulo' || st.ferr === 'elipse' || st.ferr === 'linha' || st.ferr === 'selecionar') && st.ini) { const x0 = Math.min(st.ini[0], cx), y0 = Math.min(st.ini[1], cy), x1 = Math.max(st.ini[0], cx), y1 = Math.max(st.ini[1], cy); caixa(st.ferr === 'selecionar' ? rc : hv, x0, y0, x1, y1); }
         };
         mc.onpointerleave = () => { hv.style.display = 'none'; };
         mc.onpointerdown = e => {
-            e.preventDefault(); mc.setPointerCapture(e.pointerId); const [cx, cy] = celMapa(e); snap(); st.pintando = true; st.ini = [cx, cy];
-            if (e.button === 2) { st.tmp = st.ferr; st.ferr = 'borracha'; }
+            e.preventDefault(); mc.setPointerCapture(e.pointerId);
+            if (e.button === 1 || esp) { pan = { x: e.clientX, y: e.clientY, sl: mapa.scrollLeft, st: mapa.scrollTop }; mc.style.cursor = 'grabbing'; return; }
+            const [cx, cy] = celMapa(e); st.apaga = e.button === 2; snap(); st.pintando = true; st.ini = [cx, cy];
+            if (e.button === 2 && st.ferr !== 'sombra') { st.tmp = st.ferr; st.ferr = 'borracha'; }
             if (st.ferr === 'conta') { const v = proj.cam[st.cam][cy * proj.cols + cx]; const c = celula(v); if (c) { st.ts = c.ts; $('ta-ts').value = c.ts; garante(c.ts).then(() => { st.sel = { ts: c.ts, x: c.tx, y: c.ty, w: c.a ? 2 : 1, h: c.a ? 3 : 1, a: c.a }; $('ta-au').checked = c.a; mostraPaleta(); }); setFerr('pincel'); } st.pintando = false; st.desf.pop(); return; }
             if (st.ferr === 'balde') { balde(cx, cy); st.pintando = false; redesenha(); return; }
+            if (st.ferr === 'colar') { const c = st.clip; if (c) c.cel.forEach((v, i) => { if (v) poe(cx + i % c.w, cy + ((i / c.w) | 0), v); }); st.pintando = false; redesenha(); return; }
+            if (st.ferr === 'selecionar') { st.st0 = true; st.desf.pop(); return; }
+            if (st.ferr === 'sombra') { sombraEm(e, cx, cy); agenda(); return; }
             if (st.ferr === 'pincel' || st.ferr === 'borracha') { carimba(cx, cy); agenda(); }
         };
         mc.oncontextmenu = e => e.preventDefault();
         mc.onpointerup = e => {
-            if (st.ferr === 'retangulo' && st.pintando && st.ini) { const [cx, cy] = celMapa(e), x0 = Math.min(st.ini[0], cx), y0 = Math.min(st.ini[1], cy), x1 = Math.max(st.ini[0], cx), y1 = Math.max(st.ini[1], cy), s = st.sel; if (s) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) poe(x, y, s.a ? valor(0, 0) : valor((x - x0) % s.w, (y - y0) % s.h)); redesenha(); }
+            if (pan) { pan = null; mc.style.cursor = esp ? 'grab' : ''; return; }
+            const [cx, cy] = celMapa(e);
+            if (st.pintando && st.ini) {
+                const x0 = Math.min(st.ini[0], cx), y0 = Math.min(st.ini[1], cy), x1 = Math.max(st.ini[0], cx), y1 = Math.max(st.ini[1], cy), s = st.sel;
+                if (st.ferr === 'selecionar') { st.rec = { x0, y0, x1, y1 }; caixa(rc, x0, y0, x1, y1); }
+                else if (s && st.ferr === 'retangulo') { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) poe(x, y, s.a ? valor(0, 0) : valor((x - x0) % s.w, (y - y0) % s.h)); redesenha(); }
+                else if (s && st.ferr === 'elipse') { elipse(x0, y0, x1, y1, (x, y) => poe(x, y, s.a ? valor(0, 0) : valor((x - x0) % s.w, (y - y0) % s.h))); redesenha(); }
+                else if (s && st.ferr === 'linha') { linha(st.ini[0], st.ini[1], cx, cy, (x, y) => carimba(x, y)); redesenha(); }
+            }
             if (st.tmp) { st.ferr = st.tmp; st.tmp = null; } st.pintando = false; st.ini = null; hv.style.display = 'none';
         };
-
         /* salvar */
         $('ta-sv').onclick = async () => {
             const bt = $('ta-sv'); bt.disabled = true; msg('Montando a imagem…');
@@ -275,19 +322,19 @@ const TBATELIE = (function () {
                 const base = proj.base.tipo === 'cor' ? null : TBGEN.gerar(proj.base.tipo, proj.base.seed, 1, proj.base.noite); pinta(cv.getContext('2d'), PX, true, base); st.final = false;
                 const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)); msg('Enviando…');
                 const url = await API._enviarBlob(blob);
-                const tiles = { cols: proj.cols, rows: proj.rows, base: proj.base, tilesets: proj.tilesets.filter(t => !FOLHAS[t.url]).concat([]).length ? proj.tilesets : proj.tilesets, cam: proj.cam };
+                const tiles = { cols: proj.cols, rows: proj.rows, sombra: proj.sombra, base: proj.base, tilesets: proj.tilesets.filter(t => !FOLHAS[t.url]).concat([]).length ? proj.tilesets : proj.tilesets, cam: proj.cam };
                 await opc.salvar({ fundo: url, grade: PX, tiles }); msg('Salvo na cena!'); setTimeout(() => msg(''), 3000);
             } catch (e) { msg('Erro: ' + e.message); console.error(e); }
             bt.disabled = false;
         };
-        const fecha = () => { document.removeEventListener('keydown', tecla); document.body.style.overflow = ''; ov.remove(); };
+        const fecha = () => { document.removeEventListener('keydown', tecla); ov._rm && ov._rm(); document.body.style.overflow = ''; ov.remove(); };
         $('ta-x').onclick = () => { if (st.desf.length && !confirm('Fechar o ateliê? Alterações não salvas serão perdidas.')) return; fecha(); };
 
         /* partida */
-        syncBase(); listaTS(); msg('Carregando tilesets…');
+        syncBase(); listaTS(); zUI(); msg('Carregando tilesets…');
         await Promise.all(proj.tilesets.map((_, i) => garante(i)));
         const aut = proj.tilesets.findIndex(t => t.auto); st.ts = aut >= 0 ? aut : 0; $('ta-ts').value = st.ts; $('ta-au').checked = !!tsAtual().auto;
-        st.sel = { ts: st.ts, x: 0, y: 0, w: 2, h: 3, a: !!tsAtual().auto }; mostraPaleta(); redesenha(); msg('');
+        st.sel = { ts: st.ts, x: 0, y: 0, w: 2, h: 3, a: !!tsAtual().auto }; mostraPaleta(); redesenha(); ajusta(); msg('');
         return { fecha };
     }
     return { abrir, quartos, celula, EMBUTIDOS, folhaChao, folhaObjetos };
