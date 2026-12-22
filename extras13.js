@@ -129,7 +129,7 @@ function _tbGaleria(cont, aoMudar) {
         b.onclick = () => { est.id = id; sel(); if (!b.dataset.ok) { b.dataset.ok = 1; } aoMudar(est); };
     });
     const sel = () => Object.keys(btns).forEach(k => btns[k].classList.toggle('on', k === est.id));
-    const render = id => { try { pinta(id, TBGEN.gerar(id, est.seed, .25, id === est.id && est.noite)); } catch (e) { console.error(e); } };
+    const render = id => { TBATELIE.miniatura(id, est.seed, id === est.id && est.noite).then(cv => pinta(id, cv)).catch(e => console.error(e)); };
     let i = 0; const fila = () => { if (i >= TBGEN.CENARIOS.length) return; render(TBGEN.CENARIOS[i++][0]); setTimeout(fila, 20); }; setTimeout(fila, 30);
     cont.querySelector('[data-var]').onclick = () => { est.seed = 1 + Math.floor(Math.random() * 99999); render(est.id); aoMudar(est); };
     cont.querySelector('[data-noite]').onchange = e => { est.noite = e.target.checked; render(est.id); aoMudar(est); };
@@ -137,9 +137,8 @@ function _tbGaleria(cont, aoMudar) {
     sel(); aoMudar(est); return est;
 }
 async function _tbGerarUrl(est) {
-    const cv = TBGEN.gerar(est.id, est.seed, 1, est.noite);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
-    return API._enviarBlob(blob);
+    const r = await TBATELIE.cena(est.id, est.seed, est.noite); est._tiles = r.tiles;
+    return API._enviarBlob(r.blob);
 }
 
 async function vTabuleiro(id) {
@@ -176,7 +175,7 @@ async function vTabuleiro(id) {
                 cr.disabled = true; msg.textContent = f ? 'Enviando imagem…' : 'Desenhando o cenário…';
                 try {
                     const fundo = f ? await API.enviarImagem(f, 2400) : await _tbGerarUrl(est);
-                    const s = _tbOk(await API.sb.from('tab_salas').insert({ nome, fundo }).select('id').single());
+                    const s = _tbOk(await API.sb.from('tab_salas').insert(f || !est._tiles ? { nome, fundo } : { nome, fundo, grade: 70, extra: { tiles: est._tiles } }).select('id').single());
                     location.hash = '#/tabuleiro/' + s.id;
                 } catch (e) { msg.textContent = 'Erro: ' + e.message; cr.disabled = false; }
             };
@@ -591,7 +590,7 @@ function _tbIniciar(sala, tokens, mestre) {
             try {
                 const c = { nome: $$('tb-cn').value.trim() || 'Cena', grade: Math.max(20, Math.min(400, +$$('tb-cg').value || 70)) };
                 if (f) c.fundo = await API.enviarImagem(f, 2400); else if (est2 && est2.mudou) { m.textContent = 'Desenhando o cenário…'; c.fundo = await _tbGerarUrl(est2); }
-                const e2 = Object.assign({}, ex(), { escala: $$('tb-ce').value.trim() || '1,5 m', gridCor: $$('tb-gc').value, gridOp: +$$('tb-go').value / 100 }); c.extra = e2;
+                const e2 = Object.assign({}, ex(), { escala: $$('tb-ce').value.trim() || '1,5 m', gridCor: $$('tb-gc').value, gridOp: +$$('tb-go').value / 100 }); if (f) delete e2.tiles; else if (est2 && est2.mudou && est2._tiles) { e2.tiles = est2._tiles; c.grade = 70; } c.extra = e2;
                 _tbOk(await API.sb.from('tab_salas').update(c).eq('id', sala.id)); m.textContent = 'Salvo.'; $$('tb-cf').value = '';
             } catch (e) { m.textContent = 'Erro: ' + e.message; }
         };
