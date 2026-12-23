@@ -245,7 +245,8 @@ function _tbIniciar(sala, tokens, mestre) {
     const dentro = (x, y, ignora) => {
         const n = M.sala.nevoa || {}; if (!n.on) return true;
         if ((n.rev || []).some(c => Math.hypot(c[0] - x, c[1] - y) < c[2] * .85)) return true;
-        const r = raio(); if (r) return M.tokens.some(t => t.pc && t.id !== ignora && !t.oculto && Math.hypot(t.x - x, t.y - y) < r * .95 && livre(t.x, t.y, x, y));
+        const r = raio(); if (r && M.tokens.some(t => t.pc && t.id !== ignora && !t.oculto && Math.hypot(t.x - x, t.y - y) < r * .95 && livre(t.x, t.y, x, y))) return true;
+        if (luzes().some(l => l.id !== ignora && Math.hypot(l.x - x, l.y - y) < l.r * .95 && livre(l.x, l.y, x, y))) return true;
         return false;
     };
 
@@ -274,13 +275,24 @@ function _tbIniciar(sala, tokens, mestre) {
     /* ---------- névoa ---------- */
     function desenhaNevoa() {
         const c = fog.getContext('2d'), n = M.sala.nevoa || {};
-        c.clearRect(0, 0, M.W, M.H); if (!n.on) return;
+        c.clearRect(0, 0, M.W, M.H);
+        if (!n.on) { c.globalCompositeOperation = 'source-over'; desenhaBrilho(c); desenhaParedes(); return; }
         c.globalCompositeOperation = 'source-over'; c.fillStyle = mestre ? 'rgba(4,4,10,.6)' : 'rgb(4,4,10)'; c.fillRect(0, 0, M.W, M.H);
         c.globalCompositeOperation = 'destination-out';
         const furo = (x, y, r) => { const g = c.createRadialGradient(x, y, r * .55, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); };
         (n.rev || []).forEach(([x, y, r]) => furo(x, y, r));
         const r = raio(); if (r) M.tokens.forEach(t => { if (t.pc && !t.oculto) { const p = M.vivo.get(t.id), x = p ? p[0] : t.x, y = p ? p[1] : t.y; if (!segsLos().length) furo(x, y, r); else { const g = c.createRadialGradient(x, y, r * .55, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); visPoly(x, y, r).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); } } });
-        c.globalCompositeOperation = 'source-over'; desenhaParedes();
+        luzes().forEach(l => { const R = l.r; if (!segsLos().length) furo(l.x, l.y, R); else { const g = c.createRadialGradient(l.x, l.y, R * .55, l.x, l.y, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); visPoly(l.x, l.y, R).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); } });
+        c.globalCompositeOperation = 'source-over'; desenhaBrilho(c); desenhaParedes();
+    }
+    /* luz própria dos tokens (vela, tocha, lanterna…): fontes guardadas em extra.luz = { idDoToken: {r: casas, c: cor} } */
+    function luzes() { const L = ex().luz || {}; return M.tokens.filter(t => L[t.id] && L[t.id].r && !(t.oculto && !mestre)).map(t => { const p = M.vivo.get(t.id); return { id: t.id, x: p ? p[0] : t.x, y: p ? p[1] : t.y, r: L[t.id].r * M.sala.grade, c: L[t.id].c || '#ffb050' }; }); }
+    function desenhaBrilho(c) {
+        luzes().forEach(l => {
+            const [r, g, b] = [1, 3, 5].map(i => parseInt(l.c.slice(i, i + 2), 16)), gr = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+            gr.addColorStop(0, `rgba(${r},${g},${b},.30)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.12)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); c.fillStyle = gr;
+            if (!segsLos().length) { c.beginPath(); c.arc(l.x, l.y, l.r, 0, 6.2832); c.fill(); } else { c.beginPath(); visPoly(l.x, l.y, l.r).forEach(([a, b2], i) => i ? c.lineTo(a, b2) : c.moveTo(a, b2)); c.closePath(); c.fill(); }
+        });
     }
     let svNev = 0;
     const salvaExtra = async patch => { Object.assign(ex(), patch); try { _tbOk(await API.sb.from('tab_salas').update({ extra: M.sala.extra }).eq('id', M.sala.id)); } catch (e) { console.error(e); alert('Não consegui salvar: ' + e.message); } };
@@ -307,6 +319,12 @@ function _tbIniciar(sala, tokens, mestre) {
         S.forEach(s => { [[s[0], s[1]], [s[2], s[3]]].forEach(([x, y]) => { if (Math.hypot(x - px, y - py) > r * 1.2) return; const a = Math.atan2(y - py, x - px); ang.push(a - 1e-4, a, a + 1e-4); }); });
         ang.sort((a, b) => a - b);
         return ang.map(a => { const dx = Math.cos(a), dy = Math.sin(a); let t = r; for (const s of S) { const h = rayHit(px, py, dx, dy, s); if (h != null && h < t) t = h; } return [px + dx * t, py + dy * t]; });
+    }
+    function limita(t, x, y, alt) {
+        if (mestre && alt) return [x, y]; const S = segsLos(); if (!S.length) return [x, y];
+        const dx = x - t.x, dy = y - t.y, d = Math.hypot(dx, dy); if (d < 1) return [x, y]; let m = d;
+        S.forEach(s => { const h = rayHit(t.x, t.y, dx / d, dy / d, s); if (h != null && h < m) m = h; });
+        if (m >= d) return [x, y]; const k = Math.max(0, m - 8) / d; return [t.x + dx * k, t.y + dy * k];
     }
     function paredeProx(x, y, lim) { let best = -1, bd = lim; paredes().forEach((s, i) => { const vx = s[2] - s[0], vy = s[3] - s[1], l2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((x - s[0]) * vx + (y - s[1]) * vy) / l2)), d = Math.hypot(x - (s[0] + vx * u), y - (s[1] + vy * u)); if (d < bd) { bd = d; best = i; } }); return best; }
     function desenhaParedes() {
@@ -369,7 +387,7 @@ function _tbIniciar(sala, tokens, mestre) {
             const hp = el.querySelector('.hp'); if (t.hpmax) { hp.style.display = ''; const f = Math.max(0, Math.min(1, (t.hp || 0) / t.hpmax)); hp.firstChild.style.width = f * 100 + '%'; hp.firstChild.style.background = f > .5 ? '#4caf50' : (f > .25 ? '#e0b030' : '#d04040'); } else hp.style.display = 'none';
         });
         [...tks.children].forEach(el => { if (!ids.has(el.dataset.id)) el.remove(); });
-        lista(); painelSel(); painelIni(); desenhaMarc(); checaMarc(); if (raio() && (M.sala.nevoa || {}).on) desenhaNevoa();
+        lista(); painelSel(); painelIni(); desenhaMarc(); checaMarc(); if ((raio() || luzes().length) && (M.sala.nevoa || {}).on || luzes().length) desenhaNevoa();
     }
     function ligaToken(el) {
         el.addEventListener('pointerdown', e => {
@@ -381,9 +399,9 @@ function _tbIniciar(sala, tokens, mestre) {
         });
         el.addEventListener('pointermove', e => {
             const a = M.arr; if (!a || a.id !== el.dataset.id) return;
-            const [mx, my] = mundoDe(e), x = mx + a.dx, y = my + a.dy; a.mov = true; a.x = x; a.y = y; M.vivo.set(a.id, [x, y]);
-            const t = M.tokens.find(k => k.id === a.id), tam = t.tam * M.sala.grade; el.style.left = x - tam / 2 + 'px'; el.style.top = y - tam / 2 + 'px';
-            if (raio() && t.pc) desenhaNevoa();
+            const [mx, my] = mundoDe(e), tt = M.tokens.find(k => k.id === a.id), [x, y] = limita(tt, mx + a.dx, my + a.dy, e.altKey); a.mov = true; a.x = x; a.y = y; a.alt = e.altKey; M.vivo.set(a.id, [x, y]);
+            const t = tt, tam = t.tam * M.sala.grade; el.style.left = x - tam / 2 + 'px'; el.style.top = y - tam / 2 + 'px';
+            if ((raio() && t.pc) || (ex().luz || {})[t.id]) desenhaNevoa();
             const ag = performance.now(); if (ag - a.ult > 60) { a.ult = ag; enviar('mv', { id: a.id, x, y }); }
         });
         const solta = async () => {
@@ -391,6 +409,7 @@ function _tbIniciar(sala, tokens, mestre) {
             if (!a.mov) { M.vivo.delete(a.id); return; }
             const t = M.tokens.find(k => k.id === a.id); let x = a.x, y = a.y;
             if (M.snap) { const g = M.sala.grade, o = (Math.round(t.tam) % 2 === 1 || t.tam < 1) ? g / 2 : 0; x = Math.round((x - o) / g) * g + o; y = Math.round((y - o) / g) * g + o; }
+            if (!livre(t.x, t.y, x, y) && !(mestre && a.alt)) { x = t.x; y = t.y; }
             t.x = x; t.y = y; M.vivo.delete(a.id); enviar('mv', { id: a.id, x, y }); desenhaTokens();
             try { _tbOk(await API.sb.from('tab_tokens').update({ x, y }).eq('id', a.id)); } catch (er) { console.error(er); }
         };
@@ -410,16 +429,17 @@ function _tbIniciar(sala, tokens, mestre) {
     function painelSel() {
         const b = $$('tb-sel'); if (!b) return; const t = M.tokens.find(x => x.id === M.sel);
         if (!t) { b.style.display = 'none'; b.dataset.k = ''; return; } b.style.display = '';
-        const p = pode(t), chave = [t.id, t.hp, t.hpmax, t.nome, t.tam, t.oculto, p, (t.estados || []).join()].join('|');
+        const p = pode(t), chave = [t.id, t.hp, t.hpmax, t.nome, t.tam, t.oculto, p, (t.estados || []).join(), JSON.stringify((ex().luz || {})[t.id] || 0)].join('|');
         if (b.dataset.k === chave) return; b.dataset.k = chave;
         b.innerHTML = `<h3></h3>${p ? `<label>Tamanho</label><select data-k="tam">${[['.5', 'Pequeno'], ['1', 'Médio'], ['2', 'Grande'], ['3', 'Enorme']].map(([v, n]) => `<option value="${v}" ${+v === +t.tam ? 'selected' : ''}>${n}</option>`).join('')}</select>
           <label>Vida (atual / máxima)</label><div style="display:flex;gap:4px"><button class="btn" data-hp="-1">−</button><input data-k="hp" type="number" value="${t.hp ?? ''}" style="flex:1"><input data-k="hpmax" type="number" value="${t.hpmax ?? ''}" style="flex:1"><button class="btn" data-hp="1">+</button></div><input data-dm placeholder="Dano ou cura: -8 ou +5, Enter" style="margin-top:4px">
-          <label style="display:flex;gap:6px;align-items:center">Condições <input data-dur type="number" min="0" max="99" value="0" title="Rodadas até acabar (0 = até remover)" style="width:58px;padding:2px 4px"><small>rodadas (0 = sem fim)</small></label><div class="tb-est">${_TB_EST.map(([k, e, n]) => { const a = (t.estados || []).find(x => _estK(x) === k); return `<button type="button" title="${n}${a && _estN(a) ? ' · ' + _estN(a) + ' rodadas' : ''}" data-est="${k}" class="${a ? 'on' : ''}">${e}${a && _estN(a) ? '<sub>' + _estN(a) + '</sub>' : ''}</button>`; }).join('')}</div>
-          ${mestre ? `<label style="display:flex;gap:6px;align-items:center"><input data-k="oculto" type="checkbox" ${t.oculto ? 'checked' : ''} style="width:auto"> Oculto dos jogadores</label><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-dup="1">Duplicar</button><button class="btn" data-ini="1">Pôr na iniciativa</button></div>` : ''}
+          <label>Condições</label><div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><input data-dur type="number" min="0" max="99" value="0" title="Rodadas até acabar (0 = até remover)" style="width:64px"><small style="color:var(--claro-2)">rodadas (0 = sem fim)</small></div><div class="tb-est">${_TB_EST.map(([k, e, n]) => { const a = (t.estados || []).find(x => _estK(x) === k); return `<button type="button" title="${n}${a && _estN(a) ? ' · ' + _estN(a) + ' rodadas' : ''}" data-est="${k}" class="${a ? 'on' : ''}">${e}${a && _estN(a) ? '<sub>' + _estN(a) + '</sub>' : ''}</button>`; }).join('')}</div>
+          ${mestre ? `<label>Luz própria</label><select data-luz>${[['', 'Nenhuma'], ['2|#ffd9a0', 'Vela (2 casas)'], ['4|#ffb050', 'Tocha (4 casas)'], ['6|#ffe0a0', 'Lanterna (6 casas)'], ['5|#9fd0ff', 'Luz mágica fria (5)'], ['8|#c8a0ff', 'Luz arcana (8)']].map(([v, n]) => `<option value="${v}" ${((ex().luz || {})[t.id] ? (ex().luz[t.id].r + '|' + ex().luz[t.id].c) : '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select><label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input data-k="oculto" type="checkbox" ${t.oculto ? 'checked' : ''} style="width:auto"> Oculto dos jogadores</label><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-dup="1">Duplicar</button><button class="btn" data-ini="1">Pôr na iniciativa</button></div>` : ''}
           <p style="margin:8px 0 0"><button class="btn" data-del="1">Remover da cena</button></p>` : '<p><small>Você não controla este token.</small></p>'}`;
         b.querySelector('h3').textContent = t.nome;
         const salvar = async campos => { Object.assign(t, campos); desenhaTokens(); try { _tbOk(await API.sb.from('tab_tokens').update(campos).eq('id', t.id)); } catch (e) { alert(e.message); } };
         b.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { const k = i.dataset.k; salvar({ [k]: i.type === 'checkbox' ? i.checked : (i.type === 'number' ? (i.value === '' ? null : Math.max(0, +i.value)) : +i.value) }); });
+        const lzI = b.querySelector('[data-luz]'); if (lzI) lzI.onchange = () => { const L = Object.assign({}, ex().luz || {}); if (!lzI.value) delete L[t.id]; else { const [r, c] = lzI.value.split('|'); L[t.id] = { r: +r, c }; } salvaExtra({ luz: L }); desenhaNevoa(); desenhaTokens(); };
         const dmI = b.querySelector('[data-dm]'); if (dmI) dmI.onkeydown = e => { if (e.key !== 'Enter') return; const v = parseInt(dmI.value.replace(/\s/g, ''), 10); if (!v) return; const hp = Math.max(0, Math.min(t.hpmax || 9999, (t.hp || 0) + v)); salvar({ hp }); const p = { quem: v < 0 ? '🩸' : '💚', txt: `${t.nome} ${v < 0 ? 'sofre ' + (-v) + ' de dano' : 'recupera ' + v + ' de vida'}${t.hpmax ? ` (${hp}/${t.hpmax})` : ''}.` }; logaMsg(p); enviar('msg', p); dmI.value = ''; };
         b.querySelectorAll('[data-hp]').forEach(x => x.onclick = () => salvar({ hp: Math.max(0, Math.min(t.hpmax || 9999, (t.hp || 0) + +x.dataset.hp)) }));
         b.querySelectorAll('[data-est]').forEach(x => x.onclick = () => { const k = x.dataset.est, lista = t.estados || [], tem = lista.some(q => _estK(q) === k), dur = Math.max(0, Math.min(99, +(b.querySelector('[data-dur]') || {}).value || 0)); salvar({ estados: tem ? lista.filter(q => _estK(q) !== k) : lista.concat([dur ? `${k}:${dur}` : k]) }); });
