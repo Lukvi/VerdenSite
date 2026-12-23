@@ -70,6 +70,7 @@ const TBATELIE = (function () {
         x.beginPath(); x.roundRect ? x.roundRect(0, tw, W, W, r) : x.rect(0, tw, W, W); x.stroke();
         [[tw, 0], [2 * tw, 0], [tw, tw], [2 * tw, tw]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.stroke(); });
         x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(3, tw + 3, W - 6, W - 6, r) : x.rect(3, tw + 3, W - 6, W - 6); x.stroke();
+        x.globalCompositeOperation = 'source-over'; x.drawImage(T, 0, 0, tw, tw, 0, 0, tw, tw);   /* amostra limpa, sem arcos de contorno */
         return o;
     }
     function folhaChao() { const tw = 48, c = document.createElement('canvas'); c.width = 8 * 2 * tw; c.height = 3 * 3 * tw; const x = c.getContext('2d'); TEXTURAS.forEach(([n], i) => x.drawImage(bloco(n, tw, 11 + i * 7), (i % 8) * 2 * tw, Math.floor(i / 8) * 3 * tw)); return c; }
@@ -146,8 +147,15 @@ const TBATELIE = (function () {
         const o = proj.cam[2]; for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) { const v = o[y * proj.cols + x]; if (v === '1.8.2') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 3.4, [255, 170, 70], .75); else if (v === '1.7.2' || v === '1.12.9') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.4, [255, 190, 100], .65); else if (v === '4.3.0') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 3.4, [255, 170, 70], .75); else if (v === '4.1.1') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.4, [255, 190, 100], .65); else if (v === '1.8.7') TBGEN.util.luz(ctx, (x + .5) * z, (y + .5) * z, z * 2.2, [110, 190, 255], .6); }
     }
     async function imagens(proj) { const m = {}; await Promise.all(proj.tilesets.map(async (t, i) => { try { m[i] = await carregaImg(t.url); } catch (e) { } })); return m; }
+    function desenhaBase(ctx, src, W, H, ajuste) {
+        const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height; if (!sw || !sh) return;
+        if (ajuste === 'esticar') { ctx.drawImage(src, 0, 0, W, H); return; }
+        const k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k; ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+    const cacheBase = {};
+    const carregaBase = url => cacheBase[url] || (cacheBase[url] = new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => { delete cacheBase[url]; no(new Error('Não consegui abrir a imagem de fundo.')); }; im.src = url; }));
     function renderProj(proj, z, imgs, baseCv) {
-        const cv = document.createElement('canvas'); cv.width = proj.cols * z; cv.height = proj.rows * z; const ctx = cv.getContext('2d'); ctx.fillStyle = proj.base.cor || '#1b1612'; ctx.fillRect(0, 0, cv.width, cv.height); if (baseCv) ctx.drawImage(baseCv, 0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
+        const cv = document.createElement('canvas'); cv.width = proj.cols * z; cv.height = proj.rows * z; const ctx = cv.getContext('2d'); ctx.fillStyle = proj.base.cor || '#1b1612'; ctx.fillRect(0, 0, cv.width, cv.height); if (baseCv) desenhaBase(ctx, baseCv, cv.width, cv.height, proj.base.ajuste); ctx.imageSmoothingEnabled = false;
         proj.cam.forEach((cam, k) => { for (let y = 0; y < proj.rows; y++) for (let x = 0; x < proj.cols; x++) {
             const v = cam[y * proj.cols + x]; if (!v) continue; const c = celula(v), im = imgs[c.ts], ts = proj.tilesets[c.ts]; if (!im || !ts) continue; const tw = ts.tw;
             if (!c.a) { ctx.drawImage(im, c.tx * tw, c.ty * tw, tw, tw, x * z, y * z, z, z); continue; }
@@ -236,7 +244,7 @@ const TBATELIE = (function () {
         const ov = document.createElement('div'); ov.className = 'tba';
         ov.innerHTML = `<div class="tba-top"><h2>🧱 Ateliê de cenário</h2>
             <label>Largura <input id="ta-c" type="number" min="8" max="60"></label><label>Altura <input id="ta-r" type="number" min="6" max="40"></label><small>(em tiles · cada tile = 1 casa)</small>
-            <label>Fundo <select id="ta-bt"><option value="gerado">Cenário gerado</option><option value="cor">Cor lisa</option></select></label>
+            <label>Fundo <select id="ta-bt"><option value="gerado">Cenário gerado</option><option value="cor">Cor lisa</option><option value="imagem">Imagem enviada</option></select></label><span id="ta-bi" style="display:none;align-items:center;gap:6px"><input id="ta-bf" type="file" accept="image/*" style="max-width:170px;font-size:.75rem"><select id="ta-ba"><option value="cobrir">Cobrir</option><option value="esticar">Esticar</option></select><small id="ta-bs"></small></span>
             <label>Modelo <select id="ta-md"><option value="">carregar…</option></select></label><label><input id="ta-nt" type="checkbox"> 🌙 Noite</label><span id="ta-bg"><select id="ta-bc"></select> <button id="ta-bv" title="Gerar outra versão">🎲</button> <label><input id="ta-bn" type="checkbox"> Noite</label></span><input id="ta-bk" type="color" style="display:none">
             <span style="flex:1"></span><span class="tba-zm"><button id="ta-zm" title="Diminuir (-)">−</button><input id="ta-zs" type="range" min="8" max="144" value="48" style="width:110px"><button id="ta-zp" title="Aumentar (+)">+</button><b id="ta-zv" style="min-width:44px;text-align:center;font-size:.8rem">100%</b><button id="ta-zf" title="Ajustar o mapa à tela (F)">Ajustar</button><button id="ta-z1" title="100%">1:1</button></span><button id="ta-un" title="Desfazer (Ctrl+Z)">↶</button><button id="ta-re" title="Refazer (Ctrl+Y)">↷</button><span class="tba-msg" id="ta-msg"></span><button class="pri" id="ta-sv">Salvar na cena</button><button id="ta-x">Fechar</button></div>
           <div class="tba-corpo"><div class="tba-lado">
@@ -244,19 +252,22 @@ const TBATELIE = (function () {
               <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><input id="ta-tf" type="file" accept="image/png,image/webp,image/gif" style="max-width:170px;font-size:.75rem"><select id="ta-tw" title="Tamanho de cada tile no arquivo"><option>16</option><option>24</option><option>32</option><option selected>48</option><option>64</option></select><button id="ta-ta" style="padding:5px 10px;border-radius:8px;border:1px solid var(--latao,#b8923f);background:var(--tinta-2,#231d17);color:var(--claro,#ebe0c8);cursor:pointer">Adicionar</button></div>
               <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:.82rem"><input id="ta-au" type="checkbox"> Autotile (bloco 2×3, como as folhas A1/A2 do RPG Maker)</label></div>
             <div class="tba-pal" id="ta-pal"><div class="in" id="ta-pin"><canvas id="ta-pc"></canvas><div class="tba-selr" id="ta-sr"></div></div></div>
-            <div><div class="tba-ferr" id="ta-fe"></div><div class="tba-cam" id="ta-ca" style="margin-top:8px"></div><div style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:.82rem"><label><input id="ta-gr" type="checkbox" checked> Grade</label><label><input id="ta-rl" type="checkbox" checked> Realçar camada ativa</label></div><div style="margin-top:6px;font-size:.8rem;display:flex;gap:6px;flex-wrap:wrap"><button id="ta-lc" class="tba-mini">Limpar camada</button><button id="ta-pr" class="tba-mini">Preencher camada</button><button id="ta-fh" class="tba-mini" title="Espelha o desenho da camada">Espelhar ↔</button></div><small id="ta-co" style="display:block;margin-top:6px"></small>
+            <div><div id="ta-pn" style="min-height:1.3em;font-size:.82rem;color:var(--latao-2,#dcbb66);margin-bottom:4px"></div><div class="tba-ferr" id="ta-fe"></div><div class="tba-cam" id="ta-ca" style="margin-top:8px"></div><div style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:.82rem"><label><input id="ta-gr" type="checkbox" checked> Grade</label><label><input id="ta-rl" type="checkbox"> Realçar camada ativa</label></div><div style="margin-top:6px;font-size:.8rem;display:flex;gap:6px;flex-wrap:wrap"><button id="ta-lc" class="tba-mini">Limpar camada</button><button id="ta-pr" class="tba-mini">Preencher camada</button><button id="ta-fh" class="tba-mini" title="Espelha o desenho da camada">Espelhar ↔</button></div><small id="ta-co" style="display:block;margin-top:6px"></small>
             <small id="ta-dica" style="display:block;margin-top:6px">Escolha um tile na paleta e clique ou arraste no mapa para pintar. Dê duplo clique numa camada para esconder.</small></div></div>
             <div class="tba-mapa" id="ta-mapa"><div class="in" id="ta-min"><canvas id="ta-mc"></canvas><div class="tba-hov" id="ta-hv" style="display:none"></div><div class="tba-selr" id="ta-rc" style="display:none;border-style:dashed;border-color:#7fd0ff;background:#7fd0ff22"></div></div></div></div>`;
         document.body.append(ov); const $ = id => ov.querySelector('#' + id); document.body.style.overflow = 'hidden';
-        const st = { rl: true, ferr: 'pincel', cam: 0, vis: [true, true, true, true], z: 48, ts: 0, sel: null, imgs: {}, base: null, desf: [], refaz: [], grade: true, pintando: false, ini: null };
+        const st = { rl: false, ferr: 'pincel', cam: 0, vis: [true, true, true, true], z: 48, ts: 0, sel: null, imgs: {}, base: null, desf: [], refaz: [], grade: true, pintando: false, ini: null };
         const msg = t => { $('ta-msg').textContent = t || ''; };
 
         /* base gerada */
         const baseCache = {};
-        const fazBase = () => { const b = proj.base; if (b.tipo === 'cor') return null; const k = [b.tipo, b.seed, b.noite].join('|'); return baseCache[k] || (baseCache[k] = TBGEN.gerar(b.tipo, b.seed, .5, b.noite)); };
+        const fazBase = () => { const b = proj.base; if (b.tipo === 'cor') return null; if (b.tipo === 'imagem') return st.imgFundo && st.imgFundo.url === b.url ? st.imgFundo.im : null; const k = [b.tipo, b.seed, b.noite].join('|'); return baseCache[k] || (baseCache[k] = TBGEN.gerar(b.tipo, b.seed, .5, b.noite)); };
         const bc = $('ta-bc'); TBGEN.CENARIOS.forEach(([id, nome, em]) => bc.append(new Option(em + ' ' + nome, id)));
-        const syncBase = () => { $('ta-bt').value = proj.base.tipo === 'cor' ? 'cor' : 'gerado'; $('ta-bg').style.display = proj.base.tipo === 'cor' ? 'none' : ''; $('ta-bk').style.display = proj.base.tipo === 'cor' ? '' : 'none'; if (proj.base.tipo !== 'cor') bc.value = proj.base.tipo; $('ta-bn').checked = !!proj.base.noite; $('ta-bk').value = proj.base.cor || '#1b1612'; };
-        $('ta-bt').onchange = e => { proj.base.tipo = e.target.value === 'cor' ? 'cor' : (bc.value || 'floresta'); syncBase(); redesenha(); };
+        const syncBase = () => { const tp = proj.base.tipo; $('ta-bt').value = tp === 'cor' ? 'cor' : tp === 'imagem' ? 'imagem' : 'gerado'; $('ta-bg').style.display = (tp === 'cor' || tp === 'imagem') ? 'none' : ''; $('ta-bk').style.display = tp === 'cor' ? '' : 'none'; $('ta-bi').style.display = tp === 'imagem' ? 'inline-flex' : 'none'; $('ta-ba').value = proj.base.ajuste || 'cobrir'; $('ta-bs').textContent = tp === 'imagem' ? (proj.base.url ? 'imagem carregada' : 'escolha um arquivo') : ''; if (tp !== 'cor' && tp !== 'imagem') bc.value = tp; $('ta-bn').checked = !!proj.base.noite; $('ta-bk').value = proj.base.cor || '#1b1612'; };
+        $('ta-bt').onchange = async e => { const v = e.target.value; proj.base.tipo = v === 'cor' ? 'cor' : v === 'imagem' ? 'imagem' : (bc.value || 'floresta'); if (v === 'imagem' && proj.base.url) await usaImagem(proj.base.url); syncBase(); redesenha(); };
+        const usaImagem = async url => { try { st.imgFundo = { url, im: await carregaBase(url) }; } catch (er) { msg(er.message); } };
+        $('ta-ba').onchange = e => { proj.base.ajuste = e.target.value; redesenha(); };
+        $('ta-bf').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('ta-bs').textContent = 'enviando…'; try { const url = await API.enviarImagem(f, 2400); proj.base.url = url; proj.base.tipo = 'imagem'; await usaImagem(url); syncBase(); redesenha(); msg('Imagem de fundo aplicada.'); } catch (er) { $('ta-bs').textContent = 'erro'; msg('Erro: ' + er.message); } };
         bc.onchange = () => { proj.base.tipo = bc.value; redesenha(); };
         $('ta-bv').onclick = () => { proj.base.seed = 1 + Math.floor(Math.random() * 99999); redesenha(); };
         $('ta-bn').onchange = e => { proj.base.noite = e.target.checked; redesenha(); };
@@ -289,7 +300,7 @@ const TBATELIE = (function () {
         function pinta(ctx, z, comBase, baseCv) {
             ctx.imageSmoothingEnabled = true; const W = proj.cols * z, H = proj.rows * z;
             ctx.fillStyle = proj.base.cor || '#1b1612'; ctx.fillRect(0, 0, W, H);
-            if (comBase && baseCv) ctx.drawImage(baseCv, 0, 0, W, H);
+            if (comBase && baseCv) desenhaBase(ctx, baseCv, W, H, proj.base.ajuste);
             ctx.imageSmoothingEnabled = false;
             for (let k = 0; k < proj.cam.length; k++) {
                 if (st.vis && !st.vis[k] && !st.final) continue; const cam = proj.cam[k]; ctx.globalAlpha = (!st.final && st.rl && k !== st.cam) ? .5 : 1;
@@ -314,8 +325,16 @@ const TBATELIE = (function () {
         /* paleta */
         const pc = $('ta-pc'), sr = $('ta-sr');
         const tsAtual = () => proj.tilesets[st.ts];
+        function nomeBloco(i) { const ts = tsAtual(); if (ts.url === 'builtin:chao') return (TEXTURAS[i] || [0, 'Terreno ' + (i + 1)])[1]; if (ts.url === 'builtin:px-terrenos') return (TBPIX.ORDEM_TER[i] || [0, 'Terreno ' + (i + 1)])[1]; return 'Autotile ' + (i + 1); }
         function mostraPaleta() {
-            const ts = tsAtual(), im = st.imgs[st.ts]; if (!ts || !im) return; const pz = Math.max(.5, Math.min(2, Math.floor(330 / im.width * 4) / 4)) || 1;
+            const ts = tsAtual(), im = st.imgs[st.ts]; if (!ts || !im) return;
+            st.swatch = $('ta-au').checked;
+            if (st.swatch) {                                              /* autotiles: uma amostra por bloco, como no RPG Maker */
+                const SW = 60, cols = Math.max(1, Math.floor(im.width / (2 * ts.tw))), rows = Math.max(1, Math.floor(im.height / (3 * ts.tw))); st.SW = SW; st.bc = cols; st.pz = 1;
+                pc.width = Math.max(cols, 5) * SW; pc.height = rows * SW; const g = pc.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#16120f'; g.fillRect(0, 0, pc.width, pc.height);
+                for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = c * SW + 4, y = r * SW + 4; g.fillStyle = '#0c0a08'; g.fillRect(x - 1, y - 1, SW - 6, SW - 6); g.drawImage(im, c * 2 * ts.tw, r * 3 * ts.tw, ts.tw, ts.tw, x, y, SW - 8, SW - 8); g.strokeStyle = 'rgba(255,255,255,.22)'; g.strokeRect(x - .5, y - .5, SW - 7, SW - 7); }
+                marcaSel(); return;
+            } const pz = Math.max(.5, Math.min(2, Math.floor(330 / im.width * 4) / 4)) || 1;
             st.pz = pz; pc.width = im.width * pz; pc.height = im.height * pz; const g = pc.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#16120f'; g.fillRect(0, 0, pc.width, pc.height);
             g.fillStyle = '#1e1a16'; for (let y = 0; y < im.height / ts.tw; y++) for (let x = 0; x < im.width / ts.tw; x++) if ((x + y) % 2) g.fillRect(x * ts.tw * pz, y * ts.tw * pz, ts.tw * pz, ts.tw * pz);
             g.drawImage(im, 0, 0, pc.width, pc.height);
@@ -323,13 +342,14 @@ const TBATELIE = (function () {
             if (ts.auto) { g.strokeStyle = 'rgba(255,210,74,.35)'; g.beginPath(); for (let x = 0; x <= im.width / ts.tw; x += 2) { g.moveTo(x * ts.tw * pz + .5, 0); g.lineTo(x * ts.tw * pz + .5, pc.height); } for (let y = 0; y <= im.height / ts.tw; y += 3) { g.moveTo(0, y * ts.tw * pz + .5); g.lineTo(pc.width, y * ts.tw * pz + .5); } g.stroke(); }
             marcaSel();
         }
-        function marcaSel() { const s = st.sel; if (!s || s.ts !== st.ts) { sr.style.display = 'none'; return; } const tw = tsAtual().tw * st.pz; sr.style.display = ''; sr.style.cssText += `;left:${s.x * tw}px;top:${s.y * tw}px;width:${s.w * tw}px;height:${s.h * tw}px`; }
+        function marcaSel() { const s = st.sel; if (!s || s.ts !== st.ts) { sr.style.display = 'none'; return; } if (st.swatch && s.a) { const SW = st.SW, c = s.x / 2, r = s.y / 3; sr.style.display = ''; sr.style.cssText += `;left:${c * SW + 2}px;top:${r * SW + 2}px;width:${SW - 4}px;height:${SW - 4}px`; return; } const tw = tsAtual().tw * st.pz; sr.style.display = ''; sr.style.cssText += `;left:${s.x * tw}px;top:${s.y * tw}px;width:${s.w * tw}px;height:${s.h * tw}px`; }
         let pdr = null;
         const celPal = e => { const r = pc.getBoundingClientRect(), tw = tsAtual().tw * st.pz, im = st.imgs[st.ts]; return [Math.max(0, Math.min(Math.floor(im.width / tsAtual().tw) - 1, Math.floor((e.clientX - r.left) / tw))), Math.max(0, Math.min(Math.floor(im.height / tsAtual().tw) - 1, Math.floor((e.clientY - r.top) / tw)))]; };
-        pc.onpointerdown = e => { pc.setPointerCapture(e.pointerId); pdr = celPal(e); const auto = $('ta-au').checked; if (auto) { const bx = pdr[0] - pdr[0] % 2, by = pdr[1] - pdr[1] % 3; st.sel = { ts: st.ts, x: bx, y: by, w: 2, h: 3, a: true }; pdr = null; } else st.sel = { ts: st.ts, x: pdr[0], y: pdr[1], w: 1, h: 1, a: false }; if (st.ferr === 'borracha') setFerr('pincel'); marcaSel(); };
-        pc.onpointermove = e => { if (!pdr) return; const c = celPal(e); st.sel = { ts: st.ts, x: Math.min(pdr[0], c[0]), y: Math.min(pdr[1], c[1]), w: Math.abs(c[0] - pdr[0]) + 1, h: Math.abs(c[1] - pdr[1]) + 1, a: false }; marcaSel(); };
+        pc.onpointerdown = e => { if (st.swatch) { const r = pc.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / st.SW), rw = Math.floor((e.clientY - r.top) / st.SW); if (c >= st.bc) return; st.sel = { ts: st.ts, x: c * 2, y: rw * 3, w: 2, h: 3, a: true }; if (st.ferr === 'borracha') setFerr('pincel'); marcaSel(); $('ta-pn').textContent = nomeBloco(rw * st.bc + c); return; } pc.setPointerCapture(e.pointerId); pdr = celPal(e); const auto = $('ta-au').checked; if (auto) { const bx = pdr[0] - pdr[0] % 2, by = pdr[1] - pdr[1] % 3; st.sel = { ts: st.ts, x: bx, y: by, w: 2, h: 3, a: true }; pdr = null; } else st.sel = { ts: st.ts, x: pdr[0], y: pdr[1], w: 1, h: 1, a: false }; if (st.ferr === 'borracha') setFerr('pincel'); marcaSel(); };
+        pc.onpointermove = e => { if (st.swatch) { const r = pc.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / st.SW), rw = Math.floor((e.clientY - r.top) / st.SW); if (c < st.bc) $('ta-pn').textContent = nomeBloco(rw * st.bc + c); return; } if (!pdr) return; const c = celPal(e); st.sel = { ts: st.ts, x: Math.min(pdr[0], c[0]), y: Math.min(pdr[1], c[1]), w: Math.abs(c[0] - pdr[0]) + 1, h: Math.abs(c[1] - pdr[1]) + 1, a: false }; marcaSel(); };
         pc.onpointerup = () => { pdr = null; };
         const listaTS = () => { const s = $('ta-ts'); s.textContent = ''; proj.tilesets.forEach((t, i) => s.append(new Option(t.nome, i))); s.value = st.ts; $('ta-au').checked = !!(tsAtual() && tsAtual().auto); };
+        $('ta-au').onchange = () => mostraPaleta();
         $('ta-ts').onchange = async e => { st.ts = +e.target.value; $('ta-au').checked = !!tsAtual().auto; await garante(st.ts); mostraPaleta(); };
         async function garante(i) { if (st.imgs[i]) return; const t = proj.tilesets[i]; try { st.imgs[i] = await carregaImg(t.url); } catch (e) { msg(e.message); } }
         $('ta-ta').onclick = async () => {
@@ -433,7 +453,7 @@ const TBATELIE = (function () {
             const bt = $('ta-sv'); bt.disabled = true; msg('Montando a imagem…');
             try {
                 const W = proj.cols * PX, H = proj.rows * PX, cv = document.createElement('canvas'); cv.width = W; cv.height = H; st.final = true;
-                const base = proj.base.tipo === 'cor' ? null : TBGEN.gerar(proj.base.tipo, proj.base.seed, 1, proj.base.noite); pinta(cv.getContext('2d'), PX, true, base); st.final = false;
+                const base = proj.base.tipo === 'cor' ? null : proj.base.tipo === 'imagem' ? (st.imgFundo && st.imgFundo.im) : TBGEN.gerar(proj.base.tipo, proj.base.seed, 1, proj.base.noite); pinta(cv.getContext('2d'), PX, true, base); st.final = false;
                 const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)); msg('Enviando…');
                 const url = await API._enviarBlob(blob);
                 const tiles = { cols: proj.cols, rows: proj.rows, sombra: proj.sombra, noite: !!proj.noite, base: proj.base, tilesets: proj.tilesets.filter(t => !FOLHAS[t.url]).concat([]).length ? proj.tilesets : proj.tilesets, cam: proj.cam };
@@ -445,7 +465,7 @@ const TBATELIE = (function () {
         $('ta-x').onclick = () => { if (st.desf.length && !confirm('Fechar o ateliê? Alterações não salvas serão perdidas.')) return; fecha(); };
 
         /* partida */
-        syncBase(); listaTS(); zUI(); msg('Carregando tilesets…');
+        if (proj.base.tipo === 'imagem' && proj.base.url) await usaImagem(proj.base.url); syncBase(); listaTS(); zUI(); msg('Carregando tilesets…');
         await Promise.all(proj.tilesets.map((_, i) => garante(i)));
         const aut = proj.tilesets.findIndex(t => t.auto); st.ts = aut >= 0 ? aut : 0; $('ta-ts').value = st.ts; $('ta-au').checked = !!tsAtual().auto;
         st.sel = { ts: st.ts, x: 0, y: 0, w: 2, h: 3, a: !!tsAtual().auto }; mostraPaleta(); redesenha(); ajusta(); msg('');

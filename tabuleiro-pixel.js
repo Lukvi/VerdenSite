@@ -46,7 +46,7 @@ const TBPIX = (function () {
         const px = (x, y) => out[((y % N) + N) % N * N + ((x % N) + N) % N];
         const put = (x, y, c) => { out[((y % N) + N) % N * N + ((x % N) + N) % N] = c; };
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-            let n = vn(x, y, N, 4, s) * .7 + vn(x, y, N, 8, s + 3) * .3, t = n + (bay(x, y) - .5) * .32;
+            let n = vn(x, y, N, 4, s) * .75 + vn(x, y, N, 8, s + 3) * .25, t = .1 + n * .8 + (bay(x, y) - .5) * (nome === 'grama' || nome === 'floresta' ? .14 : .26);
             if (nome === 'agua') t = .45 + (vn(x, y, N, 4, s) - .5) * .5 + (bay(x, y) - .5) * .2;
             if (nome === 'neve') t = .62 + (n - .5) * .55 + (bay(x, y) - .5) * .22;
             const i = Math.max(0, Math.min(3, Math.floor(t * 4))); out[y * N + x] = r[i];
@@ -54,7 +54,7 @@ const TBPIX = (function () {
         const R = (a, b, k) => hash(a, b, s + k);
         if (nome === 'grama' || nome === 'floresta') {
             const claro = r[3], escuro = r[0], m = r[2];
-            for (let k = 0; k < (nome === 'floresta' ? 9 : 6); k++) { const x = (R(k, 1, 1) * N) | 0, y = (R(k, 2, 1) * N) | 0; put(x, y, escuro); put(x - 1, y - 1, escuro); put(x + 1, y - 1, escuro); put(x, y - 1, claro); put(x, y - 2, m); }
+            for (let k = 0; k < (nome === 'floresta' ? 5 : 3); k++) { const x = (R(k, 1, 1) * N) | 0, y = (R(k, 2, 1) * N) | 0; put(x, y, escuro); put(x - 1, y - 1, escuro); put(x + 1, y - 1, escuro); put(x, y - 1, claro); put(x, y - 2, m); }
             if (nome === 'grama') for (let k = 0; k < 2; k++) { const x = (R(k, 5, 2) * N) | 0, y = (R(k, 6, 2) * N) | 0; put(x, y, rgb(k ? '#f4e27a' : '#f0f0e8')); put(x, y + 1, r[0]); }
             else for (let k = 0; k < 3; k++) { const x = (R(k, 7, 3) * N) | 0, y = (R(k, 8, 3) * N) | 0; put(x, y, rgb('#6a4a2c')); put(x + 1, y, rgb('#4a3220')); }
         } else if (nome === 'terra') {

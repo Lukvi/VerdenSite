@@ -15,7 +15,7 @@ const TB = { m: null };
 .tb-rail i{display:block;height:1px;background:var(--linha);margin:5px 6px}
 .tb-mapa{position:relative;min-width:0;min-height:0}
 .tb-vp{position:absolute;inset:0;overflow:hidden;border-radius:12px;background:#14110f;border:1px solid var(--linha);touch-action:none;cursor:grab;user-select:none}
-.tb-vp.nevoa,.tb-vp.regua,.tb-vp.area,.tb-vp.desenho,.tb-vp.marcar{cursor:crosshair}
+.tb-vp.nevoa,.tb-vp.regua,.tb-vp.area,.tb-vp.desenho,.tb-vp.marcar,.tb-vp.parede{cursor:crosshair}
 .tb-sub{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:92%;padding:7px 14px;background:var(--painel);backdrop-filter:blur(6px);border:1px solid var(--latao);border-radius:99px;font-size:.88rem;color:var(--claro)}
 .tb-sub input,.tb-sub select{width:auto;padding:3px 8px}.tb-sub small{opacity:.75}
 .tb-ini{position:absolute;top:12px;left:12px;z-index:11;display:flex;flex-direction:column;gap:3px;max-width:230px;padding:8px;background:var(--painel);backdrop-filter:blur(6px);border:1px solid var(--linha);border-radius:12px;font-size:.88rem;color:var(--claro)}
@@ -114,6 +114,7 @@ const TBSOM = {
         } catch (e) { console.error('som', e); }
     }
 };
+const _estK = s => String(s).split(':')[0], _estN = s => +String(s).split(':')[1] || 0;
 const _TB_EST = [['morto', '💀', 'Morto'], ['atordoado', '💫', 'Atordoado'], ['envenenado', '🤢', 'Envenenado'], ['caido', '⬇️', 'Caído'], ['queimando', '🔥', 'Queimando'], ['congelado', '🧊', 'Congelado'], ['cego', '🙈', 'Cego'], ['medo', '😱', 'Com medo'], ['sono', '💤', 'Dormindo'], ['abencoado', '✨', 'Abençoado'], ['protegido', '🛡️', 'Protegido'], ['sangrando', '🩸', 'Sangrando']];
 const _TB_MARC = [['armadilha', '🪤', 'Armadilha'], ['tesouro', '💰', 'Tesouro'], ['porta', '🚪', 'Porta secreta'], ['pista', '🔎', 'Pista'], ['perigo', '⚠️', 'Perigo'], ['nota', '📌', 'Nota'], ['alavanca', '🔧', 'Mecanismo'], ['olho', '👁️', 'Observador']];
 const _TB_ATMO = [['', 'Nenhuma'], ['noite', '🌙 Noite'], ['chuva', '🌧️ Chuva'], ['tempestade', '⛈️ Tempestade'], ['neve', '❄️ Nevasca'], ['neblina', '🌫️ Neblina'], ['tocha', '🔥 Luz de tocha'], ['sombrio', '🕯️ Sombrio']];
@@ -195,12 +196,13 @@ async function _tbSala(id) {
     const html = `<div class="tb-cab"><a class="btn" href="#/tabuleiro">← Cenas</a><h1 id="tb-titulo"></h1><span style="flex:1"></span><button class="btn" id="tb-pt" title="Mostrar ou esconder o painel lateral">Painel</button><button class="btn" id="tb-fs" title="Tela cheia">Tela cheia</button></div>
     <div class="tb-palco" id="tb-palco">
       <div class="tb-rail">${rb('mover', '✋', 'Mover', 'Mover tokens e arrastar o mapa')}${rb('regua', '📏', 'Régua', 'Medir distância')}${rb('area', '💥', 'Área', 'Área de efeito: círculo, cone, linha, quadrado')}${rb('desenho', '✏️', 'Desenhar', 'Desenhar no mapa')}
-        ${mestre ? `<i></i>${rb('revelar', '🔦', 'Revelar', 'Revelar névoa')}${rb('cobrir', '🌑', 'Cobrir', 'Cobrir de névoa')}${rb('marcar', '📍', 'Marcar', 'Marcar um ponto secreto')}` : ''}<i></i>
+        ${mestre ? `<i></i>${rb('revelar', '🔦', 'Revelar', 'Revelar névoa')}${rb('cobrir', '🌑', 'Cobrir', 'Cobrir de névoa')}${rb('marcar', '📍', 'Marcar', 'Marcar um ponto secreto')}${rb('parede', '🧱', 'Paredes', 'Desenhar paredes e portas (bloqueiam a visão)')}` : ''}<i></i>
         <button id="tb-g" class="on" title="Mostrar a grade"><b>▦</b>Grade</button><button id="tb-s" class="on" title="Encaixar tokens na grade"><b>🧲</b>Encaixar</button><button id="tb-fit" title="Ajustar o mapa à tela"><b>⤢</b>Ajustar</button><button id="tb-som" title="Som ambiente"><b>🔇</b>Som</button></div>
       <div class="tb-mapa">
         <div class="tb-vp" id="tb-vp"><div class="tb-mundo" id="tb-mundo"><img class="tb-fundo" id="tb-fundo" alt=""><div class="tb-grade" id="tb-grade"></div><canvas class="tb-fog" id="tb-fog"></canvas><svg class="tb-svg" id="tb-svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="tb-mk"></div><div id="tb-tks"></div></div><canvas class="tb-atm" id="tb-atm"></canvas><div class="tb-flash" id="tb-flash"></div><div class="tb-narra" id="tb-narra"></div></div>
         <div class="tb-sub" id="tb-sub" style="display:none"><label>Forma <select id="tb-af"><option value="circulo">Círculo</option><option value="cone">Cone</option><option value="linha">Linha</option><option value="quadrado">Quadrado</option></select></label><label>Tamanho (casas) <input id="tb-as" type="number" min="1" max="40" value="4" style="width:64px"></label><small>Clique e arraste. A área some em segundos.</small></div>
         <div class="tb-sub" id="tb-sub2" style="display:none"><label>Tipo <select id="tb-mt">${_TB_MARC.map(([k, e, n]) => `<option value="${k}">${e} ${n}</option>`).join('')}</select></label><input id="tb-mx" placeholder="O que os jogadores veem ao descobrir" style="min-width:210px"><label style="display:flex;gap:4px;align-items:center"><input id="tb-ma" type="checkbox" checked style="width:auto"> Revelar ao chegarem perto</label><small>Clique no marcador: revela ou esconde. Shift+clique: apaga.</small></div>
+        <div class="tb-sub" id="tb-sub3" style="display:none"><label>Desenhar <select id="tb-pw"><option value="p">Parede</option><option value="d">Porta</option><option value="x">Apagar</option></select></label><small>Arraste de um canto da grade a outro. Com a ferramenta ✋, clique numa porta para abrir ou fechar. Alt = sem encaixe.</small></div>
         <div class="tb-ini" id="tb-ini" style="display:none"></div>
         <div class="tb-toast" id="tb-toast"></div>
         <div class="tb-dock">${[4, 6, 8, 10, 12, 20, 100].map(n => `<button data-d="1d${n}" title="Rolar d${n}">d${n}</button>`).join('')}<input id="tb-dx" placeholder="2d6+3" title="Digite uma fórmula e aperte Enter"><button class="rol" id="tb-rol">Rolar</button></div>
@@ -243,7 +245,7 @@ function _tbIniciar(sala, tokens, mestre) {
     const dentro = (x, y, ignora) => {
         const n = M.sala.nevoa || {}; if (!n.on) return true;
         if ((n.rev || []).some(c => Math.hypot(c[0] - x, c[1] - y) < c[2] * .85)) return true;
-        const r = raio(); if (r) return M.tokens.some(t => t.pc && t.id !== ignora && !t.oculto && Math.hypot(t.x - x, t.y - y) < r * .95);
+        const r = raio(); if (r) return M.tokens.some(t => t.pc && t.id !== ignora && !t.oculto && Math.hypot(t.x - x, t.y - y) < r * .95 && livre(t.x, t.y, x, y));
         return false;
     };
 
@@ -251,7 +253,7 @@ function _tbIniciar(sala, tokens, mestre) {
     const aplicar = () => { mundo.style.transform = `translate(${M.ox}px,${M.oy}px) scale(${M.s})`; };
     const ajustar = () => { const r = vp.getBoundingClientRect(); M.s = Math.min(r.width / M.W, r.height / M.H); M.ox = (r.width - M.W * M.s) / 2; M.oy = (r.height - M.H * M.s) / 2; aplicar(); };
     const mundoDe = e => { const r = vp.getBoundingClientRect(); return [(e.clientX - r.left - M.ox) / M.s, (e.clientY - r.top - M.oy) / M.s]; };
-    const dimensionar = (w, h) => { M.W = w; M.H = h; mundo.style.width = w + 'px'; mundo.style.height = h + 'px'; fog.width = w; fog.height = h; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); desenhaGrade(); desenhaNevoa(); desenhaTracos(); };
+    const dimensionar = (w, h) => { M.W = w; M.H = h; mundo.style.width = w + 'px'; mundo.style.height = h + 'px'; fog.width = w; fog.height = h; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); desenhaGrade(); desenhaNevoa(); desenhaTracos(); desenhaParedes(); };
     function desenhaGrade() {
         const g = $$('tb-grade'), p = M.sala.grade, e = ex(), cor = e.gridCor || '#ffffff', op = e.gridOp == null ? .25 : e.gridOp, rgbc = [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)).join(',');
         g.style.display = M.grade ? '' : 'none';
@@ -277,8 +279,8 @@ function _tbIniciar(sala, tokens, mestre) {
         c.globalCompositeOperation = 'destination-out';
         const furo = (x, y, r) => { const g = c.createRadialGradient(x, y, r * .55, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); };
         (n.rev || []).forEach(([x, y, r]) => furo(x, y, r));
-        const r = raio(); if (r) M.tokens.forEach(t => { if (t.pc && !t.oculto) { const p = M.vivo.get(t.id); furo(p ? p[0] : t.x, p ? p[1] : t.y, r); } });
-        c.globalCompositeOperation = 'source-over';
+        const r = raio(); if (r) M.tokens.forEach(t => { if (t.pc && !t.oculto) { const p = M.vivo.get(t.id), x = p ? p[0] : t.x, y = p ? p[1] : t.y; if (!segsLos().length) furo(x, y, r); else { const g = c.createRadialGradient(x, y, r * .55, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); visPoly(x, y, r).forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); } } });
+        c.globalCompositeOperation = 'source-over'; desenhaParedes();
     }
     let svNev = 0;
     const salvaExtra = async patch => { Object.assign(ex(), patch); try { _tbOk(await API.sb.from('tab_salas').update({ extra: M.sala.extra }).eq('id', M.sala.id)); } catch (e) { console.error(e); alert('Não consegui salvar: ' + e.message); } };
@@ -293,8 +295,30 @@ function _tbIniciar(sala, tokens, mestre) {
 
     /* ---------- overlay SVG: desenhos, áreas, pings ---------- */
     const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); Object.entries(a || {}).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
-    const gDes = mk('g', { id: 'g-des' }), gEfe = mk('g'); svg.append(gDes, gEfe);
+    const gDes = mk('g', { id: 'g-des' }), gPar = mk('g', { id: 'g-par' }), gEfe = mk('g'); svg.append(gDes, gPar, gEfe);
     const traco = (pts, cor, w) => mk('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: cor, 'stroke-width': w || 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .92 });
+    /* ---------- paredes, portas e linha de visão ---------- */
+    function paredes() { return ex().paredes || []; }
+    function segsLos() { return paredes().filter(s => s[4] !== 'a'); }
+    function rayHit(px, py, dx, dy, s) { const sx = s[2] - s[0], sy = s[3] - s[1], den = dx * sy - dy * sx; if (Math.abs(den) < 1e-9) return null; const t = ((s[0] - px) * sy - (s[1] - py) * sx) / den, u = ((s[0] - px) * dy - (s[1] - py) * dx) / den; return (t >= 0 && u >= -1e-6 && u <= 1 + 1e-6) ? t : null; }
+    function livre(ax, ay, bx, by) { const S = segsLos(); if (!S.length) return true; const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1; for (const s of S) { const t = rayHit(ax, ay, dx / d, dy / d, s); if (t != null && t < d - 2) return false; } return true; }
+    function visPoly(px, py, r) {
+        const S = segsLos(), ang = []; for (let i = 0; i < 90; i++) ang.push(i / 90 * 6.2832 - 3.1416);
+        S.forEach(s => { [[s[0], s[1]], [s[2], s[3]]].forEach(([x, y]) => { if (Math.hypot(x - px, y - py) > r * 1.2) return; const a = Math.atan2(y - py, x - px); ang.push(a - 1e-4, a, a + 1e-4); }); });
+        ang.sort((a, b) => a - b);
+        return ang.map(a => { const dx = Math.cos(a), dy = Math.sin(a); let t = r; for (const s of S) { const h = rayHit(px, py, dx, dy, s); if (h != null && h < t) t = h; } return [px + dx * t, py + dy * t]; });
+    }
+    function paredeProx(x, y, lim) { let best = -1, bd = lim; paredes().forEach((s, i) => { const vx = s[2] - s[0], vy = s[3] - s[1], l2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((x - s[0]) * vx + (y - s[1]) * vy) / l2)), d = Math.hypot(x - (s[0] + vx * u), y - (s[1] + vy * u)); if (d < bd) { bd = d; best = i; } }); return best; }
+    function desenhaParedes() {
+        gPar.textContent = '';
+        paredes().forEach(s => {
+            const [x1, y1, x2, y2, t] = s;
+            if (t === 'p') { if (!mestre) return; gPar.append(mk('line', { x1, y1, x2, y2, stroke: '#e0b060', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .8 })); return; }
+            if (!mestre && !dentro((x1 + x2) / 2, (y1 + y2) / 2)) return;
+            if (t === 'd') { gPar.append(mk('line', { x1, y1, x2, y2, stroke: '#2a1408', 'stroke-width': 11, 'stroke-linecap': 'round' }), mk('line', { x1, y1, x2, y2, stroke: '#c0702a', 'stroke-width': 7, 'stroke-linecap': 'round' })); }
+            else gPar.append(mk('line', { x1, y1, x2, y2, stroke: '#7fd07f', 'stroke-width': 3, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round' }));
+        });
+    }
     function desenhaTracos() { gDes.textContent = ''; (ex().desenho || []).forEach(t => gDes.append(traco(t.p, t.c, t.w))); }
     function formaArea(a) {
         const g = M.sala.grade, r = a.r * g, cor = a.c || '#ff5a3c', st = { fill: cor, 'fill-opacity': .32, stroke: cor, 'stroke-width': 4 };
@@ -336,11 +360,11 @@ function _tbIniciar(sala, tokens, mestre) {
             const p = M.vivo.get(t.id), x = p ? p[0] : t.x, y = p ? p[1] : t.y, tam = t.tam * M.sala.grade;
             el.style.cssText = `left:${x - tam / 2}px;top:${y - tam / 2}px;width:${tam}px;height:${tam}px;--c:${t.cor || _tbCor(t.dono || t.id)}`;
             const est = t.estados || [];
-            el.classList.toggle('eu', pode(t)); el.classList.toggle('sel', M.sel === t.id); el.classList.toggle('ocu', !!t.oculto); el.classList.toggle('morto', est.includes('morto')); el.classList.toggle('turno', !!atual && atual.id === t.id);
+            el.classList.toggle('eu', pode(t)); el.classList.toggle('sel', M.sel === t.id); el.classList.toggle('ocu', !!t.oculto); el.classList.toggle('morto', est.some(k => _estK(k) === 'morto')); el.classList.toggle('turno', !!atual && atual.id === t.id);
             el.style.display = (mestre || t.dono === M.meu || dentro(x, y, t.id)) ? '' : 'none';
             const im = el.querySelector('.im'); const u = _tbImg(t.img), em = _tbEmo(t.img); im.style.backgroundImage = u ? `url('${u}')` : (em ? 'radial-gradient(circle,#4a3f36,#241e19)' : ''); im.textContent = u ? '' : (em || (t.nome || '?').trim().slice(0, 1).toUpperCase()); im.style.fontSize = Math.max(14, tam * (em ? .6 : .4)) + 'px';
             el.querySelector('.nm').textContent = t.nome;
-            el.querySelector('.es').textContent = est.map(k => (_TB_EST.find(e => e[0] === k) || [])[1] || '').join('');
+            el.querySelector('.es').textContent = est.map(k => ((_TB_EST.find(e => e[0] === _estK(k)) || [])[1] || '') + (_estN(k) ? _estN(k) : '')).join(' ');
             el.querySelector('.es').style.fontSize = Math.max(12, Math.min(24, tam * .3)) + 'px';
             const hp = el.querySelector('.hp'); if (t.hpmax) { hp.style.display = ''; const f = Math.max(0, Math.min(1, (t.hp || 0) / t.hpmax)); hp.firstChild.style.width = f * 100 + '%'; hp.firstChild.style.background = f > .5 ? '#4caf50' : (f > .25 ? '#e0b030' : '#d04040'); } else hp.style.display = 'none';
         });
@@ -377,7 +401,7 @@ function _tbIniciar(sala, tokens, mestre) {
         M.tokens.forEach(t => {
             const b = document.createElement('button'); b.className = M.sel === t.id ? 'sel' : ''; const u = _tbImg(t.img);
             b.innerHTML = '<span class="bol"></span><span></span>'; b.firstChild.style.setProperty('--c', t.cor || _tbCor(t.dono || t.id)); if (u) b.firstChild.style.backgroundImage = `url('${u}')`; if (_tbEmo(t.img)) { b.firstChild.textContent = _tbEmo(t.img); b.firstChild.style.cssText += ';font-size:13px;text-align:center;line-height:18px'; }
-            b.lastChild.textContent = t.nome + (t.oculto ? ' (oculto)' : '') + (t.hpmax ? ` · ${t.hp || 0}/${t.hpmax}` : '') + ' ' + (t.estados || []).map(k => (_TB_EST.find(e => e[0] === k) || [])[1] || '').join('');
+            b.lastChild.textContent = t.nome + (t.oculto ? ' (oculto)' : '') + (t.hpmax ? ` · ${t.hp || 0}/${t.hpmax}` : '') + ' ' + (t.estados || []).map(k => (_TB_EST.find(e => e[0] === _estK(k)) || [])[1] || '').join('');
             b.onclick = () => { M.sel = t.id; const r = vp.getBoundingClientRect(); M.ox = r.width / 2 - t.x * M.s; M.oy = r.height / 2 - t.y * M.s; aplicar(); desenhaTokens(); };
             l.append(b);
         });
@@ -389,15 +413,16 @@ function _tbIniciar(sala, tokens, mestre) {
         const p = pode(t), chave = [t.id, t.hp, t.hpmax, t.nome, t.tam, t.oculto, p, (t.estados || []).join()].join('|');
         if (b.dataset.k === chave) return; b.dataset.k = chave;
         b.innerHTML = `<h3></h3>${p ? `<label>Tamanho</label><select data-k="tam">${[['.5', 'Pequeno'], ['1', 'Médio'], ['2', 'Grande'], ['3', 'Enorme']].map(([v, n]) => `<option value="${v}" ${+v === +t.tam ? 'selected' : ''}>${n}</option>`).join('')}</select>
-          <label>Vida (atual / máxima)</label><div style="display:flex;gap:4px"><button class="btn" data-hp="-1">−</button><input data-k="hp" type="number" value="${t.hp ?? ''}" style="flex:1"><input data-k="hpmax" type="number" value="${t.hpmax ?? ''}" style="flex:1"><button class="btn" data-hp="1">+</button></div>
-          <label>Condições</label><div class="tb-est">${_TB_EST.map(([k, e, n]) => `<button type="button" title="${n}" data-est="${k}" class="${(t.estados || []).includes(k) ? 'on' : ''}">${e}</button>`).join('')}</div>
+          <label>Vida (atual / máxima)</label><div style="display:flex;gap:4px"><button class="btn" data-hp="-1">−</button><input data-k="hp" type="number" value="${t.hp ?? ''}" style="flex:1"><input data-k="hpmax" type="number" value="${t.hpmax ?? ''}" style="flex:1"><button class="btn" data-hp="1">+</button></div><input data-dm placeholder="Dano ou cura: -8 ou +5, Enter" style="margin-top:4px">
+          <label style="display:flex;gap:6px;align-items:center">Condições <input data-dur type="number" min="0" max="99" value="0" title="Rodadas até acabar (0 = até remover)" style="width:58px;padding:2px 4px"><small>rodadas (0 = sem fim)</small></label><div class="tb-est">${_TB_EST.map(([k, e, n]) => { const a = (t.estados || []).find(x => _estK(x) === k); return `<button type="button" title="${n}${a && _estN(a) ? ' · ' + _estN(a) + ' rodadas' : ''}" data-est="${k}" class="${a ? 'on' : ''}">${e}${a && _estN(a) ? '<sub>' + _estN(a) + '</sub>' : ''}</button>`; }).join('')}</div>
           ${mestre ? `<label style="display:flex;gap:6px;align-items:center"><input data-k="oculto" type="checkbox" ${t.oculto ? 'checked' : ''} style="width:auto"> Oculto dos jogadores</label><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-dup="1">Duplicar</button><button class="btn" data-ini="1">Pôr na iniciativa</button></div>` : ''}
           <p style="margin:8px 0 0"><button class="btn" data-del="1">Remover da cena</button></p>` : '<p><small>Você não controla este token.</small></p>'}`;
         b.querySelector('h3').textContent = t.nome;
         const salvar = async campos => { Object.assign(t, campos); desenhaTokens(); try { _tbOk(await API.sb.from('tab_tokens').update(campos).eq('id', t.id)); } catch (e) { alert(e.message); } };
         b.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { const k = i.dataset.k; salvar({ [k]: i.type === 'checkbox' ? i.checked : (i.type === 'number' ? (i.value === '' ? null : Math.max(0, +i.value)) : +i.value) }); });
+        const dmI = b.querySelector('[data-dm]'); if (dmI) dmI.onkeydown = e => { if (e.key !== 'Enter') return; const v = parseInt(dmI.value.replace(/\s/g, ''), 10); if (!v) return; const hp = Math.max(0, Math.min(t.hpmax || 9999, (t.hp || 0) + v)); salvar({ hp }); const p = { quem: v < 0 ? '🩸' : '💚', txt: `${t.nome} ${v < 0 ? 'sofre ' + (-v) + ' de dano' : 'recupera ' + v + ' de vida'}${t.hpmax ? ` (${hp}/${t.hpmax})` : ''}.` }; logaMsg(p); enviar('msg', p); dmI.value = ''; };
         b.querySelectorAll('[data-hp]').forEach(x => x.onclick = () => salvar({ hp: Math.max(0, Math.min(t.hpmax || 9999, (t.hp || 0) + +x.dataset.hp)) }));
-        b.querySelectorAll('[data-est]').forEach(x => x.onclick = () => { const s = new Set(t.estados || []); s.has(x.dataset.est) ? s.delete(x.dataset.est) : s.add(x.dataset.est); salvar({ estados: [...s] }); });
+        b.querySelectorAll('[data-est]').forEach(x => x.onclick = () => { const k = x.dataset.est, lista = t.estados || [], tem = lista.some(q => _estK(q) === k), dur = Math.max(0, Math.min(99, +(b.querySelector('[data-dur]') || {}).value || 0)); salvar({ estados: tem ? lista.filter(q => _estK(q) !== k) : lista.concat([dur ? `${k}:${dur}` : k]) }); });
         const d = b.querySelector('[data-del]'); if (d) d.onclick = async () => { if (!confirm('Remover ' + t.nome + '?')) return; M.sel = null; try { _tbOk(await API.sb.from('tab_tokens').delete().eq('id', t.id)); } catch (e) { alert(e.message); } };
         const du = b.querySelector('[data-dup]'); if (du) du.onclick = () => { const base = t.nome.replace(/\s+\d+$/, ''), n = M.tokens.filter(k => k.nome.replace(/\s+\d+$/, '') === base).length + 1; inserirEm({ nome: base + ' ' + n, img: t.img, dono: t.dono, tam: t.tam, hp: t.hpmax, hpmax: t.hpmax, cor: t.cor, pc: false }, t.x + M.sala.grade, t.y); };
         const ii = b.querySelector('[data-ini]'); if (ii) ii.onclick = () => { const v = Math.floor(Math.random() * 20) + 1; iniAdd(t.id, t.nome, v); };
@@ -416,13 +441,16 @@ function _tbIniciar(sala, tokens, mestre) {
     }
 
     /* ---------- pan, zoom, ferramentas ---------- */
-    let pan = null, reg = null, pin = false, are = null, des = null, regEl = null, areEl = null, desEl = null;
+    let par = null, pan = null, reg = null, pin = false, are = null, des = null, regEl = null, areEl = null, desEl = null;
     vp.addEventListener('wheel', e => { e.preventDefault(); const r = vp.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, f = e.deltaY < 0 ? 1.12 : 1 / 1.12, ns = Math.max(.08, Math.min(5, M.s * f)); M.ox = px - (px - M.ox) * (ns / M.s); M.oy = py - (py - M.oy) * (ns / M.s); M.s = ns; aplicar(); }, { passive: false });
     vp.addEventListener('dblclick', e => { if (e.target.closest('.tb-tk')) return; const [x, y] = mundoDe(e); mostraPing(x, y, corMeu); enviar('ping', { x, y, c: corMeu }); });
     const areaAtual = (x, y) => { const sub = $$('tb-af').value, r = Math.max(1, +$$('tb-as').value || 4); const a = { t: sub, x, y, r, a: 0, c: corMeu }; if (sub === 'cone' || sub === 'linha') { a.x = are[0]; a.y = are[1]; a.a = Math.atan2(y - are[1], x - are[0]); } return a; };
     vp.addEventListener('pointerdown', e => {
         if (e.target.closest('.tb-tk') && M.f === 'mover') return;
         vp.setPointerCapture(e.pointerId);
+        if (M.f === 'mover' && mestre) { const [x, y] = mundoDe(e), i = paredeProx(x, y, 16 / M.s); if (i >= 0 && paredes()[i][4] !== 'p') { const l = paredes().map(q => q.slice()); l[i][4] = l[i][4] === 'd' ? 'a' : 'd'; salvaExtra({ paredes: l }); desenhaParedes(); desenhaNevoa(); desenhaTokens(); const pr = { quem: '🚪', txt: l[i][4] === 'a' ? 'Uma porta se abre.' : 'Uma porta se fecha.' }; logaMsg(pr); enviar('msg', pr); return; } }
+        const snapV = (pt, livreSnap) => { const g = M.sala.grade; return livreSnap ? [Math.round(pt[0]), Math.round(pt[1])] : [Math.round(pt[0] / g) * g, Math.round(pt[1] / g) * g]; };
+        if (M.f === 'parede' && mestre) { const q = snapV(mundoDe(e), e.altKey), modo = $$('tb-pw').value; if (modo === 'x') { const [x, y] = mundoDe(e), i = paredeProx(x, y, 20 / M.s); if (i >= 0) { salvaExtra({ paredes: paredes().filter((_, k) => k !== i) }); desenhaParedes(); desenhaNevoa(); desenhaTokens(); } } else { par = { a: q, t: modo, b: null, l: mk('line', { stroke: '#ffd24a', 'stroke-width': 6, 'stroke-dasharray': '8 6' }) }; par.l.setAttribute('x1', q[0]); par.l.setAttribute('y1', q[1]); par.l.setAttribute('x2', q[0]); par.l.setAttribute('y2', q[1]); gEfe.append(par.l); } return; }
         if (M.f === 'mover') { M.sel = null; desenhaTokens(); pan = { x: e.clientX, y: e.clientY, ox: M.ox, oy: M.oy }; }
         else if (M.f === 'regua') { reg = mundoDe(e); regEl = regEl || mundo.appendChild(Object.assign(document.createElement('div'), { className: 'tb-regt' })); regEl.style.display = ''; }
         else if (M.f === 'marcar' && mestre) { const [x, y] = mundoDe(e); const m = { id: Math.random().toString(36).slice(2, 9), x: Math.round(x), y: Math.round(y), t: $$('tb-mt').value, txt: $$('tb-mx').value.trim(), vis: false, auto: $$('tb-ma').checked }; salvaExtra({ marc: marcs().concat([m]) }); desenhaMarc(); }
@@ -431,7 +459,8 @@ function _tbIniciar(sala, tokens, mestre) {
         else if (mestre) { pin = true; const [x, y] = mundoDe(e); pincel(x, y, M.f === 'revelar'); }
     });
     vp.addEventListener('pointermove', e => {
-        if (pan) { M.ox = pan.ox + e.clientX - pan.x; M.oy = pan.oy + e.clientY - pan.y; aplicar(); }
+        if (par) { const g = M.sala.grade, pt = mundoDe(e), q = e.altKey ? [Math.round(pt[0]), Math.round(pt[1])] : [Math.round(pt[0] / g) * g, Math.round(pt[1] / g) * g]; par.b = q; par.l.setAttribute('x2', q[0]); par.l.setAttribute('y2', q[1]); }
+        else if (pan) { M.ox = pan.ox + e.clientX - pan.x; M.oy = pan.oy + e.clientY - pan.y; aplicar(); }
         else if (reg) {
             const [x, y] = mundoDe(e), d = Math.hypot(x - reg[0], y - reg[1]), c = d / M.sala.grade, esc2 = ex().escala || '1,5 m', un = parseFloat(String(esc2).replace(',', '.')), suf = String(esc2).replace(/[\d.,\s]/g, '') || 'm';
             regEl.style.left = (reg[0] + x) / 2 + 'px'; regEl.style.top = (reg[1] + y) / 2 + 'px'; regEl.style.transform = `translate(-50%,-140%) scale(${1 / M.s})`;
@@ -442,16 +471,27 @@ function _tbIniciar(sala, tokens, mestre) {
         else if (pin) { const [x, y] = mundoDe(e); pincel(x, y, M.f === 'revelar'); }
     });
     const fim = () => {
+        if (par) { const p = par; par = null; p.l.remove(); if (p.b && (p.b[0] !== p.a[0] || p.b[1] !== p.a[1])) { salvaExtra({ paredes: paredes().concat([[p.a[0], p.a[1], p.b[0], p.b[1], p.t]]).slice(-500) }); desenhaParedes(); desenhaNevoa(); desenhaTokens(); } }
         pan = null; pin = false;
         if (reg) { const l = reg.l; reg = null; setTimeout(() => { if (l) l.remove(); if (regEl && !reg) regEl.style.display = 'none'; }, 3000); }
         if (are) { const u = are.u; if (u) { const a = areaAtual(u[0], u[1]); enviar('area', a); mostraArea(a); } areEl.remove(); are = null; }
         if (des) { const pts = des; des = null; desEl.remove(); if (pts.length > 1) { const t = { p: pts, c: corMeu, w: 5 }; enviar('traco', t); if (mestre) { const l = (ex().desenho || []).concat([t]).slice(-250); ex().desenho = l; desenhaTracos(); salvaExtra({ desenho: l }); } else gDes.append(traco(t.p, t.c, t.w)); } }
     };
     vp.addEventListener('pointerup', fim); vp.addEventListener('pointercancel', fim);
-    document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { M.f = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); vp.className = 'tb-vp ' + (M.f === 'revelar' || M.f === 'cobrir' ? 'nevoa' : (M.f === 'mover' ? '' : M.f)); $$('tb-sub').style.display = M.f === 'area' ? '' : 'none'; if ($$('tb-sub2')) $$('tb-sub2').style.display = M.f === 'marcar' ? '' : 'none'; });
+    document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { M.f = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); vp.className = 'tb-vp ' + (M.f === 'revelar' || M.f === 'cobrir' ? 'nevoa' : (M.f === 'mover' ? '' : M.f)); $$('tb-sub').style.display = M.f === 'area' ? '' : 'none'; if ($$('tb-sub2')) $$('tb-sub2').style.display = M.f === 'marcar' ? '' : 'none'; if ($$('tb-sub3')) $$('tb-sub3').style.display = M.f === 'parede' ? '' : 'none'; });
     $$('tb-g').onclick = e => { M.grade = !M.grade; e.currentTarget.classList.toggle('on', M.grade); desenhaGrade(); };
     $$('tb-s').onclick = e => { M.snap = !M.snap; e.currentTarget.classList.toggle('on', M.snap); };
     $$('tb-fit').onclick = ajustar;
+    const KT = { v: 'mover', r: 'regua', a: 'area', d: 'desenho', f: 'revelar', c: 'cobrir', m: 'marcar', w: 'parede' };
+    document.querySelectorAll('[data-f]').forEach(b => { const k = Object.keys(KT).find(x => KT[x] === b.dataset.f); if (k) b.title += ` (${k.toUpperCase()})`; });
+    const kd = e => {
+        if (!document.body.contains(vp)) { document.removeEventListener('keydown', kd); return; }
+        if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
+        if (KT[k]) { const b = document.querySelector(`[data-f="${KT[k]}"]`); if (b) { b.click(); e.preventDefault(); } }
+        else if (k === 'g') $$('tb-g').click(); else if (k === 'escape') { M.sel = null; desenhaTokens(); }
+        else if (k === 'delete' && M.sel) { const d = document.querySelector('[data-del]'); if (d) d.click(); }
+    };
+    document.addEventListener('keydown', kd);
 
     /* ---------- tempo real ---------- */
     const canal = API.sb.channel('tabuleiro-' + sala.id, { config: { broadcast: { self: false } } });
@@ -465,7 +505,7 @@ function _tbIniciar(sala, tokens, mestre) {
             const fundoMudou = s.fundo !== M.sala.fundo; s.extra = s.extra || {}; M.sala = s;
             M.tokens = _tbOk(await API.sb.from('tab_tokens').select('*').eq('sala', sala.id));
             $$('tb-titulo').textContent = s.nome; M.vivo.clear();
-            if (fundoMudou) carregaFundo(); else { desenhaGrade(); desenhaNevoa(); desenhaTracos(); }
+            if (fundoMudou) carregaFundo(); else { desenhaGrade(); desenhaNevoa(); desenhaTracos(); desenhaParedes(); }
             const nv = $$('tb-nv'); if (nv) nv.checked = !!(s.nevoa && s.nevoa.on);
             atmoMuda(); somAtualiza(); desenhaTokens();
         } catch (e) { console.error(e); }
@@ -503,7 +543,13 @@ function _tbIniciar(sala, tokens, mestre) {
     };
     let nt = 0; function narra(txt) { const e = $$('tb-narra'); if (!e) return; e.textContent = txt; e.classList.add('on'); clearTimeout(nt); nt = setTimeout(() => e.classList.remove('on'), Math.max(5000, Math.min(14000, txt.length * 90))); linha('📜 ' + txt, 'font-style:italic'); }
     if ($$('tb-ip')) {
-        $$('tb-ip').onclick = () => { const ini = Object.assign({ lista: [], turno: 0, rodada: 1 }, ex().ini); if (!ini.lista.length) return; ini.turno++; if (ini.turno >= ini.lista.length) { ini.turno = 0; ini.rodada++; } salvaExtra({ ini }); const x = ini.lista[ini.turno]; const p = { quem: '⚔️', txt: `Turno de ${x.nome} (rodada ${ini.rodada})` }; logaMsg(p); enviar('msg', p); };
+        const tickEst = async id => {
+            const t = M.tokens.find(k => k.id === id); if (!t || !(t.estados || []).some(k => _estN(k))) return; const fim = [];
+            const novo = t.estados.map(k => { const n = _estN(k); if (!n) return k; if (n - 1 <= 0) { fim.push((_TB_EST.find(e => e[0] === _estK(k)) || [0, '', _estK(k)])[2]); return null; } return `${_estK(k)}:${n - 1}`; }).filter(Boolean);
+            t.estados = novo; desenhaTokens(); try { _tbOk(await API.sb.from('tab_tokens').update({ estados: novo }).eq('id', id)); } catch (e) { console.error(e); }
+            if (fim.length) { const p = { quem: '⏳', txt: `${t.nome}: ${fim.join(', ')} terminou.` }; logaMsg(p); enviar('msg', p); }
+        };
+        $$('tb-ip').onclick = () => { const ini = Object.assign({ lista: [], turno: 0, rodada: 1 }, ex().ini); if (!ini.lista.length) return; const ant = ini.lista[ini.turno || 0]; if (ant) tickEst(ant.id); ini.turno++; if (ini.turno >= ini.lista.length) { ini.turno = 0; ini.rodada++; } salvaExtra({ ini }); const x = ini.lista[ini.turno]; const p = { quem: '⚔️', txt: `Turno de ${x.nome} (rodada ${ini.rodada})` }; logaMsg(p); enviar('msg', p); };
         $$('tb-iz').onclick = () => { if (confirm('Zerar a iniciativa?')) salvaExtra({ ini: { lista: [], turno: 0, rodada: 1 } }); };
         $$('tb-nb').onclick = () => { const t = $$('tb-nt').value.trim(); if (!t) return; narra(t); enviar('narra', { texto: t }); $$('tb-nt').value = ''; };
     }
