@@ -38,7 +38,15 @@ const TBPIX = (function () {
         agua: { r: rampa(['#1c5a8a', '#2878a8', '#3f94c0', '#86c4de']), borda: '#123e66', espuma: '#c4e8f2' },
         pedra: { r: rampa(['#4c4a50', '#6a6870', '#8a8890', '#aaa8ae']), borda: '#24222a', bisel: true },
         neve: { r: rampa(['#b4c8de', '#cddcec', '#e6f0f8', '#ffffff']), borda: '#6f8cae', bisel: true },
-        madeira: { r: rampa(['#5a3a22', '#73502e', '#8e693c', '#a9824c']), borda: '#2a180c', bisel: true }
+        madeira: { r: rampa(['#5a3a22', '#73502e', '#8e693c', '#a9824c']), borda: '#2a180c', bisel: true },
+        lava: { r: rampa(['#5a1006', '#a82a0a', '#e8601c', '#ffc040']), borda: '#240804', espuma: '#ff9a30' },
+        gelo: { r: rampa(['#6f9ac0', '#9cc0de', '#c4def0', '#f0f8ff']), borda: '#3e6088', bisel: true },
+        cascalho: { r: rampa(['#4a463e', '#68625a', '#847c70', '#a49c8c']), borda: '#24201a', bisel: true },
+        marmore: { r: rampa(['#b2b0b0', '#cccaca', '#e4e2e0', '#f8f6f4']), borda: '#6a6870', bisel: true },
+        masmorra: { r: rampa(['#2a2830', '#3c3a44', '#52505c', '#6c6a78']), borda: '#100e14', bisel: true },
+        caverna: { r: rampa(['#1a161a', '#272126', '#362e33', '#483e44']), borda: '#080608', bisel: false },
+        capim: { r: rampa(['#66662c', '#86863a', '#a4a24c', '#c6c26e']), borda: '#3a3a18', bisel: true },
+        tapete: { r: rampa(['#521018', '#741a22', '#962830', '#b8404a']), borda: '#2a080c', bisel: true }
     };
     /* 16x16 periódico: devolve matriz de cores */
     function tex16(nome, seed) {
@@ -76,6 +84,26 @@ const TBPIX = (function () {
                 if (ly === 0 || lx === 0) c = mort; else if (ly === 1 || lx === 1) c = clareia(base, .22); else if (ly === 7 || lx === 7) c = escurece(base, .22);
                 else if (hash(x, y, s + 5) < .1) c = escurece(base, .12); put(x, y, c);
             }
+        } else if (nome === 'lava') {
+            for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = vn(x, y, N, 4, s + 2); if (Math.abs(v - .5) < .045) put(x, y, r[3]); else if (Math.abs(v - .5) < .09) put(x, y, r[2]); }
+            for (let k = 0; k < 4; k++) put((R(k, 1, 12) * N) | 0, (R(k, 2, 12) * N) | 0, r[0]);
+        } else if (nome === 'gelo') {
+            for (let k = 0; k < 3; k++) { const x = (R(k, 1, 13) * N) | 0, y = (R(k, 2, 13) * N) | 0; for (let i = 0; i < 6; i++) put(x + i, y + (i >> 1), r[3]); put(x + 2, y + 2, r[0]); }
+            for (let k = 0; k < 4; k++) put((R(k, 5, 13) * N) | 0, (R(k, 6, 13) * N) | 0, rgb('#ffffff'));
+        } else if (nome === 'cascalho') {
+            for (let k = 0; k < 9; k++) { const x = (R(k, 1, 14) * N) | 0, y = (R(k, 2, 14) * N) | 0; put(x, y, r[3]); put(x + 1, y, r[2]); put(x, y + 1, r[0]); put(x + 1, y + 1, r[0]); }
+        } else if (nome === 'marmore') {
+            for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (x === 0 || y === 0) put(x, y, r[0]); else if (x === 1 || y === 1) put(x, y, r[3]); }
+            for (let k = 0; k < 2; k++) { const x = (R(k, 1, 15) * 10 + 3) | 0, y = (R(k, 2, 15) * 10 + 3) | 0; for (let i = 0; i < 6; i++) put(x + i, y + ((i * 2) >> 1), r[0]); }
+        } else if (nome === 'masmorra') {
+            for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (x === 0 || y === 0) put(x, y, rgb('#14121a')); else if (x === 1 || y === 1) put(x, y, r[3]); else if (x === 15 || y === 15) put(x, y, r[0]); }
+            for (let k = 0; k < 2; k++) { const x = (R(k, 1, 16) * 8 + 3) | 0, y = (R(k, 2, 16) * 8 + 3) | 0; put(x, y, r[0]); put(x + 1, y + 1, r[0]); put(x + 1, y + 2, r[0]); put(x + 2, y + 3, r[0]); }
+        } else if (nome === 'caverna') {
+            for (let k = 0; k < 8; k++) { const x = (R(k, 1, 17) * N) | 0, y = (R(k, 2, 17) * N) | 0; put(x, y, r[3]); put(x + 1, y, r[1]); }
+        } else if (nome === 'capim') {
+            for (let k = 0; k < 6; k++) { const x = (R(k, 1, 18) * N) | 0, y = (R(k, 2, 18) * N) | 0; put(x, y, r[0]); put(x, y - 1, r[3]); put(x - 1, y - 1, r[2]); put(x + 1, y - 2, r[3]); }
+        } else if (nome === 'tapete') {
+            for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.abs(x - 8) + Math.abs(y - 8); if (d === 6) put(x, y, rgb('#d4a82a')); else if (d === 2) put(x, y, r[3]); }
         } else if (nome === 'madeira') {
             for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
                 const row = y >> 2, ly = y & 3, ox = (row * 5) % 8, bx = Math.floor((x + ox) / 8), id = hash(bx, row, s), base = r[(id * 4 | 0) % 4 === 3 ? 2 : (id * 4 | 0) % 3 + 1]; let c = base;
@@ -116,8 +144,8 @@ const TBPIX = (function () {
         }
         return P;
     }
-    const ORDEM_TER = [['grama', 'Grama'], ['floresta', 'Mata escura'], ['terra', 'Terra'], ['areia', 'Areia'], ['agua', 'Água'], ['pedra', 'Calçada de pedra'], ['neve', 'Neve'], ['madeira', 'Tábuas']];
-    function folhaTerrenos() { const P = new Pix(8 * 32, 48); ORDEM_TER.forEach(([n], i) => { const b = bloco(n, 11 + i * 5); for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) { const c = b.get(x, y); if (c) P.set(i * 32 + x, y, c); } }); return P.canvas(ESC); }
+    const ORDEM_TER = [['grama', 'Grama'], ['floresta', 'Mata escura'], ['terra', 'Terra'], ['areia', 'Areia'], ['agua', 'Água'], ['pedra', 'Calçada de pedra'], ['neve', 'Neve'], ['madeira', 'Tábuas'], ['lava', 'Lava'], ['gelo', 'Gelo'], ['cascalho', 'Cascalho'], ['marmore', 'Mármore'], ['masmorra', 'Piso de masmorra'], ['caverna', 'Rocha escura'], ['capim', 'Capim seco'], ['tapete', 'Tapete real']];
+    function folhaTerrenos() { const P = new Pix(8 * 32, 96); ORDEM_TER.forEach(([n], i) => { const b = bloco(n, 11 + i * 5), ox = (i % 8) * 32, oy = Math.floor(i / 8) * 48; for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) { const c = b.get(x, y); if (c) P.set(ox + x, oy + y, c); } }); return P.canvas(ESC); }
 
     /* ---------- VEGETAÇÃO ---------- */
     const VERDES = { carvalho: rampa(['#17331f', '#235030', '#34703c', '#4b9145', '#79b95a']), outono: rampa(['#4a1e14', '#7a2c18', '#b04a1c', '#d8801e', '#f0b43c']), pinheiro: rampa(['#10291f', '#1b4230', '#296041', '#3d7e52']), geada: rampa(['#324f66', '#52768c', '#86aabc', '#bcd8e4', '#f2faff']), cerejeira: rampa(['#4a2036', '#7a3452', '#b05276', '#d880a0', '#f6bcd0']) };
@@ -255,5 +283,121 @@ const TBPIX = (function () {
 
     /* catálogo para os modelos e para a biblioteca (índices dos tilesets: 2 terrenos, 3 natureza, 4 objetos) */
     const CAT = { carvalho: [3, 0, 0, 2, 2], pinheiro: [3, 2, 0, 2, 2], outono: [3, 4, 0, 2, 2], pinheiroNeve: [3, 6, 0, 2, 2], cerejeira: [3, 8, 0, 2, 2], arbusto: [3, 10, 0, 1, 1], arbustoBagas: [3, 11, 0, 1, 1], arbustoOutono: [3, 12, 0, 1, 1], pedra: [3, 13, 0, 1, 1], pedraMusgo: [3, 14, 0, 1, 1], cogumelo: [3, 15, 0, 1, 1], floresBrancas: [3, 0, 2, 1, 1], floresRosas: [3, 1, 2, 1, 1], floresAzuis: [3, 2, 2, 1, 1], floresLaranja: [3, 3, 2, 1, 1], barril: [4, 0, 0, 1, 1], caixa: [4, 1, 0, 1, 1], bau: [4, 2, 0, 1, 1], fogueira: [4, 3, 0, 1, 1], mesa: [4, 4, 0, 2, 1], cadeira: [4, 6, 0, 1, 1], placa: [4, 7, 0, 1, 1], saco: [4, 0, 1, 1, 1], tocha: [4, 1, 1, 1, 1] };
-    return { folhaTerrenos, folhaNatureza, folhaObjetos, ORDEM_TER, CAT, Pix, bloco, tex16 };
+    /* ---------- ARQUITETURA, MASMORRAS E ELEMENTOS MÁGICOS ---------- */
+    const PED = rampa(['#2e2c36', '#484652', '#686674', '#908e9c', '#b8b6c4']), REB = rampa(['#8a7c68', '#b0a088', '#d0c4a8', '#eee4cc']), VID = rampa(['#1a3452', '#356490', '#78acce', '#c4e6f4']);
+    const TEJ = { vermelho: rampa(['#44121a', '#74222a', '#a43a3c', '#cc5c4a', '#ea8c68']), azul: rampa(['#18284a', '#2a4478', '#40649c', '#6690c0', '#9cc0e0']), palha: rampa(['#54401c', '#76602e', '#9e803e', '#c6a856', '#e6cf7e']) };
+    const ARC = rampa(['#1a1248', '#36288a', '#5a48c6', '#8a7cee', '#c6beff']);
+    VERDES.arcana = ARC;
+    const T16 = () => new Pix(16, 16), T1x2 = () => new Pix(16, 32), T2x1 = () => new Pix(32, 16), T2x2 = () => new Pix(32, 32);
+    const rc = (P, x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) P.set(x + i, y + j, c); };
+    const poli = (P, pts, fn) => { let x0 = 99, y0 = 99, x1 = -1, y1 = -1; pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }); for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (((yi > y + .5) !== (yj > y + .5)) && (x + .5 < (xj - xi) * (y + .5 - yi) / (yj - yi) + xi)) d = !d; } if (d) P.set(x, y, fn(x, y)); } };
+    function telhado(tipo, parte) {
+        const P = T16(), r = TEJ[tipo], topo = parte[0] === 'T', esq = parte.endsWith('L'), dir = parte.endsWith('R'), s = tipo.length;
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+            const b = y >> 2, ox = (b % 2) * 4, sx = (x + ox) % 8, id = hash(Math.floor((x + ox) / 8), b + (topo ? 0 : 5), s);
+            let c = r[id < .3 ? 1 : id > .75 ? 3 : 2]; if (y % 4 === 3) c = r[1]; else if (y % 4 === 0) c = r[3]; if (sx === 0) c = r[1];
+            if (topo && y < 4) c = y < 2 ? r[4] : r[3]; if (topo && y === 4) c = r[0];
+            if (!topo && y >= 13) c = y === 15 ? r[0] : r[1];
+            if (esq && x === 0) c = r[0]; if (dir && x === 15) c = r[0]; P.set(x, y, c);
+        } return P;
+    }
+    function parede(mat, vari) {
+        const P = T16(); const pedra = mat === 'pedra';
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+            let c;
+            if (pedra) { const b = y >> 2, ox = (b % 2) * 4, lx = (x + ox) % 8, id = hash(Math.floor((x + ox) / 8), b, 3); c = PED[id > .6 ? 3 : id < .3 ? 1 : 2]; if (y % 4 === 3 || lx === 7) c = PED[1]; else if (y % 4 === 0) c = PED[3]; if (y < 2) c = PED[0]; if (y === 15) c = PED[0]; }
+            else { c = REB[2 + (hash(x >> 2, y >> 2, 4) > .7 ? 1 : 0)]; if (x < 2 || x > 13) c = MAD[1]; if (y < 2) c = MAD[1]; if (y === 15) c = MAD[0]; if (Math.abs((x - 8) - (y - 8)) < 1.2 && y > 2 && x > 2 && x < 13) c = MAD[2]; if (y === 2) c = MAD[0]; if (x === 2 || x === 13) c = MAD[2]; }
+            P.set(x, y, c);
+        }
+        if (vari === 'janela') { rc(P, 3, 3, 10, 9, MAD[1]); rc(P, 4, 4, 8, 7, VID[1]); rc(P, 4, 4, 3, 3, VID[3]); rc(P, 5, 5, 1, 1, [255, 255, 255]); rc(P, 7, 4, 1, 7, MAD[1]); rc(P, 4, 7, 8, 1, MAD[1]); rc(P, 3, 12, 10, 1, MAD[3]); }
+        if (vari === 'porta') { rc(P, 3, 3, 10, 13, MAD[0]); rc(P, 4, 4, 8, 12, MAD[2]); rc(P, 5, 3, 6, 1, MAD[2]); rc(P, 4, 4, 2, 12, MAD[3]); rc(P, 8, 4, 1, 12, MAD[1]); rc(P, 10, 10, 1, 2, OURO[3]); rc(P, 3, 2, 10, 1, PED[0]); }
+        return P;
+    }
+    function cerca(tipo) {
+        const P = T16();
+        if (tipo === 'h') { rc(P, 0, 5, 16, 2, MAD[3]); rc(P, 0, 7, 16, 1, MAD[1]); rc(P, 0, 10, 16, 2, MAD[3]); rc(P, 0, 12, 16, 1, MAD[1]); rc(P, 6, 3, 4, 11, MAD[2]); rc(P, 6, 3, 1, 11, MAD[4]); rc(P, 9, 3, 1, 11, MAD[1]); rc(P, 6, 3, 4, 1, MAD[4]); }
+        if (tipo === 'v') { rc(P, 5, 0, 2, 16, MAD[3]); rc(P, 9, 0, 2, 16, MAD[2]); rc(P, 5, 0, 1, 16, MAD[4]); rc(P, 10, 0, 1, 16, MAD[1]); for (let y = 3; y < 16; y += 8) rc(P, 4, y, 8, 2, MAD[2]); }
+        if (tipo === 'poste') { rc(P, 6, 4, 4, 11, MAD[2]); rc(P, 6, 4, 1, 11, MAD[4]); rc(P, 9, 4, 1, 11, MAD[1]); rc(P, 5, 3, 6, 2, MAD[3]); }
+        if (tipo === 'portao') { rc(P, 0, 4, 3, 11, MAD[2]); rc(P, 13, 4, 3, 11, MAD[2]); rc(P, 3, 6, 10, 2, MAD[3]); rc(P, 3, 11, 10, 2, MAD[3]); rc(P, 3, 6, 2, 7, MAD[2]); rc(P, 11, 6, 2, 7, MAD[2]); poli(P, [[3, 13], [13, 6], [13, 8], [3, 15]], () => MAD[1]); }
+        P.contorno(.6); return P;
+    }
+    function ponte(dir) {
+        const P = T16();
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const k = dir === 'h' ? x : y; let c = MAD[(k >> 2) % 2 ? 3 : 2]; if (k % 4 === 3) c = MAD[0]; else if (k % 4 === 0) c = MAD[4]; const e = dir === 'h' ? y : x; if (e < 3 || e > 12) c = e < 2 || e > 13 ? MAD[0] : MAD[1]; P.set(x, y, c); }
+        return P;
+    }
+    function escada() { const P = T16(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = y % 4; P.set(x, y, d === 0 ? PED[4] : d === 3 ? PED[0] : PED[2 + (y >> 2) % 2]); if (x < 1 || x > 14) P.set(x, y, PED[1]); } return P; }
+    function chamine() { const P = T16(); rc(P, 2, 2, 12, 13, PED[2]); rc(P, 2, 2, 12, 2, PED[4]); rc(P, 4, 4, 8, 5, PED[0]); rc(P, 2, 9, 12, 1, PED[1]); rc(P, 2, 13, 12, 2, PED[1]); P.contorno(.6); return P; }
+    function muralha(cap) {
+        if (!cap) return parede('pedra', 'liso');
+        const P = T16();
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { if (!(y >= 4 || (x % 8 < 4))) continue; let c = y < 6 ? PED[4] : y > 13 ? PED[1] : PED[3]; if (x % 8 === 0) c = PED[2]; P.set(x, y, c); }
+        P.contorno(.6); return P;
+    }
+    /* masmorra */
+    const MS = rampa(['#14121a', '#24222c', '#383640', '#4e4c58', '#6a6876']);
+    function mTopo() { const P = T16(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c = MS[Math.max(0, 2 + (hash(x >> 1, y >> 1, 21) > .7 ? 1 : 0) - (hash(x >> 1, y >> 1, 22) < .2 ? 1 : 0))]; if (y === 0 || x === 0) c = MS[4]; else if (y === 15 || x === 15) c = MS[0]; P.set(x, y, c); } return P; }
+    function mFace(tocha) {
+        const P = T16(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const b = y >> 2, ox = (b % 2) * 4, lx = (x + ox) % 8; let c = MS[2 + (hash(Math.floor((x + ox) / 8), b, 23) > .6 ? 1 : 0)]; if (y % 4 === 3 || lx === 7) c = MS[1]; else if (y % 4 === 0) c = MS[3]; if (y < 2) c = MS[0]; if (y > 13) c = MS[0]; P.set(x, y, c); }
+        if (tocha) { rc(P, 7, 7, 2, 6, MAD[2]); rc(P, 6, 6, 4, 2, FERRO[2]); [[8, 2, '#fff0a0'], [7, 3, '#ffd24a'], [8, 3, '#ffd24a'], [9, 3, '#ff9a2a'], [7, 4, '#ff9a2a'], [8, 4, '#ffd24a'], [9, 4, '#e8601c'], [7, 5, '#e8601c'], [8, 5, '#ff9a2a'], [9, 5, '#c8401c']].forEach(([x, y, c]) => P.set(x, y, rgb(c))); }
+        return P;
+    }
+    function grade() { const P = T16(); rc(P, 0, 0, 16, 16, MS[0]); for (let x = 1; x < 16; x += 4) { rc(P, x, 0, 2, 16, FERRO[2]); rc(P, x, 0, 1, 16, FERRO[3]); } rc(P, 0, 2, 16, 2, FERRO[1]); rc(P, 0, 11, 16, 2, FERRO[1]); return P; }
+    function escadaDesc() { const P = T16(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = y % 4, n = y >> 2; P.set(x, y, d === 0 ? MS[4 - n] : d === 3 ? MS[0] : MS[Math.max(0, 3 - n)]); if (x < 2 || x > 13) P.set(x, y, MS[2]); } return P; }
+    function alcapao() { const P = T16(); rc(P, 2, 2, 12, 12, MAD[1]); for (let x = 2; x < 14; x += 4) rc(P, x, 2, 1, 12, MAD[0]); rc(P, 2, 2, 12, 1, MAD[3]); rc(P, 2, 13, 12, 1, MAD[0]); rc(P, 7, 7, 2, 2, FERRO[3]); rc(P, 7, 9, 2, 1, FERRO[1]); P.contorno(.6); return P; }
+    function ossosP() { const P = T16(); P.sombraChao(8, 12, 6, 2, 50); [[3, 10, 6, 0], [5, 8, 5, 1], [4, 12, 8, 0]].forEach(([x, y, l, d]) => { for (let i = 0; i < l; i++) P.set(x + i, y + (d ? (i >> 1) : 0), rgb(i % 3 ? '#e4dcc4' : '#c8bea4')); P.set(x, y - 1, rgb('#f0ead8')); P.set(x + l, y + 1, rgb('#f0ead8')); }); poli(P, [[10, 3], [14, 3], [14, 7], [10, 7]], (x, y) => rgb((x + y) % 3 ? '#e8e0cc' : '#cfc6ad')); P.set(11, 4, MS[0]); P.set(13, 4, MS[0]); P.set(12, 6, MS[1]); P.contorno(.55); return P; }
+    function teia() { const P = T16(), c = rgb('#e0e0e8'); for (let i = 0; i < 12; i++) { P.set(i, 0, c); P.set(0, i, c); P.set(i, i, c); P.set(i >> 1, i, c); P.set(i, i >> 1, c); } for (let k = 3; k <= 9; k += 3) { P.set(k, 1, c); P.set(1, k, c); P.set(k - 1, k - 2, c); P.set(k - 2, k - 1, c); } return P; }
+    function caixao() { const P = T1x2(); P.sombraChao(8, 29, 7, 2, 60); poli(P, [[3, 3], [13, 3], [14, 9], [11, 29], [5, 29], [2, 9]], (x) => MAD[x < 7 ? 3 : x > 10 ? 1 : 2]); rc(P, 7, 8, 2, 12, MAD[4]); rc(P, 5, 11, 6, 2, MAD[4]); P.contorno(.6); return P; }
+    function altar() { const P = T2x1(); P.sombraChao(16, 14, 14, 1.8, 60); rc(P, 2, 5, 28, 8, PED[2]); rc(P, 2, 5, 28, 2, PED[4]); rc(P, 2, 12, 28, 2, PED[0]); rc(P, 6, 5, 20, 4, rgb('#8a1c28')); rc(P, 6, 5, 20, 1, rgb('#b8343c')); [[8, 1], [22, 1]].forEach(([x, y]) => { rc(P, x, y + 3, 2, 3, rgb('#e8e0c8')); P.set(x, y + 2, rgb('#ffd24a')); P.set(x, y + 1, rgb('#ff9a2a')); }); P.contorno(.6); return P; }
+    function estante() { const P = T16(); rc(P, 1, 1, 14, 14, MAD[1]); rc(P, 2, 2, 12, 5, MAD[0]); rc(P, 2, 8, 12, 5, MAD[0]); ['#a8262c', '#3a6aa8', '#d4b04a', '#3f8a45', '#8a4aa8', '#c9c0a8'].forEach((c, i) => { rc(P, 2 + i * 2, 3 + (i % 3 === 0 ? 0 : 1), 2, 4 - (i % 3 === 0 ? 0 : 1), rgb(c)); rc(P, 2 + i * 2, 9 + (i % 2), 2, 4 - (i % 2), rgb(c)); }); rc(P, 1, 7, 14, 1, MAD[3]); rc(P, 1, 13, 14, 2, MAD[3]); P.contorno(.6); return P; }
+    function vela() { const P = T16(); P.sombraChao(8, 13, 4, 1.4, 60); rc(P, 6, 8, 4, 6, rgb('#e8e0c8')); rc(P, 6, 8, 1, 6, rgb('#fffaf0')); rc(P, 9, 8, 1, 6, rgb('#bdb49c')); rc(P, 5, 13, 6, 1, OURO[1]); [[8, 4, '#fff6c0'], [8, 5, '#ffd24a'], [7, 6, '#ff9a2a'], [8, 6, '#ffd24a'], [9, 6, '#ff9a2a'], [8, 7, '#e8601c']].forEach(([x, y, c]) => P.set(x, y, rgb(c))); P.contorno(.6); return P; }
+    function jarro() { const P = T16(); P.sombraChao(8, 14, 5, 1.6, 60); const cs = ['#d49058', '#a8663a', '#7a4426']; poli(P, [[6, 3], [10, 3], [12, 8], [11, 14], [5, 14], [4, 8]], (x) => rgb(cs[x < 7 ? 0 : x > 9 ? 2 : 1])); rc(P, 6, 3, 4, 1, rgb('#4a2a16')); rc(P, 5, 7, 6, 1, rgb('#6a3a20')); P.contorno(.6); return P; }
+    function correntes() { const P = T16(); for (let y = 0; y < 14; y++) { P.set(5, y, FERRO[y % 4 < 2 ? 3 : 1]); P.set(6, y, FERRO[y % 4 < 2 ? 2 : 0]); } for (let y = 3; y < 16; y++) { P.set(11, y, FERRO[y % 4 < 2 ? 2 : 3]); P.set(10, y, FERRO[y % 4 < 2 ? 1 : 2]); } rc(P, 4, 13, 4, 3, FERRO[2]); rc(P, 9, 15, 4, 1, FERRO[2]); return P; }
+    function runa() { const P = T16(); for (let a = 0; a < 6.28; a += .08) P.set(8 + Math.cos(a) * 6, 8 + Math.sin(a) * 6, rgb('#5ab0f0')); for (let a = 0; a < 6.28; a += .06) P.set(8 + Math.cos(a) * 4, 8 + Math.sin(a) * 4, rgb('#9ad4ff')); [[8, 3], [8, 12], [3, 8], [12, 8], [8, 6], [8, 10]].forEach(([x, y]) => P.set(x, y, rgb('#d8f0ff'))); return P; }
+    function espinhos() { const P = T16(); rc(P, 0, 12, 16, 4, MS[1]); for (let i = 0; i < 4; i++) { const x = 1 + i * 4; poli(P, [[x, 13], [x + 3, 13], [x + 1.5, 2]], (xx) => FERRO[xx < x + 1.5 ? 3 : 1]); } P.contorno(.6); return P; }
+    function bauAberto() { const P = T16(); P.sombraChao(8, 14, 6.8, 1.8, 74); for (let y = 6; y <= 13; y++) for (let x = 2; x <= 13; x++) P.set(x, y, y === 6 ? MAD[4] : x < 3 || x > 12 ? MAD[1] : (y - 7) % 3 === 2 ? MAD[1] : MAD[2]); rc(P, 3, 7, 10, 3, OURO[2]); [[4, 7], [6, 8], [9, 7], [11, 8], [7, 9]].forEach(([x, y]) => { P.set(x, y, OURO[3]); P.set(x + 1, y, OURO[1]); }); rc(P, 2, 2, 12, 4, MAD[2]); rc(P, 2, 2, 12, 1, MAD[4]); rc(P, 3, 5, 10, 1, MAD[0]); P.contorno(.6); return P; }
+    /* mágicos */
+    function cristal(cor, grande) {
+        const rs = { azul: rampa(['#1c3a8a', '#2e66d0', '#5aa0f0', '#a0d8ff', '#e8faff']), roxo: rampa(['#3a1a6a', '#6a34b0', '#9a5ce0', '#c898ff', '#f0e0ff']), verde: rampa(['#0e4a2a', '#1a8a48', '#3cc870', '#8ef0a8', '#e0ffe8']) }[cor], k = grande ? 2 : 1, P = grande ? T2x2() : T16();
+        P.sombraChao(8 * k, 14 * k, 6 * k, 1.8 * k, 64);
+        const c = [[[8, 1], [11, 6], [10, 13], [6, 13], [5, 6]], [[4, 5], [6, 8], [5, 13], [2, 13], [2, 8]], [[12, 6], [14, 9], [14, 13], [10, 13], [10, 8]]];
+        c.forEach((pts, i) => { const f = pts.map(([x, y]) => [x * k, y * k]), mn = Math.min(...f.map(q => q[0])), mx = Math.max(...f.map(q => q[0])); poli(P, f, (x, y) => { const t = (x - mn) / Math.max(1, mx - mn); return rs[Math.max(0, Math.min(4, Math.round((1 - t) * 3 + (i === 0 ? 1 : 0) + hash(x, y, 31) * .8 - .3)))]; }); });
+        P.contorno(.6); return P;
+    }
+    function circuloArcano() { const P = T2x2(); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const dx = x + .5 - 16, dy = y + .5 - 16, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (d < 14.5 && d > 12.5) P.set(x, y, ARC[3]); if (d < 11 && d > 10) P.set(x, y, ARC[2]); if (d < 13.5 && d > 11 && Math.sin(a * 12) > .55) P.set(x, y, ARC[4]); } for (let i = 0; i < 5; i++) { const a0 = i / 5 * 6.28 - 1.57, a1 = (i + 2) / 5 * 6.28 - 1.57; for (let t = 0; t <= 1; t += .02) P.set(16 + Math.cos(a0 + (a1 - a0) * t) * 10, 16 + Math.sin(a0 + (a1 - a0) * t) * 10, ARC[3]); } for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 - 1.57; P.set(16 + Math.cos(a) * 10, 16 + Math.sin(a) * 10, ARC[4]); } rc(P, 15, 15, 2, 2, ARC[4]); return P; }
+    function portal() { const P = T2x2(); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const dx = (x + .5 - 16) / 13, dy = (y + .5 - 16) / 15.5, d = Math.hypot(dx, dy); if (d > .98 && d < 1.1) P.set(x, y, PED[x < 16 ? 3 : 1]); } for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const dx = (x + .5 - 16) / 11, dy = (y + .5 - 16) / 14, d = Math.hypot(dx, dy); if (d > 1.02) continue; const a = Math.atan2(dy, dx), sp = Math.sin(a * 3 + d * 8) * .5 + .5; const i = d > .92 ? 4 : Math.floor((1 - d) * 3 + sp * 1.6); P.set(x, y, ARC[Math.max(0, Math.min(4, i))]); } P.contorno(.55); return P; }
+    function orbe() { const P = T16(); P.sombraChao(8, 14, 4, 1.2, 50); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const dx = x + .5 - 8, dy = y + .5 - 7, d = Math.hypot(dx, dy); if (d > 4.5) continue; const sh = (dx * luz[0] + dy * luz[1]) / 4.5 + .4; P.set(x, y, ARC[Math.max(0, Math.min(4, Math.floor((sh + .4) * 3.2)))]); } P.set(6, 5, [255, 255, 255]); P.set(7, 5, rgb('#e8e0ff')); P.contorno(.55); return P; }
+    function obelisco() { const P = T1x2(); P.sombraChao(8, 29, 6, 1.8, 64); poli(P, [[8, 1], [12, 7], [13, 29], [3, 29], [4, 7]], (x) => PED[x < 6 ? 4 : x < 9 ? 3 : x < 11 ? 2 : 1]); [[8, 10], [7, 13], [9, 13], [8, 16], [7, 20], [9, 20], [8, 24]].forEach(([x, y]) => { P.set(x, y, ARC[4]); P.set(x, y + 1, ARC[3]); }); P.contorno(.6); return P; }
+    function altarMagico() { const P = T16(); P.sombraChao(8, 14, 6, 1.6, 64); rc(P, 3, 7, 10, 7, PED[2]); rc(P, 3, 7, 10, 2, PED[4]); rc(P, 2, 12, 12, 2, PED[1]); rc(P, 5, 4, 6, 3, PED[3]); P.set(8, 3, ARC[4]); P.set(7, 4, ARC[3]); P.set(9, 4, ARC[3]); P.set(8, 5, ARC[2]); P.contorno(.6); return P; }
+    function cogumeloBrilho() { const P = T16(); P.sombraChao(8, 13, 5, 1.5, 50); const cc = ['#1a7a8a', '#2ab0c0', '#6ae0e8', '#c0faff']; [[5, 9, 3], [10, 8, 4]].forEach(([cx, cy, r]) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { if (y > cy + 1) continue; const dx = x + .5 - cx, dy = (y + .5 - cy) * 1.25; if (dx * dx + dy * dy > r * r) continue; P.set(x, y, rgb(cc[Math.max(0, Math.min(3, Math.floor(((dx * luz[0] + dy * luz[1]) / r + 1) * 2)))])); } rc(P, Math.floor(cx - 1), cy + 2, 2, 3, rgb('#c8e8e8')); }); P.set(5, 7, [255, 255, 255]); P.set(11, 6, [255, 255, 255]); P.contorno(.55); return P; }
+    function pocao(cor) { const P = T16(), c = rampa(cor === 'vermelha' ? ['#6a1020', '#b02840', '#e85a6a', '#ffb0b8'] : cor === 'azul' ? ['#1a3a8a', '#2e6ad0', '#5aa8f0', '#b0e0ff'] : ['#1a6a2a', '#38b050', '#78e088', '#c8ffd0']); P.sombraChao(8, 14, 4, 1.3, 54); poli(P, [[7, 7], [9, 7], [12, 12], [11, 14], [5, 14], [4, 12]], (x, y) => c[Math.max(0, Math.min(3, Math.floor((1 - (x - 4) / 8) * 3 + (y > 11 ? -.6 : 0))))]); rc(P, 7, 3, 2, 4, rgb('#c8d8e0')); rc(P, 7, 2, 2, 1, MAD[3]); P.set(6, 11, [255, 255, 255]); P.contorno(.6); return P; }
+    function caldeirao() { const P = T16(); P.sombraChao(8, 14, 6, 1.8, 64); poli(P, [[3, 6], [13, 6], [14, 11], [11, 14], [5, 14], [2, 11]], (x) => FERRO[x < 6 ? 3 : x < 10 ? 2 : 1]); rc(P, 3, 5, 10, 2, FERRO[3]); rc(P, 4, 5, 8, 1, rgb('#4ae070')); P.set(6, 4, rgb('#9af0b0')); P.set(9, 3, rgb('#c8ffd0')); P.set(10, 4, rgb('#7af090')); P.contorno(.6); return P; }
+    function livroMagico() { const P = T16(); P.sombraChao(8, 13, 6, 1.4, 54); rc(P, 3, 5, 10, 8, rgb('#3a2a78')); rc(P, 3, 5, 10, 1, rgb('#5a48c8')); rc(P, 4, 6, 8, 6, rgb('#e8dcc0')); rc(P, 8, 5, 1, 8, rgb('#3a2a78')); P.set(6, 8, ARC[3]); P.set(7, 9, ARC[3]); P.set(10, 8, ARC[3]); P.set(11, 9, ARC[3]); P.set(8, 3, ARC[4]); P.set(7, 4, ARC[3]); P.contorno(.6); return P; }
+    function florBrilho() { const P = T16(); [[5, 10, '#6ae0e8'], [10, 8, '#ff9aff'], [8, 12, '#c0faff']].forEach(([x, y, c]) => { rc(P, x, y + 2, 1, 3, rgb('#2a7a58')); P.set(x, y, rgb(c)); P.set(x - 1, y, rgb(c)); P.set(x + 1, y, rgb(c)); P.set(x, y - 1, [255, 255, 255]); P.set(x, y + 1, rgb(c)); }); return P; }
+    function gargula() { const P = T16(); P.sombraChao(8, 14, 6, 1.6, 64); rc(P, 4, 11, 8, 3, PED[2]); poli(P, [[8, 2], [11, 4], [12, 11], [4, 11], [5, 4]], (x) => PED[x < 7 ? 3 : x < 9 ? 2 : 1]); poli(P, [[2, 4], [5, 6], [5, 10], [2, 8]], () => PED[1]); poli(P, [[14, 4], [11, 6], [11, 10], [14, 8]], () => PED[1]); P.set(7, 5, rgb('#e04040')); P.set(10, 5, rgb('#e04040')); rc(P, 7, 8, 3, 1, PED[0]); P.contorno(.6); return P; }
+
+    const DEFS = [];
+    const def = (sheet, id, nome, cat, x, y, w, h, spr) => DEFS.push({ sheet, id, nome, cat, x, y, w, h, spr });
+    [['vermelho', 'Telhado vermelho', 0], ['azul', 'Telhado azul', 3], ['palha', 'Telhado de palha', 6]].forEach(([t, n, x0]) => ['TL', 'T', 'TR', 'BL', 'B', 'BR'].forEach((p, i) => def('arq', `tel-${t}-${p}`, `${n} (${p})`, 'Construções', x0 + i % 3, i >= 3 ? 1 : 0, 1, 1, () => telhado(t, p))));
+    def('arq', 'pedra-liso', 'Parede de pedra', 'Construções', 0, 2, 1, 1, () => parede('pedra', 'liso')); def('arq', 'pedra-janela', 'Parede de pedra com janela', 'Construções', 1, 2, 1, 1, () => parede('pedra', 'janela')); def('arq', 'pedra-porta', 'Porta (pedra)', 'Construções', 2, 2, 1, 1, () => parede('pedra', 'porta'));
+    def('arq', 'reboco-liso', 'Parede de madeira e reboco', 'Construções', 3, 2, 1, 1, () => parede('reboco', 'liso')); def('arq', 'reboco-janela', 'Reboco com janela', 'Construções', 4, 2, 1, 1, () => parede('reboco', 'janela')); def('arq', 'reboco-porta', 'Porta (reboco)', 'Construções', 5, 2, 1, 1, () => parede('reboco', 'porta'));
+    def('arq', 'cerca-h', 'Cerca horizontal', 'Construções', 0, 4, 1, 1, () => cerca('h')); def('arq', 'cerca-v', 'Cerca vertical', 'Construções', 1, 4, 1, 1, () => cerca('v')); def('arq', 'cerca-poste', 'Poste de cerca', 'Construções', 2, 4, 1, 1, () => cerca('poste')); def('arq', 'portao', 'Portão', 'Construções', 3, 4, 1, 1, () => cerca('portao'));
+    def('arq', 'ponte-h', 'Ponte (horizontal)', 'Construções', 4, 4, 1, 1, () => ponte('h')); def('arq', 'ponte-v', 'Ponte (vertical)', 'Construções', 5, 4, 1, 1, () => ponte('v')); def('arq', 'escada', 'Escada', 'Construções', 6, 4, 1, 1, escada); def('arq', 'chamine', 'Chaminé', 'Construções', 7, 4, 1, 1, chamine);
+    def('arq', 'ameia', 'Muralha (topo com ameias)', 'Construções', 0, 5, 1, 1, () => muralha(true)); def('arq', 'muralha', 'Muralha (face)', 'Construções', 1, 5, 1, 1, () => muralha(false));
+    def('mas', 'm-topo', 'Parede de masmorra (topo)', 'Masmorras', 0, 0, 1, 1, mTopo); def('mas', 'm-face', 'Parede de masmorra (face)', 'Masmorras', 1, 0, 1, 1, () => mFace(false)); def('mas', 'm-tocha', 'Parede com tocha', 'Masmorras', 2, 0, 1, 1, () => mFace(true)); def('mas', 'grade', 'Grade de ferro', 'Masmorras', 3, 0, 1, 1, grade);
+    def('mas', 'esc-desc', 'Escada para baixo', 'Masmorras', 4, 0, 1, 1, escadaDesc); def('mas', 'alcapao', 'Alçapão', 'Masmorras', 5, 0, 1, 1, alcapao); def('mas', 'ossos', 'Ossos e caveira', 'Masmorras', 6, 0, 1, 1, ossosP); def('mas', 'teia', 'Teia de aranha', 'Masmorras', 7, 0, 1, 1, teia);
+    def('mas', 'caixao', 'Caixão', 'Masmorras', 0, 1, 1, 2, caixao); def('mas', 'altar', 'Altar sombrio', 'Masmorras', 1, 1, 2, 1, altar); def('mas', 'estante', 'Estante de livros', 'Masmorras', 3, 1, 1, 1, estante); def('mas', 'vela', 'Vela', 'Masmorras', 4, 1, 1, 1, vela);
+    def('mas', 'jarro', 'Jarro de barro', 'Masmorras', 5, 1, 1, 1, jarro); def('mas', 'correntes', 'Correntes', 'Masmorras', 6, 1, 1, 1, correntes); def('mas', 'runa', 'Runa no chão', 'Masmorras', 7, 1, 1, 1, runa); def('mas', 'espinhos', 'Espinhos', 'Masmorras', 1, 2, 1, 1, espinhos); def('mas', 'bau-aberto', 'Baú aberto', 'Masmorras', 2, 2, 1, 1, bauAberto);
+    def('mag', 'cr-azul', 'Cristal azul', 'Mágicos', 0, 0, 1, 1, () => cristal('azul')); def('mag', 'cr-roxo', 'Cristal roxo', 'Mágicos', 1, 0, 1, 1, () => cristal('roxo')); def('mag', 'cr-verde', 'Cristal verde', 'Mágicos', 2, 0, 1, 1, () => cristal('verde')); def('mag', 'cr-grande', 'Cristal grande', 'Mágicos', 0, 1, 2, 2, () => cristal('azul', true)); def('mag', 'cr-grande-roxo', 'Cristal grande roxo', 'Mágicos', 2, 1, 2, 2, () => cristal('roxo', true));
+    def('mag', 'arcano', 'Círculo arcano', 'Mágicos', 4, 2, 2, 2, circuloArcano); def('mag', 'portal', 'Portal', 'Mágicos', 6, 2, 2, 2, portal); def('mag', 'orbe', 'Orbe flutuante', 'Mágicos', 3, 0, 1, 1, orbe); def('mag', 'obelisco', 'Obelisco rúnico', 'Mágicos', 4, 0, 1, 2, obelisco);
+    def('mag', 'altar-m', 'Altar mágico', 'Mágicos', 5, 0, 1, 1, altarMagico); def('mag', 'cog-brilho', 'Cogumelo luminoso', 'Mágicos', 6, 0, 1, 1, cogumeloBrilho); def('mag', 'flor-brilho', 'Flores luminosas', 'Mágicos', 7, 0, 1, 1, florBrilho);
+    def('mag', 'poc-verm', 'Poção vermelha', 'Mágicos', 0, 4, 1, 1, () => pocao('vermelha')); def('mag', 'poc-azul', 'Poção azul', 'Mágicos', 1, 4, 1, 1, () => pocao('azul')); def('mag', 'poc-verde', 'Poção verde', 'Mágicos', 2, 4, 1, 1, () => pocao('verde')); def('mag', 'caldeirao', 'Caldeirão', 'Mágicos', 3, 4, 1, 1, caldeirao); def('mag', 'livro', 'Livro mágico', 'Mágicos', 4, 4, 1, 1, livroMagico); def('mag', 'gargula', 'Gárgula', 'Mágicos', 5, 4, 1, 1, gargula);
+    def('mag', 'arv-magica', 'Árvore arcana', 'Mágicos', 0, 5, 2, 2, () => arvore('arcana', 90));
+    const MAPA_FOLHAS = { arq: [8, 6], mas: [8, 3], mag: [8, 7] };
+    const folhaDe = (s) => folha(MAPA_FOLHAS[s][0], MAPA_FOLHAS[s][1], DEFS.filter(d => d.sheet === s).map(d => [d.x, d.y, d.spr()]));
+    const folhaArquitetura = () => folhaDe('arq'), folhaMasmorra = () => folhaDe('mas'), folhaMagia = () => folhaDe('mag');
+    const IDX = { arq: 5, mas: 6, mag: 7 };
+    DEFS.forEach(d => { CAT[d.id] = [IDX[d.sheet], d.x, d.y, d.w, d.h]; });
+
+    return { folhaTerrenos, folhaNatureza, folhaObjetos, folhaArquitetura, folhaMasmorra, folhaMagia, DEFS, ORDEM_TER, CAT, Pix, bloco, tex16 };
 })();

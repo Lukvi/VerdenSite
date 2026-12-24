@@ -116,8 +116,8 @@ const TBATELIE = (function () {
         em(12, 9, (px, py) => { x.fillStyle = '#6f6c64'; x.fillRect(px + 4, py + 4, 40, 40); x.fillStyle = '#16100c'; x.fillRect(px + 10, py + 10, 28, 28); u.luz(x, px + 24, py + 24, 44, [255, 150, 50], .7); x.fillStyle = '#ff8a2a'; x.beginPath(); x.arc(px + 24, py + 26, 8, 0, 6.3); x.fill(); x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(px + 24, py + 27, 4, 0, 6.3); x.fill(); x.strokeStyle = '#4a4640'; x.lineWidth = 3; x.strokeRect(px + 4, py + 4, 40, 40); });
         return c;
     }
-    const FOLHAS = { 'builtin:chao': folhaChao, 'builtin:objetos': folhaObjetos, 'builtin:px-terrenos': () => TBPIX.folhaTerrenos(), 'builtin:px-natureza': () => TBPIX.folhaNatureza(), 'builtin:px-objetos': () => TBPIX.folhaObjetos() };
-    const EMBUTIDOS_PX = [{ nome: 'Verden Pixel · terrenos (autotile)', url: 'builtin:px-terrenos', tw: 48, auto: true }, { nome: 'Verden Pixel · natureza', url: 'builtin:px-natureza', tw: 48 }, { nome: 'Verden Pixel · objetos', url: 'builtin:px-objetos', tw: 48 }];
+    const FOLHAS = { 'builtin:chao': folhaChao, 'builtin:objetos': folhaObjetos, 'builtin:px-terrenos': () => TBPIX.folhaTerrenos(), 'builtin:px-natureza': () => TBPIX.folhaNatureza(), 'builtin:px-objetos': () => TBPIX.folhaObjetos(), 'builtin:px-arquitetura': () => TBPIX.folhaArquitetura(), 'builtin:px-masmorra': () => TBPIX.folhaMasmorra(), 'builtin:px-magia': () => TBPIX.folhaMagia() };
+    const EMBUTIDOS_PX = [{ nome: 'Verden Pixel · terrenos (autotile)', url: 'builtin:px-terrenos', tw: 48, auto: true }, { nome: 'Verden Pixel · natureza', url: 'builtin:px-natureza', tw: 48 }, { nome: 'Verden Pixel · objetos', url: 'builtin:px-objetos', tw: 48 }, { nome: 'Verden Pixel · arquitetura', url: 'builtin:px-arquitetura', tw: 48 }, { nome: 'Verden Pixel · masmorra', url: 'builtin:px-masmorra', tw: 48 }, { nome: 'Verden Pixel · magia', url: 'builtin:px-magia', tw: 48 }];
     const EMBUTIDOS = [{ nome: 'Verden · terrenos (autotile)', url: 'builtin:chao', tw: 48, auto: true }, { nome: 'Verden · objetos', url: 'builtin:objetos', tw: 48 }];
 
     /* ---------- autotile: escolhe as 4 meias-peças conforme os vizinhos ---------- */
