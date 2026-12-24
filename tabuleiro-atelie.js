@@ -248,7 +248,7 @@ const TBATELIE = (function () {
             <label>Modelo <select id="ta-md"><option value="">carregar…</option></select></label><label><input id="ta-nt" type="checkbox"> 🌙 Noite</label><span id="ta-bg"><select id="ta-bc"></select> <button id="ta-bv" title="Gerar outra versão">🎲</button> <label><input id="ta-bn" type="checkbox"> Noite</label></span><input id="ta-bk" type="color" style="display:none">
             <span style="flex:1"></span><span class="tba-zm"><button id="ta-zm" title="Diminuir (-)">−</button><input id="ta-zs" type="range" min="8" max="144" value="48" style="width:110px"><button id="ta-zp" title="Aumentar (+)">+</button><b id="ta-zv" style="min-width:44px;text-align:center;font-size:.8rem">100%</b><button id="ta-zf" title="Ajustar o mapa à tela (F)">Ajustar</button><button id="ta-z1" title="100%">1:1</button></span><button id="ta-un" title="Desfazer (Ctrl+Z)">↶</button><button id="ta-re" title="Refazer (Ctrl+Y)">↷</button><span class="tba-msg" id="ta-msg"></span><button class="pri" id="ta-sv">Salvar na cena</button><button id="ta-x">Fechar</button></div>
           <div class="tba-corpo"><div class="tba-lado">
-            <div><label style="display:flex;gap:6px;align-items:center;font-size:.85rem">Tileset <select id="ta-ts" style="flex:1"></select></label>
+            <div><label style="display:flex;gap:6px;align-items:center;font-size:.85rem">Tileset <select id="ta-ts" style="flex:1"></select></label><button id="ta-bb" title="Biblioteca de recursos" style="margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--latao,#b8923f);background:var(--tinta-2,#231d17);color:var(--claro,#ebe0c8);cursor:pointer">📚 Biblioteca de recursos</button>
               <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><input id="ta-tf" type="file" accept="image/png,image/webp,image/gif" style="max-width:170px;font-size:.75rem"><select id="ta-tw" title="Tamanho de cada tile no arquivo"><option>16</option><option>24</option><option>32</option><option selected>48</option><option>64</option></select><button id="ta-ta" style="padding:5px 10px;border-radius:8px;border:1px solid var(--latao,#b8923f);background:var(--tinta-2,#231d17);color:var(--claro,#ebe0c8);cursor:pointer">Adicionar</button></div>
               <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:.82rem"><input id="ta-au" type="checkbox"> Autotile (bloco 2×3, como as folhas A1/A2 do RPG Maker)</label></div>
             <div class="tba-pal" id="ta-pal"><div class="in" id="ta-pin"><canvas id="ta-pc"></canvas><div class="tba-selr" id="ta-sr"></div></div></div>
@@ -352,6 +352,67 @@ const TBATELIE = (function () {
         $('ta-au').onchange = () => mostraPaleta();
         $('ta-ts').onchange = async e => { st.ts = +e.target.value; $('ta-au').checked = !!tsAtual().auto; await garante(st.ts); mostraPaleta(); };
         async function garante(i) { if (st.imgs[i]) return; const t = proj.tilesets[i]; try { st.imgs[i] = await carregaImg(t.url); } catch (e) { msg(e.message); } }
+
+        /* ---------- BIBLIOTECA DE RECURSOS ---------- */
+        const PXURL = { 2: 'builtin:px-terrenos', 3: 'builtin:px-natureza', 4: 'builtin:px-objetos', 5: 'builtin:px-arquitetura', 6: 'builtin:px-masmorra', 7: 'builtin:px-magia' };
+        const NAT = { carvalho: ['Carvalho', 'Vegetação'], pinheiro: ['Pinheiro', 'Vegetação'], outono: ['Árvore de outono', 'Vegetação'], pinheiroNeve: ['Pinheiro nevado', 'Vegetação'], cerejeira: ['Cerejeira', 'Vegetação'], arbusto: ['Arbusto', 'Vegetação'], arbustoBagas: ['Arbusto com bagas', 'Vegetação'], arbustoOutono: ['Arbusto de outono', 'Vegetação'], cogumelo: ['Cogumelo', 'Vegetação'], floresBrancas: ['Flores brancas', 'Vegetação'], floresRosas: ['Flores rosas', 'Vegetação'], floresAzuis: ['Flores azuis', 'Vegetação'], floresLaranja: ['Flores laranja', 'Vegetação'], pedra: ['Pedra', 'Decoração'], pedraMusgo: ['Pedra com musgo', 'Decoração'], barril: ['Barril', 'Objetos'], caixa: ['Caixa', 'Objetos'], bau: ['Baú', 'Objetos'], fogueira: ['Fogueira', 'Objetos'], mesa: ['Mesa', 'Objetos'], cadeira: ['Cadeira', 'Objetos'], placa: ['Placa', 'Objetos'], saco: ['Saco', 'Objetos'], tocha: ['Tocha', 'Objetos'] };
+        const CATS = ['Terrenos', 'Vegetação', 'Construções', 'Objetos', 'Decoração', 'Masmorras', 'Mágicos'];
+        const BIB = [];
+        TBPIX.ORDEM_TER.forEach(([, nome], i) => BIB.push({ id: `${PXURL[2]}|${(i % 8) * 2}|${Math.floor(i / 8) * 3}|2|3|1`, nome, cat: 'Terrenos', url: PXURL[2], x: (i % 8) * 2, y: Math.floor(i / 8) * 3, w: 2, h: 3, a: true }));
+        Object.keys(NAT).forEach(k => { const c = TBPIX.CAT[k]; if (c) BIB.push({ id: `${PXURL[c[0]]}|${c[1]}|${c[2]}|${c[3]}|${c[4]}|0`, nome: NAT[k][0], cat: NAT[k][1], url: PXURL[c[0]], x: c[1], y: c[2], w: c[3], h: c[4], a: false }); });
+        TBPIX.DEFS.forEach(d => BIB.push({ id: `${PXURL[{ arq: 5, mas: 6, mag: 7 }[d.sheet]]}|${d.x}|${d.y}|${d.w}|${d.h}|0`, nome: d.nome, cat: d.cat, url: PXURL[{ arq: 5, mas: 6, mag: 7 }[d.sheet]], x: d.x, y: d.y, w: d.w, h: d.h, a: false }));
+        const lsGet = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v; } catch (e) { return v; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+        const ST = { fav: lsGet('verden.tb.fav', []), pal: lsGet('verden.tb.paletas', {}), cat: 'Terrenos', q: '', pa: '' };
+        const bibPorId = id => BIB.find(b => b.id === id) || (() => { const [url, x, y, w, h, a] = id.split('|'); return { id, nome: 'Seleção', cat: '', url, x: +x, y: +y, w: +w, h: +h, a: a === '1' }; })();
+        function bibThumb(b) {
+            const i = proj.tilesets.findIndex(t => t.url === b.url), im = st.imgs[i], ts = proj.tilesets[i], cv = document.createElement('canvas'); cv.width = cv.height = 52;
+            if (!im || !ts) return cv; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#4a7a3a'; g.fillRect(0, 0, 52, 52);
+            const sw = b.a ? 1 : b.w, sh = b.a ? 1 : b.h, k = Math.min(48 / (sw * ts.tw), 48 / (sh * ts.tw)), z = Math.max(.25, Math.floor(k * 4) / 4), dw = sw * ts.tw * z, dh = sh * ts.tw * z;
+            g.drawImage(im, b.x * ts.tw, b.y * ts.tw, sw * ts.tw, sh * ts.tw, (52 - dw) / 2, (52 - dh) / 2, dw, dh); return cv;
+        }
+        function bibEscolhe(b) {
+            const i = proj.tilesets.findIndex(t => t.url === b.url); if (i < 0) return; st.ts = i; $('ta-ts').value = i; $('ta-au').checked = !!b.a;
+            st.sel = { ts: i, x: b.x, y: b.y, w: b.w, h: b.h, a: !!b.a }; if (st.ferr === 'borracha' || st.ferr === 'selecionar') setFerr('pincel'); mostraPaleta(); $('ta-pn').textContent = b.nome; msg('Selecionado: ' + b.nome);
+        }
+        async function abreBiblioteca() {
+            if (ov.querySelector('.tba-bib')) return;
+            const idxs = [...new Set(BIB.map(b => proj.tilesets.findIndex(t => t.url === b.url)).filter(i => i >= 0))]; for (const i of idxs) await garante(i);
+            const bx = document.createElement('div'); bx.className = 'tba-bib'; bx.style.cssText = 'position:absolute;inset:0;z-index:30;background:rgba(10,8,6,.86);display:flex;align-items:center;justify-content:center';
+            bx.innerHTML = `<div style="width:min(860px,94vw);height:min(600px,88vh);background:var(--tinta,#17120e);border:1px solid var(--latao,#b8923f);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #000a;color:var(--claro,#ebe0c8)">
+              <div style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid #fff2"><b style="font-size:1.05rem">📚 Biblioteca de recursos</b><input id="bb-q" placeholder="Buscar… (ex: telhado, cristal)" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #fff3;background:#0006;color:inherit"><button id="bb-x" style="padding:6px 12px;border-radius:8px;border:1px solid #fff3;background:#0006;color:inherit;cursor:pointer">Fechar</button></div>
+              <div style="display:flex;flex:1;min-height:0"><div id="bb-cats" style="width:190px;padding:10px;border-right:1px solid #fff2;overflow:auto;display:flex;flex-direction:column;gap:4px"></div>
+              <div style="flex:1;display:flex;flex-direction:column;min-width:0"><div id="bb-bar" style="padding:8px 12px;font-size:.82rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #fff1"></div><div id="bb-grid" style="flex:1;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;align-content:start"></div></div></div></div>`;
+            ov.append(bx); const $b = i => bx.querySelector('#' + i), fecha = () => bx.remove(); $b('bb-x').onclick = fecha; bx.onclick = e => { if (e.target === bx) fecha(); };
+            const btn = 'padding:4px 9px;border-radius:7px;border:1px solid #fff3;background:#0006;color:inherit;cursor:pointer;font-size:.8rem';
+            const salvaPal = () => lsSet('verden.tb.paletas', ST.pal), salvaFav = () => lsSet('verden.tb.fav', ST.fav);
+            function lista() {
+                if (ST.cat === '★') return ST.fav.map(bibPorId); if (ST.cat.startsWith('P:')) return (ST.pal[ST.cat.slice(2)] || []).map(bibPorId);
+                return BIB.filter(b => ST.cat === 'Todos' || b.cat === ST.cat);
+            }
+            function desenha() {
+                const cats = $b('bb-cats'); cats.textContent = '';
+                const mk = (id, rot) => { const b = document.createElement('button'); b.textContent = rot; b.style.cssText = btn + ';text-align:left;padding:8px 10px;' + (ST.cat === id ? 'background:var(--latao,#b8923f);color:#1a120a;font-weight:700' : ''); b.onclick = () => { ST.cat = id; desenha(); }; cats.append(b); };
+                mk('Todos', 'Todos (' + BIB.length + ')'); mk('★', '★ Favoritos (' + ST.fav.length + ')'); CATS.forEach(c => mk(c, c + ' (' + BIB.filter(b => b.cat === c).length + ')'));
+                const sep = document.createElement('div'); sep.textContent = 'Minhas paletas'; sep.style.cssText = 'margin-top:10px;font-size:.75rem;opacity:.7'; cats.append(sep);
+                Object.keys(ST.pal).forEach(n => mk('P:' + n, '🎨 ' + n + ' (' + ST.pal[n].length + ')'));
+                const np = document.createElement('button'); np.textContent = '＋ Nova paleta'; np.style.cssText = btn + ';margin-top:6px'; np.onclick = () => { const n = (prompt('Nome da paleta (ex: Floresta Gron):') || '').trim().slice(0, 40); if (!n) return; if (!ST.pal[n]) ST.pal[n] = []; ST.pa = n; ST.cat = 'P:' + n; salvaPal(); desenha(); }; cats.append(np);
+                const bar = $b('bb-bar'); bar.textContent = '';
+                const sel = document.createElement('select'); sel.style.cssText = 'padding:4px 8px;border-radius:7px;background:#0008;color:inherit;border:1px solid #fff3;width:auto;font-size:.8rem;min-width:0'; sel.append(new Option('Paleta para adicionar…', '')); Object.keys(ST.pal).forEach(n => sel.append(new Option(n, n))); sel.value = ST.pal[ST.pa] ? ST.pa : ''; sel.onchange = () => { ST.pa = sel.value; }; bar.append('Clique = usar · ★ = favorito · ＋ = adicionar à paleta: ', sel);
+                const bs = document.createElement('button'); bs.textContent = 'Adicionar seleção atual'; bs.style.cssText = btn; bs.onclick = () => { if (!st.sel) return; if (!ST.pal[ST.pa]) { msg('Escolha ou crie uma paleta primeiro.'); return; } const u = proj.tilesets[st.sel.ts].url, id = `${u}|${st.sel.x}|${st.sel.y}|${st.sel.w}|${st.sel.h}|${st.sel.a ? 1 : 0}`; if (!ST.pal[ST.pa].includes(id)) ST.pal[ST.pa].push(id); salvaPal(); desenha(); }; bar.append(bs);
+                if (ST.cat.startsWith('P:')) { const bd = document.createElement('button'); bd.textContent = 'Excluir paleta'; bd.style.cssText = btn; bd.onclick = () => { if (!confirm('Excluir a paleta "' + ST.cat.slice(2) + '"?')) return; delete ST.pal[ST.cat.slice(2)]; ST.cat = 'Todos'; salvaPal(); desenha(); }; bar.append(bd); }
+                const q = ST.q.trim().toLowerCase(), itens = lista().filter(b => !q || b.nome.toLowerCase().includes(q) || b.cat.toLowerCase().includes(q)), gr = $b('bb-grid'); gr.textContent = '';
+                if (!itens.length) { gr.style.display = 'block'; gr.textContent = ST.cat === '★' ? 'Nenhum favorito ainda. Clique na ★ de um item.' : ST.cat.startsWith('P:') ? 'Paleta vazia. Use ＋ nos itens ou "Adicionar seleção atual".' : 'Nada encontrado.'; return; } gr.style.display = 'grid';
+                itens.forEach(b => {
+                    const c = document.createElement('div'); c.style.cssText = 'position:relative;border:1px solid #fff2;border-radius:10px;padding:6px 4px 4px;text-align:center;cursor:pointer;background:#0004'; c.title = b.nome;
+                    const th = bibThumb(b); th.style.cssText = 'width:52px;height:52px;border-radius:6px'; const nm = document.createElement('div'); nm.textContent = b.nome; nm.style.cssText = 'font-size:.7rem;margin-top:4px;line-height:1.15;height:2.3em;overflow:hidden'; c.append(th, nm);
+                    const fv = document.createElement('button'); fv.textContent = ST.fav.includes(b.id) ? '★' : '☆'; fv.title = 'Favorito'; fv.style.cssText = 'position:absolute;top:2px;left:2px;border:0;background:none;color:#ffd24a;cursor:pointer;font-size:.95rem'; fv.onclick = e => { e.stopPropagation(); const k = ST.fav.indexOf(b.id); if (k >= 0) ST.fav.splice(k, 1); else ST.fav.push(b.id); salvaFav(); desenha(); };
+                    const pl = document.createElement('button'); pl.textContent = ST.cat.startsWith('P:') ? '✕' : '＋'; pl.title = ST.cat.startsWith('P:') ? 'Tirar da paleta' : 'Adicionar à paleta'; pl.style.cssText = 'position:absolute;top:2px;right:2px;border:0;background:none;color:inherit;cursor:pointer;font-size:.95rem'; pl.onclick = e => { e.stopPropagation(); if (ST.cat.startsWith('P:')) { const a = ST.pal[ST.cat.slice(2)], k = a.indexOf(b.id); if (k >= 0) a.splice(k, 1); } else { if (!ST.pal[ST.pa]) { msg('Escolha ou crie uma paleta primeiro.'); return; } if (!ST.pal[ST.pa].includes(b.id)) ST.pal[ST.pa].push(b.id); } salvaPal(); desenha(); };
+                    c.onclick = () => { bibEscolhe(b); fecha(); }; c.append(fv, pl); gr.append(c);
+                });
+            }
+            $b('bb-q').oninput = e => { ST.q = e.target.value; desenha(); }; $b('bb-q').value = ST.q; desenha(); $b('bb-q').focus();
+        }
+        $('ta-bb').onclick = abreBiblioteca;
         $('ta-ta').onclick = async () => {
             const f = $('ta-tf').files[0]; if (!f) { msg('Escolha o arquivo do tileset primeiro.'); return; } const tw = +$('ta-tw').value; msg('Enviando…');
             try {
